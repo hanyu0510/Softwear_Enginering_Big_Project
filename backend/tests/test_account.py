@@ -54,8 +54,9 @@ class AccountTests(unittest.TestCase):
         self.uploads, self.community = FakeUploads(), FakeCommunity()
         self.app = create_app(self.settings,Integrations(self.community,self.uploads),self.clock)
         self.client = TestClient(self.app)
-        self.addCleanup(self.client.close)
         self.addCleanup(self.temp.cleanup)
+        self.addCleanup(self.app.state.orm_engine.dispose)
+        self.addCleanup(self.client.close)
 
     def register(self,email='alice@example.com',nickname='晓珊'):
         r=self.client.post('/api/v1/auth/register',json={'email':email,'password':'password123','nickname':nickname})
@@ -75,6 +76,87 @@ class AccountTests(unittest.TestCase):
         self.register(email)
         data=self.login(email).json()['data']
         return data['user']['id'],data['token']
+
+    def test_notification_unread_count_is_global_and_private(self):
+        alice_id, alice_token = self.account("alice@example.com")
+        bob_id, bob_token = self.account("bob@example.com")
+
+        with self.app.state.database.connection() as conn:
+            # Alice 有5条通知，其中4条未读。
+            for index in range(5):
+                conn.execute(
+                    """INSERT INTO notifications
+                    (id,user_id,type,from_user_id,target_type,
+                     target_id,is_read,created_at)
+                    VALUES (?,?,?,?,?,?,?,?)""",
+                    (
+                        f"ntf_unread_alice_{index}",
+                        alice_id,
+                        "follow",
+                        bob_id,
+                        "user",
+                        bob_id,
+                        1 if index == 4 else 0,
+                        "2026-11-29T12:00:00+00:00",
+                    ),
+                )
+
+            # Bob 的通知不能计入 Alice 的未读数。
+            conn.execute(
+                """INSERT INTO notifications
+                (id,user_id,type,from_user_id,target_type,
+                 target_id,is_read,created_at)
+                VALUES (?,?,?,?,?,?,?,?)""",
+                (
+                    "ntf_unread_bob",
+                    bob_id,
+                    "follow",
+                    alice_id,
+                    "user",
+                    alice_id,
+                    0,
+                    "2026-11-29T12:00:00+00:00",
+                ),
+            )
+
+        for page in (1, 2, 99):
+            response = self.client.get(
+                f"/api/v1/notifications?page={page}&pageSize=2",
+                headers=self.auth(alice_token),
+            )
+            self.assertEqual(response.status_code, 200)
+            data = response.json()["data"]
+            self.assertEqual(data["total"], 5)
+            self.assertEqual(data["unreadCount"], 4)
+            if page == 99:
+                self.assertEqual(data["list"], [])
+
+        # 他人不能标记 Alice 的通知。
+        response = self.client.put(
+            "/api/v1/notifications/ntf_unread_alice_0/read",
+            headers=self.auth(bob_token),
+        )
+        self.assertEqual(response.status_code, 404)
+
+        # 本人重复标记，只减少一次未读数。
+        for _ in range(2):
+            response = self.client.put(
+                "/api/v1/notifications/ntf_unread_alice_0/read",
+                headers=self.auth(alice_token),
+            )
+            self.assertEqual(response.status_code, 200)
+
+        data = self.client.get(
+            "/api/v1/notifications",
+            headers=self.auth(alice_token),
+        ).json()["data"]
+        self.assertEqual(data["unreadCount"], 3)
+
+        bob_data = self.client.get(
+            "/api/v1/notifications",
+            headers=self.auth(bob_token),
+        ).json()["data"]
+        self.assertEqual(bob_data["unreadCount"], 1)
 
     def test_register_is_not_login_and_normalizes_email(self):
         r=self.register(' Alice@Example.COM ')
@@ -282,6 +364,7 @@ class AccountTests(unittest.TestCase):
     def test_cors_errors_and_rate_limiting(self):
         self.app.state.settings  # 固定设置用于生成Cookie；限流读取create_app闭包。
         other_app=create_app(replace(self.settings,rate_limit_enabled=True))
+        self.addCleanup(other_app.state.orm_engine.dispose)
         with TestClient(other_app) as c:
             for _ in range(10):
                 r=c.post('/api/v1/auth/login',json={'email':'unknown@example.com','password':'x'})
@@ -313,6 +396,7 @@ class AccountTests(unittest.TestCase):
         _,a=self.account()
         self.client.put('/api/v1/me/style-preferences',headers=self.auth(a),json={'styles':['minimal'],'avoid_colors':[],'notes':'保存测试'})
         restarted=create_app(self.settings,clock=self.clock)
+        self.addCleanup(restarted.state.orm_engine.dispose)
         with TestClient(restarted) as c:
             self.assertEqual(c.get('/api/v1/me',headers=self.auth(a)).status_code,200)
             self.assertEqual(c.get('/api/v1/me/style-preferences',headers=self.auth(a)).json()['data']['notes'],'保存测试')

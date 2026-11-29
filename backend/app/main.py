@@ -24,6 +24,8 @@ from app.core.errors import ApiError, failure
 from app.core.rate_limit import RateLimiter
 from app.core.security import hash_password
 from app.modules.account.integrations import Integrations
+from app.modules.account.community_gateway import SQLiteCommunityGateway
+from app.modules.account.avatar_gateway import SQLiteUploadsGateway
 from app.modules.account.router import router
 
 
@@ -64,7 +66,10 @@ def create_app(settings=None, integrations=None, clock=None):
     app.dependency_overrides[community_deps.get_db] = connection_dependency
     app.dependency_overrides[get_settings] = lambda: shared_settings
     app.state.shared_settings = shared_settings
-    app.state.integrations = integrations or Integrations()
+    app.state.integrations = integrations if integrations is not None else Integrations(
+        community=SQLiteCommunityGateway(),
+        uploads=SQLiteUploadsGateway(shared_settings.upload_dir, shared_settings.max_image_bytes),
+    )
     app.state.clock = clock or time.time
     app.state.dummy_password_hash = hash_password("dummy-account-does-not-exist")
     app.state.limiter = RateLimiter()
