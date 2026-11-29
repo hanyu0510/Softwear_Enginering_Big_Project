@@ -1,5 +1,5 @@
 def notification_hint(unread_count):
-    return f"你有 {unread_count} 条未读消息"
+    return f"消息中心:还有{unread_count}条消息未读"
 
 
 if __name__ == "__main__":
