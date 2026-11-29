@@ -17,11 +17,16 @@ class SharedBackendTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "shared.db"
             conn = sqlite3.connect(path)
-            conn.executescript((Path(__file__).resolve().parents[1] / "sql/schema.sql").read_text())
-            conn.execute("INSERT INTO users(id,nickname,bio,created_at) VALUES('old_author','原作者','保留简介','2026-01-01')")
-            conn.execute("INSERT INTO posts(id,user_id,title,text,created_at) VALUES('old_post','old_author','原帖子','保留正文','2026-01-01')")
-            conn.commit()
-            conn.close()
+            try:
+                conn.executescript(
+                    (Path(__file__).resolve().parents[1] / "sql/schema.sql")
+                    .read_text(encoding="utf-8")
+                )
+                conn.execute("INSERT INTO users(id,nickname,bio,created_at) VALUES('old_author','原作者','保留简介','2026-01-01')")
+                conn.execute("INSERT INTO posts(id,user_id,title,text,created_at) VALUES('old_post','old_author','原帖子','保留正文','2026-01-01')")
+                conn.commit()
+            finally:
+                conn.close()
             app = create_app(Settings(database_path=path, rate_limit_enabled=False))
             try:
                 with TestClient(app) as client:
