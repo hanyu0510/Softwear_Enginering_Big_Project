@@ -6,10 +6,19 @@
 """
 from __future__ import annotations
 
+from typing import Annotated, Literal
+
 from fastapi import APIRouter, Body, Depends, Header, Query, Request
 
+from fastapi.security import HTTPBearer
+
+from pydantic import BaseModel, StringConstraints
+
+from app.core.database import transaction
 from app.core.deps import get_db
-from app.core.errors import unauthorized
+from app.core.errors import not_found, unauthorized
+from app.core.security import iso_time, new_id
+from app.modules.account.dependencies import current_user
 from app.modules.community import service
 
 router = APIRouter(tags=["community"])
@@ -133,3 +142,24 @@ def unbookmark_post(post_id: str, viewer: str | None = Depends(current_viewer), 
     if not viewer:
         raise unauthorized()
     return service.set_bookmark(conn, viewer, post_id, False)
+
+
+class ReportInput(BaseModel):
+    target_type: Literal["post", "comment"]
+    target_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+@router.post("/reports", dependencies=[Depends(HTTPBearer(auto_error=False, scheme_name="普通用户会话"))])
+def submit_report(body: ReportInput, request: Request, user=Depends(current_user), conn=Depends(get_db)):
+    with transaction(conn):
+        query = ("SELECT 1 FROM posts WHERE id=? AND status='normal'" if body.target_type == "post"
+                 else """SELECT 1 FROM comments c JOIN posts p ON p.id=c.post_id
+                         WHERE c.id=? AND c.status='normal' AND p.status='normal'""")
+        if not conn.execute(query, (body.target_id,)).fetchone():
+            raise not_found("举报目标不可见")
+        report_id = new_id("rpt")
+        conn.execute("""INSERT INTO reports(id,reporter_id,target_type,target_id,reason,created_at)
+                        VALUES(?,?,?,?,?,?)""", (report_id, user["id"], body.target_type,
+                        body.target_id, body.reason, iso_time(request.app.state.clock())))
+    return {"id": report_id, "status": "pending"}

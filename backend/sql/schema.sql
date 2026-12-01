@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS comments (
   post_id    TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
   user_id    TEXT NOT NULL REFERENCES users(id),
   text       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'normal',
   parent_id  TEXT,               -- 回复哪条评论；空表示直接评论帖子
   created_at TEXT NOT NULL
 );
@@ -112,3 +113,41 @@ CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at, id
 CREATE INDEX IF NOT EXISTS idx_comments_parent ON comments(parent_id, created_at);
 -- 通知：我的未读列表
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id TEXT PRIMARY KEY,
+  reporter_id TEXT NOT NULL REFERENCES users(id),
+  target_type TEXT NOT NULL CHECK(target_type IN ('post','comment')),
+  target_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','resolved','rejected')),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_reports_queue ON reports(status, created_at, id);
+
+CREATE TABLE IF NOT EXISTS admins (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL REFERENCES admins(id),
+  token_hash TEXT NOT NULL UNIQUE,
+  created_at REAL NOT NULL,
+  expires_at REAL NOT NULL,
+  revoked_at REAL
+);
+CREATE TABLE IF NOT EXISTS admin_actions (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL REFERENCES admins(id),
+  report_id TEXT NOT NULL UNIQUE REFERENCES reports(id),
+  type TEXT NOT NULL CHECK(type IN ('resolve_report','reject_report')),
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

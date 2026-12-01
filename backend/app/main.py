@@ -94,7 +94,7 @@ def create_app(settings=None, integrations=None, clock=None):
                 allowed = {str(request.base_url).rstrip("/"), *settings.allowed_origins}
                 if origin and origin not in allowed:
                     raise ApiError(40301,"请求来源不允许",403)
-            limits = {"/api/v1/auth/login":10,"/api/v1/auth/register":10,"/api/v1/auth/refresh":30,
+            limits = {"/api/v1/admin/auth/login":10, "/api/v1/auth/login":10,"/api/v1/auth/register":10,"/api/v1/auth/refresh":30,
                       "/api/v1/auth/forgot-password":5,"/api/v1/me/change-password":5}
             if settings.rate_limit_enabled and request.method == "POST" and request.url.path in limits:
                 ip = request.client.host if request.client else "unknown"

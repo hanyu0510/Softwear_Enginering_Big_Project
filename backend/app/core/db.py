@@ -83,3 +83,5 @@ def get_conn(path: str | None = None):
 def init_db(conn: sqlite3.Connection) -> None:
     with SCHEMA.open("r", encoding="utf-8") as f:
         conn.executescript(f.read())
+    if "status" not in {row[1] for row in conn.execute("PRAGMA table_info(comments)")}:
+        conn.execute("ALTER TABLE comments ADD COLUMN status TEXT NOT NULL DEFAULT 'normal'")

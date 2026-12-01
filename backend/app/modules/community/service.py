@@ -434,9 +434,9 @@ SELECT c.id, c.post_id, c.user_id, c.text, c.parent_id, c.created_at,
        pc.text AS parent_text, pu.nickname AS parent_nickname
 FROM comments c
 JOIN users u ON u.id = c.user_id
-LEFT JOIN comments pc ON pc.id = c.parent_id
+LEFT JOIN comments pc ON pc.id = c.parent_id AND pc.status = 'normal'
 LEFT JOIN users pu ON pu.id = pc.user_id
-WHERE c.post_id = :pid
+WHERE c.post_id = :pid AND c.status = 'normal'
 ORDER BY c.created_at ASC, c.id ASC
 LIMIT :limit OFFSET :offset
 """
@@ -455,7 +455,7 @@ def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
     rows = conn.execute(COMMENTS_SQL, {
         "pid": post_id, "limit": page_size, "offset": (page - 1) * page_size,
     }).fetchall()
-    total = conn.execute("SELECT COUNT(*) n FROM comments WHERE post_id = ?", (post_id,)).fetchone()["n"]
+    total = conn.execute("SELECT COUNT(*) n FROM comments WHERE post_id = ? AND status = 'normal'", (post_id,)).fetchone()["n"]
     items = [{
         "id": r["id"],
         "post_id": r["post_id"],
@@ -469,7 +469,7 @@ def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
         # 回复谁：前端显示「回复 @张三：原文片段」，不用再发一次请求
         "parent_id": r["parent_id"],
         "reply_to": {"nickname": r["parent_nickname"], "text": r["parent_text"]}
-        if r["parent_id"] else None,
+        if r["parent_text"] is not None else None,
         "created_at": r["created_at"],
     } for r in rows]
     return {
@@ -492,22 +492,21 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
         raise bad_request("评论内容长度 1~500 字")
     parent_id = (payload.get("parent_id") or "").strip() or None
 
-    post = conn.execute(
-        "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()
-    if post is None:
-        raise not_found("帖子不存在或已被删除")
-    if parent_id:
-        parent = conn.execute(
-            "SELECT id FROM comments WHERE id = ? AND post_id = ?", (parent_id, post_id)
-        ).fetchone()
-        if parent is None:
-            raise bad_request("parent_id 不是这条帖子下的评论")
-
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     cid = "c_" + secrets.token_hex(6)
     try:
         conn.execute("BEGIN IMMEDIATE")
+        post = conn.execute(
+            "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
+        ).fetchone()
+        if post is None:
+            raise not_found("帖子不存在或已被删除")
+        if parent_id:
+            parent = conn.execute(
+                "SELECT id FROM comments WHERE id = ? AND post_id = ? AND status = 'normal'", (parent_id, post_id)
+            ).fetchone()
+            if parent is None:
+                raise bad_request("parent_id 不是这条帖子下的评论")
         conn.execute(
             "INSERT INTO comments (id, post_id, user_id, text, parent_id, created_at)"
             " VALUES (?,?,?,?,?,?)",
@@ -549,7 +548,7 @@ def delete_comment(conn: sqlite3.Connection, viewer: str | None, comment_id: str
     if not viewer:
         raise unauthorized("登录后才能删除评论")
     row = conn.execute(
-        "SELECT post_id, user_id FROM comments WHERE id = ?", (comment_id,)
+        "SELECT post_id, user_id FROM comments WHERE id = ? AND status = 'normal'", (comment_id,)
     ).fetchone()
     if row is None:
         raise not_found("评论不存在")
@@ -559,7 +558,7 @@ def delete_comment(conn: sqlite3.Connection, viewer: str | None, comment_id: str
     try:
         conn.execute("BEGIN IMMEDIATE")
         cur = conn.execute(
-            "DELETE FROM comments WHERE id = ? AND user_id = ?", (comment_id, viewer)
+            "DELETE FROM comments WHERE id = ? AND user_id = ? AND status = 'normal'", (comment_id, viewer)
         )
         if cur.rowcount == 1:
             conn.execute(
