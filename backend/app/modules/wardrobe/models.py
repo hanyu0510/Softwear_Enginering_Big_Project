@@ -64,3 +64,32 @@ class WishItem(Base):
     source_item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), index=True)
     snapshot: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class SavedOutfit(Base):
+    __tablename__ = "saved_outfits"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    source_type: Mapped[str] = mapped_column(String(24), default="manual")
+    source_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    scene_tags: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SavedOutfitItem(Base):
+    __tablename__ = "saved_outfit_items"
+    __table_args__ = (
+        UniqueConstraint("outfit_id", "item_id", name="uq_saved_outfit_item"),
+    )
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    outfit_id: Mapped[str] = mapped_column(ForeignKey("saved_outfits.id"), index=True)
+    item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict] = mapped_column(JSON)
