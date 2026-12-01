@@ -42,3 +42,4 @@ def get_conn(path: str | None = None):
 def init_db(conn: sqlite3.Connection) -> None:
     with open(SCHEMA, "r", encoding="utf-8") as f:
         conn.executescript(f.read())
+        _migrate(conn)
