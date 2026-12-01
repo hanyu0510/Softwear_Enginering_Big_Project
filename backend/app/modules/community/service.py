@@ -95,8 +95,11 @@ def parse_feed_query(params: Mapping[str, str], viewer_id: str | None) -> FeedQu
 # 查询
 # --------------------------------------------------------------------------- #
 def _where_clauses(q: FeedQuery) -> tuple[str, dict]:
-    """拼 WHERE 片段。所有值都走命名占位符，不拼字符串。"""
-    sql = " AND p.status = 'normal'"
+    """拼 WHERE 片段。所有值都走命名占位符，不拼字符串。
+
+    posts.status 的过滤已放进 FEED_SQL 基表，这里不重复加。
+    """
+    sql = ""
     args: dict = {"viewer": q.viewer_id}
 
     if q.tag:
@@ -128,7 +131,9 @@ WITH aged AS (
            p.like_count, p.comment_count, p.created_at,
            ((julianday(:now) - julianday(p.created_at)) * 24.0) AS age_hours
     FROM posts p
-    WHERE 1 = 1 {where}
+    -- 下架过滤写进基表：账号模块的 CommunityGateway 也复用这段 SQL，
+    -- 它自己拼 where，若只写在 _where_clauses 里，隐藏帖会漏进 /me/likes
+    WHERE p.status = 'normal' {where}
 ),
 scored AS (
     -- 热度分：(点赞 + 2×评论 + 1) / (发布至今小时数 + 2)²
@@ -153,7 +158,7 @@ ORDER BY {order}
 LIMIT :limit OFFSET :offset
 """
 
-COUNT_SQL = "SELECT COUNT(*) AS n FROM posts p WHERE 1 = 1 {where}"
+COUNT_SQL = "SELECT COUNT(*) AS n FROM posts p WHERE p.status = 'normal' {where}"
 
 
 def _now_utc() -> str:
@@ -185,8 +190,8 @@ def _load_images(conn: sqlite3.Connection, post_ids: list[str]) -> dict[str, lis
                 "thumb_url": r["thumb_url"],
                 "width": w,
                 "height": h,
-                # 前端瀑布流先按这个比例占位，图片没加载完也不会跳版
-                "aspect_ratio": round(w / h, 4) if h else 1.0,
+                # 前端瀑布流先按这个比例占位；宽高未知（0）时给 None，由图片自身尺寸决定
+                "aspect_ratio": round(w / h, 4) if (w and h) else None,
             })
     return out
 
@@ -431,12 +436,14 @@ def get_user(conn: sqlite3.Connection, user_id: str, viewer: str | None) -> dict
 COMMENTS_SQL = """
 SELECT c.id, c.post_id, c.user_id, c.text, c.parent_id, c.created_at,
        u.nickname, u.avatar_url,
-       pc.text AS parent_text, pu.nickname AS parent_nickname
+       -- 父评论被下架时，回复引用里不返回原文（文档 6.1：不能看到原文）
+       CASE WHEN pc.status = 'normal' THEN pc.text ELSE NULL END AS parent_text,
+       CASE WHEN pc.status = 'normal' THEN pu.nickname ELSE NULL END AS parent_nickname
 FROM comments c
 JOIN users u ON u.id = c.user_id
 LEFT JOIN comments pc ON pc.id = c.parent_id
 LEFT JOIN users pu ON pu.id = pc.user_id
-WHERE c.post_id = :pid
+WHERE c.post_id = :pid AND c.status = 'normal'
 ORDER BY c.created_at ASC, c.id ASC
 LIMIT :limit OFFSET :offset
 """
@@ -455,7 +462,10 @@ def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
     rows = conn.execute(COMMENTS_SQL, {
         "pid": post_id, "limit": page_size, "offset": (page - 1) * page_size,
     }).fetchall()
-    total = conn.execute("SELECT COUNT(*) n FROM comments WHERE post_id = ?", (post_id,)).fetchone()["n"]
+    # 总数只算可见评论，与 posts.comment_count 口径一致
+    total = conn.execute(
+        "SELECT COUNT(*) n FROM comments WHERE post_id = ? AND status = 'normal'", (post_id,)
+    ).fetchone()["n"]
     items = [{
         "id": r["id"],
         "post_id": r["post_id"],
@@ -468,7 +478,8 @@ def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
         "text": r["text"],
         # 回复谁：前端显示「回复 @张三：原文片段」，不用再发一次请求
         "parent_id": r["parent_id"],
-        "reply_to": {"nickname": r["parent_nickname"], "text": r["parent_text"]}
+        # 字段名按对齐文档 5.4 的示例：excerpt = 被回复评论的原文片段
+        "reply_to": {"nickname": r["parent_nickname"], "excerpt": r["parent_text"]}
         if r["parent_id"] else None,
         "created_at": r["created_at"],
     } for r in rows]
@@ -499,10 +510,11 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
         raise not_found("帖子不存在或已被删除")
     if parent_id:
         parent = conn.execute(
-            "SELECT id FROM comments WHERE id = ? AND post_id = ?", (parent_id, post_id)
+            "SELECT id FROM comments WHERE id = ? AND post_id = ? AND status = 'normal'",
+            (parent_id, post_id),
         ).fetchone()
         if parent is None:
-            raise bad_request("parent_id 不是这条帖子下的评论")
+            raise bad_request("parent_id 不是这条帖子下的可见评论（可能已被下架）")
 
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     cid = "c_" + secrets.token_hex(6)
@@ -642,3 +654,379 @@ def toggle_follow(conn: sqlite3.Connection, viewer: str | None,
         conn.execute("ROLLBACK")
         raise
     return {"user_id": target_id, "is_following": follow}
+
+
+# --------------------------------------------------------------------------- #
+# 发帖 / 编辑 / 删除（文档 5.4 P0）
+# --------------------------------------------------------------------------- #
+MAX_TITLE_LEN = 60
+MAX_TEXT_LEN = 2000
+MAX_IMAGES = 9
+MAX_TAGS = 5
+POST_TYPE_WHITELIST = ("outfit", "help")
+_URL_RE = re.compile(r"^(?:/|https?://|data:image/)", re.I)
+
+
+def _validate_post_payload(conn: sqlite3.Connection, viewer: str | None,
+                           payload: Mapping, *, partial: bool = False) -> dict:
+    """校验发帖/编辑入参，返回归一化字段。partial=True 用于 PATCH（未传字段不变）。
+
+    需要 conn / viewer 是因为 imageFileIds 要核对上传文件归属（文档 5.6）。
+    """
+    out: dict = {}
+
+    if "title" in payload or not partial:
+        title = str(payload.get("title") or "").strip()
+        if not (1 <= len(title) <= MAX_TITLE_LEN):
+            raise bad_request(f"标题长度 1~{MAX_TITLE_LEN} 字")
+        out["title"] = title
+
+    if "text" in payload or not partial:
+        text = str(payload.get("text") or "").strip()
+        if not (1 <= len(text) <= MAX_TEXT_LEN):
+            raise bad_request(f"正文长度 1~{MAX_TEXT_LEN} 字")
+        out["text"] = text
+
+    if "post_type" in payload or not partial:
+        ptype = str(payload.get("post_type") or "outfit").strip()
+        if ptype not in POST_TYPE_WHITELIST:
+            raise bad_request("post_type 只能是 outfit 或 help")
+        out["post_type"] = ptype
+
+    if "outfit_id" in payload:
+        oid = payload.get("outfit_id")
+        out["outfit_id"] = str(oid).strip() if oid else None
+
+    # 数组字段整体替换：PATCH 传了就全量换，不传就不动
+    # 先上传拿 fileId 的链路：imageFileIds 由后端核对文件确实存在后转成 URL，
+    # 防止前端伪造任意 image_url。与 images / image_urls 互斥。
+    if "imageFileIds" in payload and ("images" in payload or "image_urls" in payload):
+        raise bad_request("imageFileIds 不能与 images / image_urls 同时传")
+    if "imageFileIds" in payload:
+        from app.modules.community.integrations import resolve_post_image
+
+        ids = payload.get("imageFileIds")
+        if not isinstance(ids, list) or len(ids) > MAX_IMAGES:
+            raise bad_request(f"最多上传 {MAX_IMAGES} 张图片")
+        payload = dict(payload)
+        # 先上传拿 fileId：由后端核对文件归属后转成 URL，防伪造地址
+        payload["images"] = [
+            resolve_post_image(conn, user_id=str(viewer or ""), file_id=fid)
+            for fid in ids
+        ]
+
+    if "images" in payload or "image_urls" in payload:
+        raw = payload.get("images")
+        if raw is None:
+            raw = payload.get("image_urls") or []
+        if not isinstance(raw, list) or len(raw) > MAX_IMAGES:
+            raise bad_request(f"最多上传 {MAX_IMAGES} 张图片")
+        images = []
+        for item in raw:
+            if isinstance(item, str):
+                url = item.strip()
+                img = {"url": url, "thumb_url": url, "width": 800, "height": 1000}
+            elif isinstance(item, Mapping):
+                url = str(item.get("url") or "").strip()
+                thumb = str(item.get("thumb_url") or url).strip()
+                # 显式传 0 表示「宽高未知」，不能被 `or 800` 当成未传而填回默认值
+                w_raw, h_raw = item.get("width"), item.get("height")
+                try:
+                    w = int(w_raw) if w_raw is not None else 800
+                    h = int(h_raw) if h_raw is not None else 1000
+                except (TypeError, ValueError):
+                    raise bad_request("图片宽高必须是整数")
+                # 0 表示衣橱没存宽高（uploaded_files 表没有这两列），由前端自适应
+                if w < 0 or h < 0:
+                    raise bad_request("图片宽高不能为负数")
+                img = {"url": url, "thumb_url": thumb, "width": w, "height": h}
+            else:
+                raise bad_request("图片格式不合法")
+            if not url or not _URL_RE.match(url):
+                raise bad_request("图片地址必须是相对路径或 http(s)/data 地址")
+            images.append(img)
+        out["images"] = images
+
+    if "tags" in payload:
+        raw_tags = payload.get("tags")
+        if not isinstance(raw_tags, list) or len(raw_tags) > MAX_TAGS:
+            raise bad_request(f"最多 {MAX_TAGS} 个标签")
+        tags = []
+        for t in raw_tags:
+            tag = str(t).strip().lstrip("#").strip()
+            if not _TAG_RE.match(tag):
+                raise bad_request(f"标签不合法：{tag}")
+            if tag not in tags:
+                tags.append(tag)
+        out["tags"] = tags
+
+    return out
+
+
+def _write_post_media(conn: sqlite3.Connection, post_id: str, fields: dict) -> None:
+    """整体替换图片与标签（发帖/编辑共用）。"""
+    if "images" in fields:
+        conn.execute("DELETE FROM post_images WHERE post_id = ?", (post_id,))
+        for i, img in enumerate(fields["images"]):
+            conn.execute(
+                "INSERT INTO post_images"
+                " (post_id, url, thumb_url, width, height, sort_order) VALUES (?,?,?,?,?,?)",
+                (post_id, img["url"], img["thumb_url"], img["width"], img["height"], i),
+            )
+    if "tags" in fields:
+        conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
+        for i, tag in enumerate(fields["tags"]):
+            conn.execute(
+                "INSERT INTO post_tags (post_id, tag, sort_order) VALUES (?,?,?)",
+                (post_id, tag, i),
+            )
+
+
+def create_post(conn: sqlite3.Connection, viewer: str | None, payload: Mapping) -> dict:
+    """发帖。必须登录；status=normal；图片/标签整体写入。"""
+    if not viewer:
+        raise unauthorized("登录后才能发布帖子")
+    fields = _validate_post_payload(conn, viewer, payload)
+    if "outfit_id" in fields:
+        # 文档 5.4：只能关联本人公开单品组成的搭配（校验失败 40001）
+        from app.modules.community.integrations import assert_outfit_reference
+
+        assert_outfit_reference(conn, user_id=viewer, outfit_id=fields["outfit_id"])
+    now = _now_utc()
+    pid = "p_" + secrets.token_hex(8)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            "INSERT INTO posts"
+            " (id, user_id, title, text, post_type, outfit_id, status, created_at)"
+            " VALUES (?,?,?,?,?,?,'normal',?)",
+            (pid, viewer, fields["title"], fields["text"], fields["post_type"],
+             fields.get("outfit_id"), now),
+        )
+        _write_post_media(conn, pid, fields)
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return get_post(conn, pid, viewer)
+
+
+def update_post(conn: sqlite3.Connection, viewer: str | None,
+                post_id: str, payload: Mapping) -> dict:
+    """编辑自己的帖子。数组字段整体替换；status != normal 的帖子不能改。"""
+    if not viewer:
+        raise unauthorized("登录后才能编辑帖子")
+    row = conn.execute(
+        "SELECT user_id, status FROM posts WHERE id = ?", (post_id,)
+    ).fetchone()
+    if row is None or row["status"] != "normal":
+        raise not_found("帖子不存在或已被删除")
+    if row["user_id"] != viewer:
+        raise ApiError(40301, "只能编辑自己的帖子", 403)
+
+    fields = _validate_post_payload(conn, viewer, payload, partial=True)
+    if not fields:
+        raise bad_request("没有可更新的字段")
+    if "outfit_id" in fields:
+        # 编辑改关联时同样校验归属与公开性；传 null 解除关联则放行
+        from app.modules.community.integrations import assert_outfit_reference
+
+        assert_outfit_reference(conn, user_id=viewer, outfit_id=fields["outfit_id"])
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        cols = []
+        args: list = []
+        for key in ("title", "text", "post_type", "outfit_id"):
+            if key in fields:
+                cols.append(f"{key} = ?")
+                args.append(fields[key])
+        if cols:
+            conn.execute(
+                f"UPDATE posts SET {', '.join(cols)} WHERE id = ?", (*args, post_id)
+            )
+        _write_post_media(conn, post_id, fields)
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return get_post(conn, post_id, viewer)
+
+
+def delete_post(conn: sqlite3.Connection, viewer: str | None, post_id: str) -> dict:
+    """删除自己的帖子：软删除 status='deleted'，列表/详情立即不可见。"""
+    if not viewer:
+        raise unauthorized("登录后才能删除帖子")
+    row = conn.execute(
+        "SELECT user_id, status FROM posts WHERE id = ?", (post_id,)
+    ).fetchone()
+    if row is None or row["status"] != "normal":
+        raise not_found("帖子不存在或已被删除")
+    if row["user_id"] != viewer:
+        raise ApiError(40301, "只能删除自己的帖子", 403)
+    conn.execute("UPDATE posts SET status = 'deleted' WHERE id = ?", (post_id,))
+    return {"post_id": post_id, "deleted": True}
+
+
+# --------------------------------------------------------------------------- #
+# 搜索（文档 5.4：GET /search?q=&type=post|user|item）—— 本轮接通 post / user
+# --------------------------------------------------------------------------- #
+MAX_KEYWORD_LEN = 50
+
+
+def search(conn: sqlite3.Connection, keyword: str, stype: str, viewer: str | None,
+           page: int = 1, page_size: int = 20) -> dict:
+    """按标题 / 正文 / 标签搜帖子，或按昵称搜用户。item 交给衣橱模块，这里明确提示。"""
+    q = (keyword or "").strip()
+    if not (1 <= len(q) <= MAX_KEYWORD_LEN):
+        raise bad_request(f"搜索词长度 1~{MAX_KEYWORD_LEN} 字")
+    stype = (stype or "post").strip().lower()
+    if stype not in ("post", "user", "item"):
+        raise bad_request("type 只能是 post / user / item")
+    if page < 1 or page_size < 1 or page_size > MAX_PAGE_SIZE:
+        raise bad_request("page 从 1 开始；pageSize 取值 1~100")
+    if stype == "item":
+        # 衣橱搜索由衣橱模块的 GET /items?keyword= 提供，不在社区重复实现
+        return {"list": [], "total": 0, "page": page, "pageSize": page_size,
+                "hasMore": False, "type": "item", "redirect": "/api/v1/items"}
+
+    like = f"%{q}%"
+    offset = (page - 1) * page_size
+    if stype == "post":
+        where = (
+            "p.status = 'normal' AND (p.title LIKE :kw OR p.text LIKE :kw"
+            " OR EXISTS (SELECT 1 FROM post_tags t WHERE t.post_id = p.id AND t.tag LIKE :kw))"
+        )
+        total = conn.execute(
+            f"SELECT COUNT(*) n FROM posts p WHERE {where}", {"kw": like}
+        ).fetchone()["n"]
+        rows = conn.execute(
+            f"""SELECT p.id FROM posts p WHERE {where}
+                ORDER BY p.created_at DESC, p.id DESC LIMIT :limit OFFSET :offset""",
+            {"kw": like, "limit": page_size, "offset": offset},
+        ).fetchall()
+        ids = [r["id"] for r in rows]
+        images, tags = _load_images(conn, ids), _load_tags(conn, ids)
+        items = []
+        for pid in ids:
+            detail = get_post(conn, pid, viewer)
+            items.append({
+                "id": detail["id"], "title": detail["title"], "text": detail["text"],
+                "author": detail["author"], "images": images[pid], "tags": tags[pid],
+                "like_count": detail["like_count"], "comment_count": detail["comment_count"],
+                "is_liked": detail["is_liked"], "is_favorited": detail["is_favorited"],
+                "created_at": detail["created_at"],
+            })
+    else:  # user
+        total = conn.execute(
+            "SELECT COUNT(*) n FROM users WHERE nickname LIKE :kw", {"kw": like}
+        ).fetchone()["n"]
+        rows = conn.execute(
+            """SELECT u.id, u.nickname, u.avatar_url, u.bio,
+                      (SELECT COUNT(*) FROM posts p WHERE p.user_id=u.id AND p.status='normal') post_count,
+                      EXISTS (SELECT 1 FROM follows f WHERE f.follower_id=:viewer AND f.followee_id=u.id) is_following
+               FROM users u WHERE u.nickname LIKE :kw
+               ORDER BY u.id LIMIT :limit OFFSET :offset""",
+            {"kw": like, "viewer": viewer, "limit": page_size, "offset": offset},
+        ).fetchall()
+        items = [{
+            "id": r["id"], "nickname": r["nickname"], "avatar_url": r["avatar_url"],
+            "bio": r["bio"], "post_count": r["post_count"],
+            "is_following": bool(r["is_following"]),
+        } for r in rows]
+
+    return {"list": items, "total": total, "page": page, "pageSize": page_size,
+            "hasMore": page * page_size < total, "type": stype, "keyword": q}
+
+
+# --------------------------------------------------------------------------- #
+# 举报（文档 5.4 / 3.9）：普通用户提交，保存 pending
+# --------------------------------------------------------------------------- #
+REPORT_TARGET_TYPES = ("post", "comment", "item")
+MAX_REASON_LEN = 200
+
+
+def submit_report(conn: sqlite3.Connection, viewer: str | None, payload: Mapping) -> dict:
+    """提交举报：必须登录，目标必须存在且可见；每条目标同一举报人只留一条 pending。"""
+    if not viewer:
+        raise unauthorized("登录后才能举报")
+    ttype = str(payload.get("target_type") or "").strip().lower()
+    if ttype not in REPORT_TARGET_TYPES:
+        raise bad_request("target_type 只能是 post / comment / item")
+    target_id = str(payload.get("target_id") or "").strip()
+    if not target_id:
+        raise bad_request("缺少 target_id")
+    reason = str(payload.get("reason") or "").strip()
+    if not (1 <= len(reason) <= MAX_REASON_LEN):
+        raise bad_request(f"举报原因长度 1~{MAX_REASON_LEN} 字")
+
+    if ttype == "post":
+        ok_target = conn.execute(
+            "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (target_id,)
+        ).fetchone()
+    elif ttype == "comment":
+        ok_target = conn.execute(
+            """SELECT c.id FROM comments c
+               JOIN posts p ON p.id = c.post_id
+               WHERE c.id = ? AND c.status = 'normal' AND p.status = 'normal'""",
+            (target_id,),
+        ).fetchone()
+    else:  # item 不在社区建表，交给衣橱；这里明确告知，不落一条悬空举报
+        raise bad_request("单品举报请走衣橱模块 /items/:id/report")
+    if ok_target is None:
+        raise not_found("举报对象不存在或不可见")
+
+    existing = conn.execute(
+        """SELECT id, status FROM reports
+           WHERE reporter_id = ? AND target_type = ? AND target_id = ?""",
+        (viewer, ttype, target_id),
+    ).fetchone()
+    if existing:
+        # 幂等：重复举报返回同一条，不刷屏；已处理的也不重复建
+        return {"id": existing["id"], "status": existing["status"], "duplicate": True}
+
+    rid = "r_" + secrets.token_hex(8)
+    now = _now_utc()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            "INSERT INTO reports (id, reporter_id, target_type, target_id, reason, status, created_at)"
+            " VALUES (?,?,?,?,?,'pending',?)",
+            (rid, viewer, ttype, target_id, reason, now),
+        )
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return {"id": rid, "status": "pending", "duplicate": False}
+
+
+# --------------------------------------------------------------------------- #
+# 下架辅助（供管理端 resolve_report 调用，社区侧只改状态，过滤在各查询里做）
+# --------------------------------------------------------------------------- #
+def hide_target(conn: sqlite3.Connection, target_type: str, target_id: str,
+                *, decrement_comment_count: bool = True) -> dict:
+    """把帖子/评论置为 hidden。评论下架时同步减少帖子可见评论数（只减一次）。"""
+    if target_type not in ("post", "comment"):
+        raise bad_request("hide_target 只支持 post / comment")
+    table = "posts" if target_type == "post" else "comments"
+    row = conn.execute(f"SELECT status FROM {table} WHERE id = ?", (target_id,)).fetchone()
+    if row is None:
+        raise not_found("目标不存在")
+    if row["status"] == "hidden":
+        return {"target_type": target_type, "target_id": target_id, "changed": False}
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(f"UPDATE {table} SET status = 'hidden' WHERE id = ?", (target_id,))
+        if target_type == "comment" and decrement_comment_count:
+            pid = conn.execute(
+                "SELECT post_id FROM comments WHERE id = ?", (target_id,)
+            ).fetchone()["post_id"]
+            conn.execute(
+                "UPDATE posts SET comment_count = MAX(comment_count - 1, 0) WHERE id = ?", (pid,)
+            )
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return {"target_type": target_type, "target_id": target_id, "changed": True}
