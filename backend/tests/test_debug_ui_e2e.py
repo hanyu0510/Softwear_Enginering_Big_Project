@@ -305,3 +305,62 @@ def test_ai_confirm_failure_retry_wish_copy_and_identity_switch(
     expect(page.locator("#token")).to_have_value("dev:user_b")
     expect(page.locator("#itemList")).to_contain_text("用户 B 的公开风衣")
     assert errors == []
+
+
+def test_saved_outfit_smart_search_and_visual_insights_from_page(
+    browser_page, image_bytes
+):
+    page, base_url, _, errors = browser_page
+    _create_item(base_url, image_bytes, "网页套装上衣", "tops")
+    _create_item(base_url, image_bytes, "网页套装下装", "bottoms")
+    _create_item(base_url, image_bytes, "网页未搭配外套", "outerwear")
+    page.locator("#loadItemsBtn").click()
+
+    shirt_card = page.locator("#itemList .item-card").filter(has_text="网页套装上衣")
+    trousers_card = page.locator("#itemList .item-card").filter(has_text="网页套装下装")
+    shirt_card.locator('[data-action="toggle-outfit"]').click()
+    trousers_card.locator('[data-action="toggle-outfit"]').click()
+    expect(page.locator("#outfitSelection")).to_contain_text("已选择 2 件")
+
+    page.locator('#outfitForm input[name="name"]').fill("网页通勤套装")
+    page.locator('#outfitForm select[name="sceneTags"]').select_option(["commute"])
+    with page.expect_response(
+        lambda response: response.request.method == "POST"
+        and response.url.endswith("/api/v1/saved-outfits")
+    ) as created_outfit:
+        page.locator("#saveOutfitBtn").click()
+    assert created_outfit.value.status == 201
+    expect(page.locator("#outfitList")).to_contain_text("网页通勤套装")
+    expect(page.locator("#outfitList")).to_contain_text("通勤")
+    expect(page.locator("#insightStats")).to_contain_text("已保存套装")
+    expect(page.locator("#insightStats")).to_contain_text("2")
+    expect(page.locator("#unusedItems")).to_contain_text("网页未搭配外套")
+    expect(page.locator("#participationDonut span")).to_have_text("66.7%")
+
+    page.locator('#smartSearchForm input[name="query"]').fill("找上衣")
+    with page.expect_response(re.compile(r"/api/v1/wardrobe/search/natural$")):
+        page.locator('#smartSearchForm button[type="submit"]').click()
+    expect(page.locator("#searchIntent")).to_contain_text("类别：上装")
+    expect(page.locator("#searchResults")).to_contain_text("网页套装上衣")
+    expect(page.locator("#searchResults")).not_to_contain_text("网页套装下装")
+
+    page.locator('#outfitList [data-action="edit-outfit"]').click()
+    expect(page.locator('#outfitForm input[name="outfitId"]')).not_to_have_value("")
+    page.locator('#outfitForm input[name="name"]').fill("网页旅行套装")
+    page.locator('#outfitForm select[name="sceneTags"]').select_option(["travel"])
+    with page.expect_response(
+        lambda response: response.request.method == "PATCH"
+        and "/api/v1/saved-outfits/saved_outfit_" in response.url
+    ):
+        page.locator("#saveOutfitBtn").click()
+    expect(page.locator("#outfitList")).to_contain_text("网页旅行套装")
+    expect(page.locator("#outfitList")).to_contain_text("旅行")
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(
+        lambda response: response.request.method == "DELETE"
+        and "/api/v1/saved-outfits/saved_outfit_" in response.url
+    ):
+        page.locator('#outfitList [data-action="delete-outfit"]').click()
+    expect(page.locator("#outfitList")).not_to_contain_text("网页旅行套装")
+    assert errors == []

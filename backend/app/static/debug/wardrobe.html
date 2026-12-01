@@ -12,7 +12,7 @@
       <div>
         <p class="eyebrow">YIDA DEVELOPMENT CONSOLE</p>
         <h1>衣橱接口调试台</h1>
-        <p class="subtitle">上传、手动新增、识别确认、权限隔离与心愿衣橱，一页完成联调。</p>
+        <p class="subtitle">衣物管理、套装保存、智能检索与衣橱体检，一页完成联调。</p>
       </div>
       <div class="status-block">
         <span id="healthDot" class="dot" aria-hidden="true"></span>
@@ -99,6 +99,83 @@
               <button class="button primary" type="submit">收藏公开单品</button>
             </form>
             <div id="wishList" class="card-list empty">暂无数据</div>
+          </section>
+
+          <section class="panel" aria-labelledby="outfitsTitle">
+            <div class="section-heading">
+              <div><span>06</span><h2 id="outfitsTitle">我的套装</h2></div>
+              <button id="loadOutfitsBtn" class="button secondary" type="button">刷新套装</button>
+            </div>
+            <p class="hint section-intro">先在“我的衣橱”中点击“加入套装”，至少选择两件衣物，再填写名称和场景。</p>
+            <form id="outfitForm" class="form-grid outfit-form">
+              <input name="outfitId" type="hidden" />
+              <label>套装名称<input name="name" value="秋日通勤搭配" maxlength="120" required /></label>
+              <label>适用场景<select name="sceneTags" multiple></select></label>
+              <div class="selection-box">
+                <strong>已选择衣物</strong>
+                <span id="outfitSelection">尚未选择</span>
+              </div>
+              <div class="outfit-form-actions">
+                <button id="cancelOutfitEdit" class="button secondary" type="button" hidden>取消修改</button>
+                <button id="saveOutfitBtn" class="button primary" type="submit">保存套装</button>
+              </div>
+            </form>
+            <div class="list-toolbar">
+              <label class="scene-filter">按场景筛选<select id="outfitSceneFilter"><option value="">全部场景</option></select></label>
+              <div id="outfitSummary" class="summary">尚未加载</div>
+            </div>
+            <div id="outfitList" class="outfit-list empty">暂无套装</div>
+          </section>
+
+          <section class="panel" aria-labelledby="smartSearchTitle">
+            <div class="section-heading"><div><span>07</span><h2 id="smartSearchTitle">智能检索</h2></div></div>
+            <form id="smartSearchForm" class="inline-form search-form">
+              <input name="query" value="找秋季通勤的浅色上衣" maxlength="200" required />
+              <button class="button primary" type="submit">开始查找</button>
+            </form>
+            <div id="searchIntent" class="intent-box">输入一句日常用语，系统会先显示它理解出的条件。</div>
+            <div id="searchSummary" class="summary search-summary"></div>
+            <div id="searchResults" class="card-list empty">尚未搜索</div>
+          </section>
+
+          <section class="panel" aria-labelledby="insightsTitle">
+            <div class="section-heading">
+              <div><span>08</span><h2 id="insightsTitle">衣橱体检</h2></div>
+              <button id="loadInsightsBtn" class="button secondary" type="button">重新统计</button>
+            </div>
+            <div id="insightStats" class="stat-grid"></div>
+            <div class="insight-grid">
+              <article class="chart-card category-card">
+                <h3>类别分布</h3>
+                <div class="donut-layout">
+                  <div id="categoryDonut" class="donut" role="img" aria-label="衣物类别分布"><span>0</span></div>
+                  <div id="categoryLegend" class="chart-legend"></div>
+                </div>
+              </article>
+              <article class="chart-card">
+                <h3>颜色分布</h3>
+                <div id="colorBars" class="bar-chart"></div>
+              </article>
+              <article class="chart-card">
+                <h3>季节分布</h3>
+                <div id="seasonBars" class="bar-chart"></div>
+                <p class="chart-note">一件衣物可以属于多个季节，因此各项数量相加可能超过总数。</p>
+              </article>
+              <article class="chart-card">
+                <h3>搭配参与度</h3>
+                <div class="donut-layout">
+                  <div id="participationDonut" class="donut participation" role="img" aria-label="搭配参与度"><span>0%</span></div>
+                  <div>
+                    <p id="participationText" class="participation-copy">尚未统计</p>
+                    <p id="insightNote" class="chart-note"></p>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="insight-section-heading"><h3>常用搭配衣物</h3></div>
+            <div id="topUsedItems" class="mini-item-grid empty">暂无数据</div>
+            <div class="insight-section-heading"><h3>尚未参与搭配的衣物</h3></div>
+            <div id="unusedItems" class="mini-item-grid empty">暂无数据</div>
           </section>
         </div>
 

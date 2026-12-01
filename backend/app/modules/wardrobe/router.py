@@ -15,10 +15,24 @@ from app.modules.wardrobe.schemas import (
     Category,
     ItemCreate,
     ItemPatch,
+    NaturalSearchRequest,
+    Occasion,
     RecognizeRequest,
+    SavedOutfitCreate,
+    SavedOutfitPatch,
     Season,
     WishCreate,
 )
+from app.modules.wardrobe.insights import wardrobe_insights
+from app.modules.wardrobe.saved_outfits import (
+    create_saved_outfit,
+    delete_saved_outfit,
+    get_saved_outfit,
+    list_saved_outfits,
+    saved_outfit_to_dict,
+    update_saved_outfit,
+)
+from app.modules.wardrobe.search import natural_search
 from app.modules.wardrobe.service import (
     confirm_item,
     copy_wish_to_wardrobe,
@@ -251,3 +265,87 @@ def copy_wish(
 ):
     item = copy_wish_to_wardrobe(db, wish_id, user_id, settings)
     return success(request, item_to_dict(item))
+
+
+@router.post("/saved-outfits", status_code=201)
+def add_saved_outfit(
+    payload: SavedOutfitCreate,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    outfit = create_saved_outfit(db, user_id, payload)
+    return success(request, saved_outfit_to_dict(db, outfit))
+
+
+@router.get("/saved-outfits")
+def read_saved_outfits(
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+    scene: Occasion | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, alias="pageSize", ge=1, le=100),
+):
+    records, total = list_saved_outfits(
+        db, user_id, scene.value if scene else None, page, page_size
+    )
+    return success(
+        request,
+        {
+            "list": [saved_outfit_to_dict(db, outfit) for outfit in records],
+            "total": total,
+            "page": page,
+            "pageSize": page_size,
+        },
+    )
+
+
+@router.get("/saved-outfits/{outfit_id}")
+def read_saved_outfit(
+    outfit_id: str, request: Request, user_id: CurrentUserId, db: DbSession
+):
+    outfit = get_saved_outfit(db, outfit_id, user_id)
+    return success(request, saved_outfit_to_dict(db, outfit))
+
+
+@router.patch("/saved-outfits/{outfit_id}")
+def patch_saved_outfit(
+    outfit_id: str,
+    payload: SavedOutfitPatch,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    outfit = update_saved_outfit(db, outfit_id, user_id, payload)
+    return success(request, saved_outfit_to_dict(db, outfit))
+
+
+@router.delete("/saved-outfits/{outfit_id}")
+def remove_saved_outfit(
+    outfit_id: str, request: Request, user_id: CurrentUserId, db: DbSession
+):
+    delete_saved_outfit(db, outfit_id, user_id)
+    return success(request, None)
+
+
+@router.post("/wardrobe/search/natural")
+def search_wardrobe_naturally(
+    payload: NaturalSearchRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    return success(
+        request,
+        natural_search(
+            db, user_id, payload.query, payload.page, payload.page_size
+        ),
+    )
+
+
+@router.get("/wardrobe/insights")
+def read_wardrobe_insights(
+    request: Request, user_id: CurrentUserId, db: DbSession
+):
+    return success(request, wardrobe_insights(db, user_id))

@@ -17,7 +17,7 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 - Swagger：`http://127.0.0.1:8000/docs`
 - 健康检查：`http://127.0.0.1:8000/health`
 
-开发环境临时使用 `Authorization: Bearer dev:<用户ID>`。例如用户 A 使用 `dev:user_a`，用户 B 使用 `dev:user_b`。此格式在生产环境不可用，账号模块完成后需要替换 `app.core.auth.get_current_user_id`。
+公共服务已经接入账号模块的真实会话。开发环境仍保留 `Authorization: Bearer dev:<用户ID>` 便于隔离测试，例如用户 A 使用 `dev:user_a`，用户 B 使用 `dev:user_b`；此格式在生产环境不可用。
 
 `WARDROBE_AI_PROVIDER=mock` 只模拟“识别中→待确认→用户修改→确认”的状态流转，返回低置信度 `other`，不声称真实识别了图片。未配置或设为 `disabled` 时，识别接口返回 `50002`，其余衣橱功能仍可使用。
 
@@ -44,6 +44,10 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 | GET / POST | `/api/v1/wish-items` | 查询心愿衣橱、收藏他人公开单品 |
 | DELETE | `/api/v1/wish-items/{id}` | 删除本人的心愿记录 |
 | POST | `/api/v1/wish-items/{id}/copy-to-wardrobe` | 在来源仍公开时复制图片和字段到本人衣橱 |
+| GET / POST | `/api/v1/saved-outfits` | 查询或保存本人套装，支持 `scene` 场景筛选 |
+| GET / PATCH / DELETE | `/api/v1/saved-outfits/{id}` | 套装详情、修改和软删除 |
+| POST | `/api/v1/wardrobe/search/natural` | 中文自然语言检索，返回解析条件、匹配原因和衣物 |
+| GET | `/api/v1/wardrobe/insights` | 返回可视化所需的类别、颜色、季节和搭配参与统计 |
 
 ## 两条新增流程
 
@@ -64,10 +68,33 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 ## 当前跨模块接缝
 
 - 账号模块：替换开发认证依赖，返回可信 `user_id`；不得从请求体读取用户 ID。
-- 数据库模块：当前统一采用 SQLite 和 SQLAlchemy 2，表为 `uploaded_files`、`items`、`wish_items`。后续正式迁移脚本应由数据库负责人接管。
+- 数据库模块：当前统一采用 SQLite 和 SQLAlchemy 2，衣橱表为 `uploaded_files`、`items`、`wish_items`、`saved_outfits`、`saved_outfit_items`。后续正式迁移脚本应由数据库负责人接管。
 - 推荐模块：调用 `app.modules.wardrobe.service.list_recommendation_candidates`，支持 `owned` 和 `owned_and_wish`，只返回已确认自有衣物及合法可用的心愿单品。
 - 社区模块：收藏公开单品应复用 `/wish-items` 的业务，不要与 `/favorites` 双写两份记录。
 - 前端模块：正式页面可参考调试页的请求方式，但调试页不替代正式 Vue 衣橱页面。
+
+## 衣橱第二阶段流程
+
+### 保存套装
+
+1. 从 `GET /items` 取得本人已确认衣物。
+2. `POST /saved-outfits` 提交 `name`、2～8 个 `itemIds`、`sceneTags`，可选 `sourceType/sourceId`。
+3. 后端重新校验全部衣物的用户、删除和确认状态，保存明细顺序与快照。
+4. 衣物后续软删除时，套装详情保留名称等快照，但图片地址不再返回。
+
+### 自然语言检索
+
+`POST /wardrobe/search/natural` 请求示例：
+
+```json
+{"query":"找秋季通勤的浅色上衣","page":1,"pageSize":20}
+```
+
+第一阶段使用本地词典解析类别、季节、场合、风格、常见颜色族、保暖度与常用状态。响应中的 `intent` 供前端回显，`list[].matchReasons` 说明每件衣物为什么命中。
+
+### 可视化衣橱体检
+
+`GET /wardrobe/insights` 返回概览数字、类别/颜色/季节分布、搭配参与率、常用搭配衣物和未参与搭配衣物。调试页使用本地 CSS/SVG 能力绘制环形图和条形图，不依赖外部 CDN。没有套装时明确返回暂无判断依据。
 
 ## 测试
 
@@ -76,4 +103,4 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-自动化测试覆盖：统一响应、鉴权、真实图片校验、组合筛选、分页、枚举校验、A/B 用户隔离、公开媒体读取、PATCH、软删除、AI 状态流转、无 AI 降级、心愿去重、来源失效、复制到衣橱和推荐候选读取。
+自动化测试覆盖：统一响应、鉴权、真实图片校验、组合筛选、分页、枚举校验、A/B 用户隔离、公开媒体读取、PATCH、软删除、AI 状态流转、无 AI 降级、心愿去重、来源失效、复制到衣橱、推荐候选读取、套装 CRUD 与快照、自然语言解析、体检统计以及浏览器端完整操作。
