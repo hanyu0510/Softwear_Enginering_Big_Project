@@ -7,7 +7,7 @@ import { describeError } from '../api/http'
 import { courseEnabled } from '../api/capabilities'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
-import { communityBack, communityQuery } from '../router/community'
+import { postBack, postQuery } from '../router/community'
 import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppImage from '../components/AppImage.vue'
@@ -82,7 +82,7 @@ async function remove() {
     if (active) {
       showRemoval.value = false
       notify('帖子已删除')
-      await router.replace(communityBack(route))
+      await router.replace(postBack(route))
     }
   } catch (problem) {
     if (active && problem.kind !== 'stale') {
@@ -164,7 +164,7 @@ async function comment() {
 <template>
   <section v-if="unavailable || error || busy && !post" class="screen narrow">
     <StatusPanel v-if="unavailable" title="帖子已不可用" message="帖子可能已删除或下架。">
-      <RouterLink :to="communityBack(route)" class="button secondary">返回社区</RouterLink>
+      <RouterLink :to="postBack(route)" class="button secondary">{{ postQuery(route.query).source ? '返回列表' : '返回社区' }}</RouterLink>
     </StatusPanel>
     <StatusPanel v-else-if="error" error retry title="帖子加载失败" :message="error" @retry="refresh" />
     <StatusPanel v-else loading title="正在读取帖子" />
@@ -180,7 +180,7 @@ async function comment() {
         <h1 class="display wrap">{{ post.title }}</h1><p class="post-body wrap">{{ post.text }}</p><div v-if="post.tags?.length" class="actions"><span v-for="tag in post.tags" :key="tag" class="tag">{{ tag }}</span></div>
         <div class="actions post-tools" role="group" aria-label="帖子操作">
           <template v-if="owner">
-            <RouterLink class="button secondary" :to="{ path: base + '/edit', query: communityQuery(route.query) }">编辑帖子</RouterLink>
+            <RouterLink class="button secondary" :to="{ path: base + '/edit', query: postQuery(route.query) }">编辑帖子</RouterLink>
             <AppButton variant="danger" @click="showRemoval = true">删除帖子</AppButton>
           </template>
           <button type="button" class="text-button" @click="openReport('post', id)">举报帖子</button>

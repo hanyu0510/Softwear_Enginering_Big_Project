@@ -316,6 +316,16 @@ textarea.control { min-height: 78px; resize: vertical; }
 .menu-row .main-label { flex: 1; font-size: .9375rem; }
 .menu-row .icon { color: var(--brand); width: 19px; height: 19px; }
 .profile-footer { margin-top: 18px; }
+.profile-post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr)); gap: clamp(12px, 2vw, 24px); align-items: start; }
+.profile-post-grid .post-photo { aspect-ratio: 1.15; }
+.unread-badge { display: inline-grid; place-items: center; min-width: 23px; min-height: 23px; padding-inline: 5px; margin-inline-start: 6px; border-radius: 999px; background: var(--error); color: var(--white); font-size: .75rem; }
+.notification-list { list-style: none; padding: 0; }
+.notification-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.notification-unread { color: var(--error); background: var(--error-bg); }
+.account-avatar { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.avatar-edit-row { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 12px; }
+.avatar-edit-row .avatar-default { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: var(--oat); }
+.avatar-edit-row input::file-selector-button { color: var(--ink); background: var(--oat); border: 0; border-radius: 4px; margin-inline-end: 6px; padding: 6px 8px; cursor: pointer; }
 
 .sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%, 520px); max-width: 100%; padding: 0; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; color: var(--ink); background: var(--white); max-height: min(84dvh, 660px); }
 .sheet::backdrop { background: rgb(41 39 36 / 47%); }
@@ -518,6 +528,7 @@ textarea.control { min-height: 78px; resize: vertical; }
   .item-form-fields > .section:first-child { margin-top: 0; }
   .item-form-screen > .notice { margin-bottom: 16px; }
   .profile-screen { max-width: 1340px; }
+  .profile-post-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   .profile-layout { display: grid; grid-template-columns: minmax(0,.75fr) minmax(0,1.25fr); gap: clamp(24px,4vw,64px); align-items: start; }
   .profile-summary { padding: clamp(20px,3vw,40px); }
   .profile-tools { padding-inline-start: clamp(16px,2vw,32px); border-inline-start: 1px solid var(--line); }

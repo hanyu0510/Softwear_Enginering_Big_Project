@@ -149,7 +149,9 @@ async function save() {
     if (disposed) return
     saved = true
     notify(id ? '帖子已更新' : '帖子已发布')
-    await router.replace(postLocation(result.id, id ? route.query : { sort: 'newest' }))
+    const target = postLocation(result.id, id ? route.query : { sort: 'newest' })
+    if (id && router.options.history.state.back === router.resolve(target).fullPath) router.back()
+    else await router.replace(target)
   } catch (problem) {
     if (!disposed && problem.kind !== 'stale') submitError.value = describeError(problem)
   } finally { sending.value = false }

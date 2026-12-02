@@ -1,7 +1,8 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { restoreSession, session } from '../api/session'
 import { savedOutfitsBack, wardrobeBack, wardrobeQuery } from './wardrobe'
-import { communityBack, postLocation } from './community'
+import { communityBack, postBack, postLocation } from './community'
+import { profilePostTitles } from './profile'
 
 export const tabs = [
   { path: '/home', label: '首页', icon: 'home', component: () => import('../views/HomeView.vue') },
@@ -20,7 +21,7 @@ const router = createRouter({
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue'), meta: { account: true } },
     ...tabs.map(({ path, label, component }) => ({ path, component, meta: { showTabBar: true, private: true, title: label } })),
     { path: '/posts/new', component: () => import('../views/PostComposeView.vue'), meta: { private: true, title: '发布穿搭', back: communityBack, returnScroll: true } },
-    { path: '/posts/:id', component: () => import('../views/PostView.vue'), meta: { private: true, title: '帖子详情', back: communityBack, returnScroll: true } },
+    { path: '/posts/:id', component: () => import('../views/PostView.vue'), meta: { private: true, title: '帖子详情', back: postBack, returnScroll: true } },
     { path: '/posts/:id/edit', component: () => import('../views/PostComposeView.vue'), meta: { private: true, title: '编辑帖子', back: route => postLocation(route.params.id, route.query) } },
     { path: '/outfit/results/:id', component: () => import('../views/OutfitResultView.vue'), meta: { private: true, title: '推荐结果', back: '/outfit' } },
     { path: '/wardrobe/outfits', component: () => import('../views/SavedOutfitsView.vue'), meta: { private: true, title: '已保存穿搭', back: wardrobeBack, returnScroll: true } },
@@ -30,6 +31,11 @@ const router = createRouter({
     { path: '/wardrobe/items/:id/edit', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '编辑衣物', back: route => ({ path: '/wardrobe/items/' + route.params.id, query: wardrobeQuery(route.query) }) } },
     { path: '/wardrobe/recognition/:id', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '确认识图建议', back: wardrobeBack } },
     { path: '/profile/account', component: () => import('../views/AccountView.vue'), meta: { private: true, title: '账号管理', back: '/profile' } },
+    ...Object.entries(profilePostTitles).map(([section, title]) => ({
+      path: '/profile/' + section, component: () => import('../views/ProfilePostsView.vue'),
+      meta: { private: true, title, section, back: '/profile', returnScroll: true },
+    })),
+    { path: '/profile/notifications', component: () => import('../views/NotificationsView.vue'), meta: { private: true, title: '消息通知', back: '/profile', returnScroll: true } },
     { path: '/profile/:section', component: () => import('../views/ProfileSectionView.vue'), meta: { private: true, title: '个人记录', back: '/profile' } },
     { path: '/:pathMatch(.*)*', redirect: '/home' },
   ],
