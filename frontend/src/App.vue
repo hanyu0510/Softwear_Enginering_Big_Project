@@ -22,8 +22,10 @@ watch(() => route.path, async () => {
 }, { flush: 'post' })
 
 function previous(event) {
+  if (!route.meta.returnScroll) return
   const prior = history.state?.back
-  if (route.meta.returnScroll && (prior === back.value || prior?.startsWith(back.value + '?'))) {
+  const target = router.resolve(back.value).fullPath
+  if (prior === target || prior?.startsWith(target + '?')) {
     event.preventDefault()
     router.back()
   }

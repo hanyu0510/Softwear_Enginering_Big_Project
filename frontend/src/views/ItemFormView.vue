@@ -7,6 +7,7 @@ import { courseEnabled } from '../api/capabilities'
 import { itemPath, prepareImage } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import { wardrobeQuery } from '../router/wardrobe'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -102,7 +103,7 @@ async function analyze() {
   try {
     const { fileId } = await upload()
     const result = await api('/ai/recognize', { method: 'POST', body: { imageFileId: fileId } })
-    if (active) await router.push('/wardrobe/recognition/' + result.id)
+    if (active) await router.push({ path: '/wardrobe/recognition/' + result.id, query: wardrobeQuery(route.query) })
   } catch (error) {
     if (active && error.kind !== 'stale') {
       message.value = describeError(error)
@@ -136,7 +137,7 @@ async function save() {
     if (active) {
       fieldChanged.value = false
       notify(recognition ? '已确认并保存衣物' : '衣物已保存')
-      await router.replace('/wardrobe/items/' + result.id)
+      await router.replace({ path: '/wardrobe/items/' + result.id, query: wardrobeQuery(route.query) })
     }
   } catch (error) { if (error.kind !== 'stale') message.value = describeError(error) }
   finally { busy.value = false; action.value = '' }

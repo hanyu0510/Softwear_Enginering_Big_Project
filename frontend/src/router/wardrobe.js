@@ -1,0 +1,23 @@
+export const wardrobeFilters = ['category', 'keyword', 'season', 'color']
+
+export function wardrobeQuery(values) {
+  const keys = values.mode === 'natural' ? ['mode', 'q', 'page'] : [...wardrobeFilters, 'page']
+  return Object.fromEntries(keys.flatMap(key =>
+    typeof values[key] === 'string' && values[key] ? [[key, values[key]]] : [],
+  ))
+}
+
+export const wardrobeBack = route => ({ path: '/wardrobe', query: wardrobeQuery(route.query) })
+
+export function savedOutfitsBack(route, page = route.query.outfitPage) {
+  const query = wardrobeQuery(route.query)
+  const number = typeof page === 'string' || typeof page === 'number' ? Number(page) : 1
+  if (Number.isSafeInteger(number) && number > 1) query.outfitPage = String(number)
+  return { path: '/wardrobe/outfits', query }
+}
+
+export function returnToList(router, target) {
+  const path = router.resolve(target).fullPath
+  if (router.options.history.state.back === path) router.back()
+  else return router.replace(target)
+}
