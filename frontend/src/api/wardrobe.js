@@ -3,6 +3,7 @@ import { query } from './http'
 
 export const itemPath = id => '/items/' + encodeURIComponent(id)
 export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
+export const fetchWardrobeInsights = signal => api('/wardrobe/insights', { signal })
 
 export async function ownsItem(item, signal) {
   // Only the owner can read non-public or unconfirmed items.

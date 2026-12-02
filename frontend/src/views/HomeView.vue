@@ -87,7 +87,7 @@ function touchEnd(event) {
       <AppButton type="submit" variant="secondary">搜索</AppButton>
     </form>
     <div class="home-lead"><div><p class="eyebrow">穿搭灵感</p><h1 class="display">发现日常风格</h1></div><p v-if="courseEnabled" class="body-small muted">课程样本帖子 · 评论、点赞和收藏实时保存</p></div>
-    <div class="feed-toolbar">
+    <div class="feed-toolbar" :class="{ 'feed-toolbar-search': keyword }">
       <div v-if="!keyword" class="underline-nav" aria-label="信息流排序"><button type="button" :aria-pressed="sort === 'hot'" @click="changeSort('hot')">推荐</button><button type="button" :aria-pressed="sort === 'newest'" @click="changeSort('newest')">最新</button></div>
       <div v-else class="community-search-summary">
         <h2 class="section-title wrap">「{{ keyword }}」的搜索结果</h2>
@@ -115,9 +115,17 @@ function touchEnd(event) {
     </div>
     <AppSheet v-model="search" title="搜索帖子">
       <form class="stack" @submit.prevent="submitSearch(searchTerm)">
-        <div class="field"><label for="community-search-mobile">搜索穿搭帖子</label><input id="community-search-mobile" v-model="searchTerm" class="control" type="search" placeholder="标题、正文或标签" maxlength="50" autocomplete="off" autofocus></div>
+        <div class="field"><label for="community-search-mobile">搜索穿搭帖子</label><input id="community-search-mobile" v-model="searchTerm" class="control" type="search" placeholder="标题、正文或标签" maxlength="50" autocomplete="off" autofocus @keydown.esc.prevent="search = false"></div>
         <AppButton type="submit">搜索</AppButton>
       </form>
     </AppSheet>
   </section>
 </template>
+
+<style scoped>
+@media (max-width: 539px) {
+  .feed-toolbar-search { flex-wrap: wrap; gap: .25rem; }
+  .feed-toolbar-search .community-search-summary { flex-basis: 100%; }
+  .feed-toolbar-search .community-tools { margin-left: auto; }
+}
+</style>

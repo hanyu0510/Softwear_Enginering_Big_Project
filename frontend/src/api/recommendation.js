@@ -7,7 +7,9 @@ const path = id => collection + '/' + encodeURIComponent(id)
 
 export const parseScene = (body, signal) => api('/recommend/scene-parse', { method: 'POST', body, signal })
 export const fetchRecommendation = (id, signal) => api(path(id), { signal })
-export const fetchRecentRecommendations = signal => api(collection + '?page=1&pageSize=5', { signal })
+export const fetchRecommendationHistory = (options, signal) => api(collection + query(options), { signal })
+export const fetchRecentRecommendations = signal => fetchRecommendationHistory({ page: 1, pageSize: 5 }, signal)
+export const submitRecommendationFeedback = (id, body, signal) => api(path(id) + '/feedback', { method: 'PUT', body, signal })
 export const generateRecommendation = (body, signal) => write(
   request => api(collection, { method: 'POST', body, signal: request }), signal,
 )
@@ -42,7 +44,7 @@ export async function fetchRecommendationInventory(items, signal) {
       hasConfirmed = true
       if (wanted.delete(item.id)) byId.set(item.id, item)
     }
-    if ((!wanted.size && hasConfirmed) || !data.list.length || data.page * data.pageSize >= data.total) {
+    if ((!wanted.size && hasConfirmed) || !data.list.length || page * pageSize >= data.total) {
       return { byId, hasConfirmed }
     }
   }

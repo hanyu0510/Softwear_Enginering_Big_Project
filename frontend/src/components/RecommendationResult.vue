@@ -8,15 +8,19 @@ import { labelFor } from '../api/wardrobe'
 import { recommendationDraft } from '../composables/useRecommendationDraft'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import { pageNumber } from '../router/profile'
+import { historyResultQuery, recommendationBack } from '../router/recommendation'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import AppImage from './AppImage.vue'
 import AppSheet from './AppSheet.vue'
 import RecommendationParsed from './RecommendationParsed.vue'
+import RecommendationFeedback from './RecommendationFeedback.vue'
 import StatusPanel from './StatusPanel.vue'
 import WeatherLine from './WeatherLine.vue'
 
-const id = useRoute().params.id
+const route = useRoute()
+const id = route.params.id
 const router = useRouter()
 const detail = useRequest(signal => fetchRecommendation(id, signal))
 const inventory = useRequest((signal, items) => fetchRecommendationInventory(items, signal))
@@ -207,7 +211,10 @@ async function regenerate() {
     if (!active) return
     if (generated) {
       showRegenerate.value = false
-      await router.push('/outfit/results/' + encodeURIComponent(generated.id))
+      await router.push({
+        path: '/outfit/results/' + encodeURIComponent(generated.id),
+        query: route.query.from === 'history' ? historyResultQuery(pageNumber(route.query.historyPage)) : {},
+      })
     } else if (regeneration.failure.value?.kind === 'uncertain') {
       regenerateUnknown.value = true
       recommendationDraft.uncertain = true
@@ -231,7 +238,7 @@ async function regenerate() {
     </header>
     <StatusPanel v-if="detail.busy.value" loading title="正在读取推荐结果" />
     <StatusPanel v-else-if="detail.error.value && !accessibleId" title="推荐结果不存在或不可访问">
-      <RouterLink to="/outfit" class="button secondary">返回推荐</RouterLink>
+      <RouterLink :to="recommendationBack(route)" class="button secondary">{{ route.query.from === 'history' ? '返回推荐历史' : '返回推荐' }}</RouterLink>
     </StatusPanel>
     <StatusPanel v-else-if="detail.error.value" error retry title="推荐结果加载失败" :message="detail.error.value" @retry="load" />
     <div v-else-if="result" class="result-layout">
@@ -291,6 +298,7 @@ async function regenerate() {
             :disabled="checking || !currentPlan || !!inventory.error.value" @click="openRegenerate">重新推荐</AppButton>
           <RouterLink to="/outfit" class="button secondary" @click="adjust">返回调整输入</RouterLink>
         </div>
+        <RecommendationFeedback :id="id" />
       </div>
     </div>
     <AppSheet v-model="showSave" title="保存穿搭" :locked="checking">

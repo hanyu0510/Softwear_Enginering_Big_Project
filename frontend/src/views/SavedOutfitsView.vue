@@ -57,6 +57,8 @@ function cover(outfit) {
         <AppButton variant="secondary" :disabled="page * pageSize >= data.total" @click="router.replace(savedOutfitsBack(route, page + 1))">下一页</AppButton>
       </nav>
     </template>
-    <StatusPanel v-else-if="data?.total === 0" title="还没有已保存的穿搭" message="穿搭推荐的保存入口将在后续开放。" />
+    <StatusPanel v-else-if="data?.total === 0" title="还没有已保存的穿搭" message="从推荐结果保存一套搭配，之后可以在这里查看。">
+      <RouterLink to="/outfit" class="button secondary">前往穿搭推荐</RouterLink>
+    </StatusPanel>
   </section>
 </template>

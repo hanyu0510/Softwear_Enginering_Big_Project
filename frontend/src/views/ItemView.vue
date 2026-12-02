@@ -6,7 +6,7 @@ import { describeError } from '../api/http'
 import { itemPath, labelFor, ownsItem } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
-import { returnToList, wardrobeBack, wardrobeQuery } from '../router/wardrobe'
+import { itemBack, itemQuery, returnToList } from '../router/wardrobe'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -32,7 +32,7 @@ run()
 
 function ownsItemRequest(signal, value) { return ownsItem(value, signal) }
 
-function itemLink(path) { return { path, query: wardrobeQuery(route.query) } }
+function itemLink(path) { return { path, query: itemQuery(route.query) } }
 
 const rows = computed(() => {
   const i = item.value
@@ -57,7 +57,7 @@ async function remove() {
     if (active) {
       showRemoval.value = false
       notify('衣物已删除')
-      await returnToList(router, wardrobeBack(route))
+      await returnToList(router, itemBack(route))
     }
   } catch (problem) {
     if (active && problem.kind !== 'stale') removeError.value = describeError(problem)
@@ -68,7 +68,7 @@ async function remove() {
   <section v-if="busy || error" class="screen screen-form">
     <StatusPanel v-if="busy" loading title="正在读取衣物" />
     <StatusPanel v-else-if="missing" title="衣物已不存在或不可查看" :message="error">
-      <RouterLink :to="wardrobeBack(route)" class="button secondary">返回衣橱</RouterLink>
+      <RouterLink :to="itemBack(route)" class="button secondary">{{ route.query.from === 'insights' ? '返回衣橱体检' : '返回衣橱' }}</RouterLink>
     </StatusPanel>
     <StatusPanel v-else error retry title="无法读取衣物" :message="error" @retry="run" />
   </section>

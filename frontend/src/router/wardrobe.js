@@ -9,6 +9,15 @@ export function wardrobeQuery(values) {
 
 export const wardrobeBack = route => ({ path: '/wardrobe', query: wardrobeQuery(route.query) })
 
+export function itemQuery(values) {
+  return { ...wardrobeQuery(values), ...(values.from === 'insights' && { from: 'insights' }) }
+}
+
+export function itemBack(route) {
+  if (route.query.from === 'insights') return { path: '/wardrobe/insights', query: wardrobeQuery(route.query) }
+  return wardrobeBack(route)
+}
+
 export function savedOutfitsBack(route, page = route.query.outfitPage) {
   const query = wardrobeQuery(route.query)
   const number = typeof page === 'string' || typeof page === 'number' ? Number(page) : 1

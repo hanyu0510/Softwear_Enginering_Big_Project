@@ -31,7 +31,6 @@ const page = computed(() => {
 const pageSize = 8
 const text = ref('')
 const showFilters = ref(false)
-const showWish = ref(false)
 const draft = reactive({ season: '', color: '' })
 const { data, error, busy, run, cancel } = useRequest((signal, options, term) => term
   ? searchWardrobe({ query: term, page: options.page, pageSize: options.pageSize }, signal)
@@ -116,6 +115,7 @@ const retry = () => { totalCount(); load() }
       <div><h1 class="display">我的衣橱</h1><p class="body-small muted" v-if="inventory">{{ inventory.total }} 件衣物</p></div>
       <div class="actions wardrobe-banner-actions">
         <RouterLink :to="savedOutfitsBack(route)" class="button secondary">已保存穿搭</RouterLink>
+        <RouterLink :to="withContext('/wardrobe/insights')" class="button secondary">衣橱体检</RouterLink>
         <RouterLink :to="withContext('/wardrobe/new')" class="button primary"><AppIcon name="plus" />添加衣物</RouterLink>
       </div>
     </header>
@@ -182,7 +182,6 @@ const retry = () => { totalCount(); load() }
     <StatusPanel v-else title="衣橱里还没有衣物" message="上传一张照片，添加你的第一件衣物。">
       <RouterLink :to="withContext('/wardrobe/new')" class="button secondary">添加衣物</RouterLink>
     </StatusPanel>
-    <div class="wardrobe-footer spread"><h2 class="section-title">心愿衣橱</h2><AppButton variant="quiet" @click="showWish = true">查看状态</AppButton></div>
     <AppSheet v-model="showFilters" title="筛选衣物">
       <form class="stack" @submit.prevent="applyFilters">
         <div class="field"><label for="filter-season">季节</label><select id="filter-season" v-model="draft.season" class="control"><option value="">全部</option><option v-for="entry in session.dictionary?.seasons" :key="entry.value" :value="entry.value">{{ entry.label }}</option></select></div>
@@ -190,6 +189,5 @@ const retry = () => { totalCount(); load() }
         <AppButton type="submit" class="full">应用筛选</AppButton>
       </form>
     </AppSheet>
-    <AppSheet v-model="showWish" title="心愿衣橱"><p class="body-small muted">课堂版本先提供个人衣物管理。心愿衣橱入口将在后续开放。</p></AppSheet>
   </section>
 </template>

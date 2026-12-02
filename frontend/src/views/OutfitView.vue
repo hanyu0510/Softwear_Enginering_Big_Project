@@ -73,6 +73,7 @@ async function submit() {
         </div>
         <div v-else-if="!courseEnabled" class="recommend-context">
           <p class="notice"><AppIcon name="info" />使用本人已确认衣物，可直接按场景和风格生成。</p>
+          <RouterLink to="/outfit/history" class="button secondary">推荐历史</RouterLink>
         </div>
       </aside>
       <RecommendationForm v-if="!courseEnabled" />

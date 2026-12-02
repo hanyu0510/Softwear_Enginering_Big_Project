@@ -7,7 +7,7 @@ import { courseEnabled } from '../api/capabilities'
 import { itemPath, prepareImage } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
-import { wardrobeQuery } from '../router/wardrobe'
+import { itemQuery, wardrobeQuery } from '../router/wardrobe'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -137,7 +137,7 @@ async function save() {
     if (active) {
       fieldChanged.value = false
       notify(recognition ? '已确认并保存衣物' : '衣物已保存')
-      await router.replace({ path: '/wardrobe/items/' + result.id, query: wardrobeQuery(route.query) })
+      await router.replace({ path: '/wardrobe/items/' + result.id, query: itemQuery(route.query) })
     }
   } catch (error) { if (error.kind !== 'stale') message.value = describeError(error) }
   finally { busy.value = false; action.value = '' }
@@ -153,7 +153,7 @@ async function save() {
     <StatusPanel v-else-if="loadError" error retry :message="loadError" @retry="load" />
     <template v-else>
       <p v-if="recognition && original" class="notice is-warning">
-        <AppIcon name="info" /><span>识图流程演示 · 模拟建议。当前状态为待确认，请核对属性后保存。<template v-if="original.low_confidence_fields?.length"> 需核对 {{ original.low_confidence_fields.map(key => ({category:'分类',color:'颜色',warmth:'保暖度',season:'季节',style:'风格',occasion:'场合',material:'材质',pattern:'图案'})[key] || key).join('、') }}。</template></span>
+        <AppIcon name="info" /><span><template v-if="courseEnabled">识图流程演示 · 模拟建议。</template>当前状态为待确认，请核对属性后保存。<template v-if="original.low_confidence_fields?.length"> 需核对 {{ original.low_confidence_fields.map(key => ({category:'分类',color:'颜色',warmth:'保暖度',season:'季节',style:'风格',occasion:'场合',material:'材质',pattern:'图案'})[key] || key).join('、') }}。</template></span>
       </p>
       <div class="item-form-layout">
       <div v-if="newItem" class="upload-block item-form-media">
@@ -168,10 +168,10 @@ async function save() {
       <div class="item-form-fields">
       <p v-if="message" class="notice is-error section" role="alert">{{ recognizeFailed ? '识图失败，可继续手动录入。' : '' }} {{ message }}</p>
       <section v-if="newItem && stage === 'upload'" class="section">
-        <h2 class="section-title">选择录入方式</h2>
-        <div class="upload-choices">
+        <h2 class="section-title">{{ courseEnabled ? '选择录入方式' : '衣物信息' }}</h2>
+        <div class="upload-choices" :class="{ 'upload-manual': !courseEnabled }">
           <AppButton variant="secondary" :disabled="!selected || busy" @click="stage = 'fields'; message = ''"><AppIcon name="edit" /><span><strong>手动填写</strong><small>自选分类和属性</small></span></AppButton>
-          <AppButton :disabled="!selected || !courseEnabled || busy && action !== 'recognize'" :busy="action === 'recognize'" @click="analyze"><AppIcon name="sparkle" /><span><strong>{{ action === 'recognize' ? '识别中' : 'AI 识图' }}</strong><small>{{ courseEnabled ? '识图流程演示 · 模拟建议' : '识图服务待接入' }}</small></span></AppButton>
+          <AppButton v-if="courseEnabled" :disabled="!selected || busy && action !== 'recognize'" :busy="action === 'recognize'" @click="analyze"><AppIcon name="sparkle" /><span><strong>{{ action === 'recognize' ? '识别中' : 'AI 识图' }}</strong><small>识图流程演示 · 模拟建议</small></span></AppButton>
         </div>
       </section>
       <StatusPanel v-else-if="!session.dictionary" retry title="衣物字典暂不可用" :message="session.detailsError" @retry="loadIdentity" />
@@ -196,3 +196,8 @@ async function save() {
     </AppSheet>
   </section>
 </template>
+
+<style scoped>
+.upload-manual { grid-template-columns: minmax(0, 1fr); }
+.upload-manual .brand-button { min-height: 3.5rem; }
+</style>

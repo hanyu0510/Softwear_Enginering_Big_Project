@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { restoreSession, session } from '../api/session'
-import { savedOutfitsBack, wardrobeBack, wardrobeQuery } from './wardrobe'
+import { itemBack, itemQuery, savedOutfitsBack, wardrobeBack } from './wardrobe'
+import { recommendationBack } from './recommendation'
 import { communityBack, postBack, postLocation } from './community'
 import { profilePostTitles } from './profile'
 
@@ -23,12 +24,14 @@ const router = createRouter({
     { path: '/posts/new', component: () => import('../views/PostComposeView.vue'), meta: { private: true, title: '发布穿搭', back: communityBack, returnScroll: true } },
     { path: '/posts/:id', component: () => import('../views/PostView.vue'), meta: { private: true, title: '帖子详情', back: postBack, returnScroll: true } },
     { path: '/posts/:id/edit', component: () => import('../views/PostComposeView.vue'), meta: { private: true, title: '编辑帖子', back: route => postLocation(route.params.id, route.query) } },
-    { path: '/outfit/results/:id', component: () => import('../views/OutfitResultView.vue'), meta: { private: true, title: '推荐结果', back: '/outfit' } },
+    { path: '/outfit/history', component: () => import('../views/RecommendationHistoryView.vue'), meta: { private: true, title: '推荐历史', back: '/outfit' } },
+    { path: '/outfit/results/:id', component: () => import('../views/OutfitResultView.vue'), meta: { private: true, title: '推荐结果', back: recommendationBack, returnScroll: true } },
+    { path: '/wardrobe/insights', component: () => import('../views/WardrobeInsightsView.vue'), meta: { private: true, title: '衣橱体检', back: wardrobeBack, returnScroll: true } },
     { path: '/wardrobe/outfits', component: () => import('../views/SavedOutfitsView.vue'), meta: { private: true, title: '已保存穿搭', back: wardrobeBack, returnScroll: true } },
     { path: '/wardrobe/outfits/:id', component: () => import('../views/SavedOutfitView.vue'), meta: { private: true, title: '穿搭详情', back: savedOutfitsBack, returnScroll: true } },
     { path: '/wardrobe/new', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '添加衣物', back: wardrobeBack, returnScroll: true } },
-    { path: '/wardrobe/items/:id', component: () => import('../views/ItemView.vue'), meta: { private: true, title: '衣物详情', back: wardrobeBack, returnScroll: true } },
-    { path: '/wardrobe/items/:id/edit', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '编辑衣物', back: route => ({ path: '/wardrobe/items/' + route.params.id, query: wardrobeQuery(route.query) }) } },
+    { path: '/wardrobe/items/:id', component: () => import('../views/ItemView.vue'), meta: { private: true, title: '衣物详情', back: itemBack, returnScroll: true } },
+    { path: '/wardrobe/items/:id/edit', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '编辑衣物', back: route => ({ path: '/wardrobe/items/' + route.params.id, query: itemQuery(route.query) }) } },
     { path: '/wardrobe/recognition/:id', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '确认识图建议', back: wardrobeBack } },
     { path: '/profile/account', component: () => import('../views/AccountView.vue'), meta: { private: true, title: '账号管理', back: '/profile' } },
     ...Object.entries(profilePostTitles).map(([section, title]) => ({
