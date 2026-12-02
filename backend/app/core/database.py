@@ -61,7 +61,8 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as conn:
             # 先初始化团队社区表，保留 bio、帖子和原有种子数据。
-            conn.executescript((Path(__file__).resolve().parents[2] / "sql" / "schema.sql").read_text(encoding="utf-8"))
+            from app.core.db import init_db
+            init_db(conn)
             conn.executescript(SCHEMA)
             self._upgrade_shared_tables(conn)
 
