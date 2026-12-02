@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchProfilePosts } from '../api/profile'
 import { loadIdentity, session } from '../api/session'
 import { useRequest } from '../composables/useRequest'
+import { discardPendingPostDraft, hasPendingPostDraft } from '../composables/usePendingPostDraft'
 import { postLocation } from '../router/community'
 import { pageNumber, pageQuery } from '../router/profile'
 import AppButton from '../components/AppButton.vue'
@@ -55,6 +56,15 @@ function update(post, patch) {
 <template>
   <section class="screen profile-posts-screen">
     <header class="page-lead"><h1 class="display">{{ title }}</h1></header>
+    <section v-if="section === 'posts' && hasPendingPostDraft" class="notice compose-status" aria-label="待核对的发布">
+      <div class="stack">
+        <p class="body-small">如果在下方找到刚才的帖子，可以结束本次编辑。</p>
+        <div class="actions">
+          <RouterLink to="/posts/new" class="button secondary">返回发布草稿</RouterLink>
+          <AppButton variant="quiet" @click="discardPendingPostDraft">确认已发布，结束编辑</AppButton>
+        </div>
+      </div>
+    </section>
     <StatusPanel v-if="!session.config" title="正在确认列表状态" :message="session.detailsError"
       :loading="!session.detailsError" :error="!!session.detailsError" :retry="!!session.detailsError" @retry="loadIdentity" />
     <StatusPanel v-else-if="!enabled" title="个人内容列表暂未开放" />

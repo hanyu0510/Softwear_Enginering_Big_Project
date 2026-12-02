@@ -453,6 +453,8 @@ textarea.control { min-height: 78px; resize: vertical; }
 .compose-photo figure { position: relative; aspect-ratio: .92; overflow: hidden; background: var(--oat); border-radius: var(--radius) var(--radius) 0 0; }
 .compose-photo img { object-fit: contain; }
 .compose-photo figcaption { position: absolute; inset: 6px auto auto 6px; }
+.compose-photo-state { padding: 6px 8px 0; }
+.compose-photo-state .text-button { min-height: 44px; }
 .compose-photo-controls { display: flex; flex-wrap: wrap; justify-content: center; }
 .compose-photo-controls button:disabled { opacity: .4; }
 .compose-photo-controls .icon { width: 17px; height: 17px; }
