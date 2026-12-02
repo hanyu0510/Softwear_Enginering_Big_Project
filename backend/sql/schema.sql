@@ -75,9 +75,21 @@ CREATE TABLE IF NOT EXISTS comments (
   post_id    TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
   user_id    TEXT NOT NULL REFERENCES users(id),
   text       TEXT NOT NULL,
-  status     TEXT NOT NULL DEFAULT 'normal',
   parent_id  TEXT,               -- 回复哪条评论；空表示直接评论帖子
+  -- 文档 2.10 / 6.1：normal 可见 / hidden 已被管理员下架（软下架，保留记录）
+  status     TEXT NOT NULL DEFAULT 'normal',
   created_at TEXT NOT NULL
+);
+
+-- 文档 3.9：举报队列。普通用户提交后默认 pending，管理端处理后转 resolved / rejected
+CREATE TABLE IF NOT EXISTS reports (
+  id          TEXT PRIMARY KEY,
+  reporter_id TEXT NOT NULL REFERENCES users(id),
+  target_type TEXT NOT NULL,     -- post / comment / item
+  target_id   TEXT NOT NULL,
+  reason      TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending',  -- pending / resolved / rejected
+  created_at  TEXT NOT NULL
 );
 
 -- 文档 3.8 / 2.9：type = like | comment | follow
@@ -107,23 +119,16 @@ CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
 CREATE INDEX IF NOT EXISTS idx_post_images_post ON post_images(post_id, sort_order);
 -- 标签筛选：#通勤 下的帖子
 CREATE INDEX IF NOT EXISTS idx_post_tags_tag ON post_tags(tag, post_id);
--- 详情页评论按时间正序
-CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at, id);
+-- 详情页评论按时间正序（先按 status 过滤 hidden）
+CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, status, created_at, id);
 -- 回复列表：查某条评论的所有子回复
 CREATE INDEX IF NOT EXISTS idx_comments_parent ON comments(parent_id, created_at);
+-- 举报队列：管理端默认查 pending
+CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status, created_at DESC);
+-- 同一目标是否被同一人重复举报（提交时去重）
+CREATE INDEX IF NOT EXISTS idx_reports_target ON reports(target_type, target_id, reporter_id);
 -- 通知：我的未读列表
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, created_at DESC);
-
-CREATE TABLE IF NOT EXISTS reports (
-  id TEXT PRIMARY KEY,
-  reporter_id TEXT NOT NULL REFERENCES users(id),
-  target_type TEXT NOT NULL CHECK(target_type IN ('post','comment')),
-  target_id TEXT NOT NULL,
-  reason TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','resolved','rejected')),
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_reports_queue ON reports(status, created_at, id);
 
 CREATE TABLE IF NOT EXISTS admins (
   id TEXT PRIMARY KEY,

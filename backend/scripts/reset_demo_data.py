@@ -13,7 +13,13 @@ from sqlalchemy import delete
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.db import SessionLocal
 from app.main import app
-from app.modules.wardrobe.models import Item, UploadedFile, WishItem
+from app.modules.wardrobe.models import (
+    Item,
+    SavedOutfit,
+    SavedOutfitItem,
+    UploadedFile,
+    WishItem,
+)
 
 
 DATA_ROOT = (BACKEND_DIR / "data").resolve()
@@ -48,6 +54,8 @@ def back_up_and_clear() -> Path:
         copytree(upload_dir, backup_dir / "uploads")
 
     with SessionLocal() as session:
+        session.execute(delete(SavedOutfitItem))
+        session.execute(delete(SavedOutfit))
         session.execute(delete(WishItem))
         session.execute(delete(Item))
         session.execute(delete(UploadedFile))
@@ -63,7 +71,9 @@ def back_up_and_clear() -> Path:
 
 
 def seed_demo() -> dict:
-    settings = get_settings()
+    # create_app 会为统一数据库创建一份运行时配置；演示脚本必须修改应用
+    # 实际注入给路由的对象，而不是 get_settings() 的原始缓存对象。
+    settings = app.state.shared_settings
     settings.wardrobe_ai_provider = "mock"
     client = TestClient(app)
 
@@ -183,6 +193,28 @@ def seed_demo() -> dict:
         "/api/v1/wish-items", headers=auth("user_a"), json={"source_item_id": public_item["id"]}
     )
     wish_response.raise_for_status()
+
+    saved_outfits = []
+    for payload in (
+        {
+            "name": "秋日通勤套装",
+            "itemIds": [items[0]["id"], items[1]["id"], items[2]["id"]],
+            "sceneTags": ["commute", "formal"],
+            "sourceType": "recommendation",
+            "sourceId": "rec_demo_commute",
+        },
+        {
+            "name": "周末旅行套装",
+            "itemIds": [items[3]["id"], items[4]["id"], items[5]["id"]],
+            "sceneTags": ["travel", "casual"],
+            "sourceType": "manual",
+        },
+    ):
+        response = client.post(
+            "/api/v1/saved-outfits", headers=auth("user_a"), json=payload
+        )
+        response.raise_for_status()
+        saved_outfits.append(response.json()["data"]["id"])
     client.close()
     return {
         "user_a_items": 10,
@@ -192,6 +224,7 @@ def seed_demo() -> dict:
         "failed": failed["id"],
         "public_item": public_item["id"],
         "wish": wish_response.json()["data"]["id"],
+        "saved_outfits": saved_outfits,
     }
 
 

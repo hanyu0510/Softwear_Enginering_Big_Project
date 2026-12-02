@@ -145,7 +145,10 @@ def main() -> None:
         page.locator('#filterForm input[name="keyword"]').fill("")
         page.locator('#filterForm button[type="submit"]').click()
 
-        step("衣物多时可以分页。先把每页改成 5 件，再试试下一页和上一页。", page.locator(".list-toolbar"))
+        step(
+            "衣物多时可以分页。先把每页改成 5 件，再试试下一页和上一页。",
+            page.locator('section[aria-labelledby="itemsTitle"] .list-toolbar'),
+        )
         page.locator('#filterForm select[name="pageSize"]').select_option("5")
         expect(page.locator("#itemList .item-card")).to_have_count(5)
         pause(1800)
@@ -248,6 +251,67 @@ def main() -> None:
         page.locator('#wishForm button[type="submit"]').click()
         pause(2800)
 
+        outfits_panel = page.locator("#outfitsTitle")
+        step("接下来保存一套自己的搭配。先从衣橱中选择两件已经确认的衣物。", outfits_panel, 3800)
+        page.locator("#loadItemsBtn").click()
+        page.locator("#itemList .item-card").filter(has_text="演示编辑完成的羊毛外套").locator('[data-action="toggle-outfit"]').click()
+        page.locator("#itemList .item-card").filter(has_text="米白麻花针织衫").locator('[data-action="toggle-outfit"]').click()
+        expect(page.locator("#outfitSelection")).to_contain_text("已选择 2 件")
+        step("填写套装名称并选择场景。保存时后端会再次确认这些衣物都属于当前用户。", page.locator("#outfitForm"), 4000)
+        outfit_form = page.locator("#outfitForm")
+        created_outfit_name = "演示新建通勤套装"
+        outfit_form.locator('[name="name"]').fill(created_outfit_name)
+        outfit_form.locator('[name="sceneTags"]').select_option(["commute"])
+        with page.expect_response(
+            lambda response: response.request.method == "POST"
+            and response.url.endswith("/api/v1/saved-outfits")
+        ) as saved_outfit:
+            page.locator("#saveOutfitBtn").click()
+        saved_outfit_id = saved_outfit.value.json()["data"]["id"]
+        expect(page.locator("#outfitList")).to_contain_text("演示新建通勤套装")
+        pause(3000)
+
+        step("已保存套装可以继续修改名称和场景，也能按通勤、旅行等场景筛选。", outfits_panel, 3800)
+        outfit_card = page.locator("#outfitList .outfit-card").filter(has_text=created_outfit_name)
+        outfit_card.locator('[data-action="edit-outfit"]').click()
+        updated_outfit_name = "演示修改后的旅行套装"
+        outfit_form.locator('[name="name"]').fill(updated_outfit_name)
+        outfit_form.locator('[name="sceneTags"]').select_option(["travel"])
+        with page.expect_response(
+            lambda response: response.request.method == "PATCH"
+            and saved_outfit_id in response.url
+        ):
+            page.locator("#saveOutfitBtn").click()
+        expect(page.locator("#outfitList")).to_contain_text("演示修改后的旅行套装")
+        page.locator("#outfitSceneFilter").select_option("travel")
+        pause(2500)
+        page.locator("#outfitSceneFilter").select_option("")
+
+        search_panel = page.locator("#smartSearchTitle")
+        step("智能检索可以直接输入日常说法。这里查找秋季通勤的浅色上衣。", search_panel, 4000)
+        page.locator('#smartSearchForm input[name="query"]').fill("找秋季通勤的浅色上衣")
+        with page.expect_response(re.compile(r"/api/v1/wardrobe/search/natural$")):
+            page.locator('#smartSearchForm button[type="submit"]').click()
+        expect(page.locator("#searchIntent")).to_contain_text("类别：上装")
+        expect(page.locator("#searchResults")).to_contain_text("米白麻花针织衫")
+        pause(3600)
+
+        insights_panel = page.locator("#insightsTitle")
+        step("衣橱体检不是文字报告。它会显示类别环形图、颜色和季节分布，以及衣物参与搭配的比例。", insights_panel, 4400)
+        page.locator("#loadInsightsBtn").click()
+        expect(page.locator("#categoryLegend")).to_contain_text("上装")
+        pause(3800)
+        step("页面下方会列出常用搭配衣物和还没有参加过搭配的衣物，方便继续整理。", page.locator("#unusedItems"), 4200)
+
+        step("套装不再需要时可以删除。删除只影响用户保存的套装，不会删除其中的衣物。", outfits_panel, 3800)
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response(
+            lambda response: response.request.method == "DELETE"
+            and saved_outfit_id in response.url
+        ):
+            page.locator("#outfitList .outfit-card").filter(has_text=updated_outfit_name).locator('[data-action="delete-outfit"]').click()
+        pause(2600)
+
         connection = page.locator("#connectionTitle")
         step("为了验证数据隔离，现在切换到 user_b。切换后只能管理这个用户自己的衣物。", connection, 3800)
         page.locator("#userId").fill("user_b")
@@ -272,7 +336,7 @@ def main() -> None:
         pause(2400)
         title_card(
             "演示结束",
-            "衣物筛选、分页、上传、新增、完整编辑、常用状态、AI 识别、失败重试、心愿衣橱、身份切换和删除都已演示。",
+            "衣物管理、AI 流程、心愿衣橱、套装保存、智能检索、可视化体检、身份切换和删除都已演示。",
             6000,
         )
 

@@ -1,8 +1,10 @@
 import json
 import math
+import logging
 import sqlite3
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import FileResponse
 
 from app.core.database import transaction
 from app.core.errors import ApiError, success
@@ -125,6 +127,7 @@ def patch_me(body: ProfilePatch, request: Request, conn=Depends(get_connection),
     fields = body.model_dump(exclude_unset=True)
     if any(value is None for value in fields.values()):
         raise ApiError(40001, "资料字段不能传 null；未修改的字段请省略")
+    new_avatar = None
     try:
         with transaction(conn):
             user = require_write_user(conn, request)
@@ -136,13 +139,32 @@ def patch_me(body: ProfilePatch, request: Request, conn=Depends(get_connection),
             if "avatarFileId" in fields:
                 updates["avatar_url"] = request.app.state.integrations.uploads.resolve_avatar(
                     conn, user_id=user["id"], file_id=fields["avatarFileId"])
+                new_avatar = updates["avatar_url"]
             if updates:
                 assignment = ",".join(f"{name}=?" for name in updates)
                 conn.execute(f"UPDATE users SET {assignment} WHERE id=?", (*updates.values(), user["id"]))
             updated = conn.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
-    except sqlite3.IntegrityError:
-        raise ApiError(40901, "邮箱已被其他账号使用", 409)
+    except BaseException as exc:
+        cleanup = getattr(request.app.state.integrations.uploads, "discard_uncommitted", None)
+        if new_avatar and cleanup:
+            try:
+                cleanup(conn, user_id=user["id"], url=new_avatar)
+            except Exception:
+                logging.getLogger("account").warning("Uncommitted avatar cleanup failed")
+        if isinstance(exc, sqlite3.IntegrityError):
+            raise ApiError(40901, "邮箱已被其他账号使用", 409) from exc
+        raise
     return success(user_view(updated))
+
+
+@router.get("/users/{user_id}/avatar/{version}")
+def read_avatar(user_id: str, version: str, request: Request, conn=Depends(get_connection)):
+    reader = getattr(request.app.state.integrations.uploads, "public_avatar_path", None)
+    if reader is None:
+        raise ApiError(40401, "头像不存在或不可用", 404)
+    path = reader(conn, user_id=user_id, version=version)
+    return FileResponse(path, media_type="image/jpeg", headers={
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/me/change-password")
@@ -231,23 +253,59 @@ def follow_list(request: Request, page: int = Page, pageSize: int = PageSize,
 
 
 @router.get("/notifications")
-def notifications(request: Request, page: int = Page, pageSize: int = PageSize,
-                  conn=Depends(get_connection), user=Depends(current_user)):
+def notifications(
+    request: Request,
+    page: int = Page,
+    pageSize: int = PageSize,
+    conn=Depends(get_connection),
+    user=Depends(current_user),
+):
+    # 同一读取快照，保证列表、总数和未读数一致。
     conn.execute("BEGIN")
     try:
-        total = conn.execute("SELECT COUNT(*) FROM notifications WHERE user_id=?", (user["id"],)).fetchone()[0]
-        rows = conn.execute("SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?", (user["id"],pageSize,(page-1)*pageSize)).fetchall()
+        total = conn.execute(
+            "SELECT COUNT(*) FROM notifications WHERE user_id=?",
+            (user["id"],),
+        ).fetchone()[0]
+
+        unread_count = conn.execute(
+            "SELECT COUNT(*) FROM notifications "
+            "WHERE user_id=? AND is_read=0",
+            (user["id"],),
+        ).fetchone()[0]
+
+        rows = conn.execute(
+            "SELECT * FROM notifications "
+            "WHERE user_id=? "
+            "ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
+            (user["id"], pageSize, (page - 1) * pageSize),
+        ).fetchall()
+
         result = []
         for row in rows:
             data = dict(row)
-            data.pop("event_key")
+            data.pop("event_key", None)
             data["is_read"] = bool(data["is_read"])
-            sender = conn.execute("SELECT * FROM users WHERE id=?", (row["from_user_id"],)).fetchone()
-            data["from_user"] = user_view(sender, private=False) if sender else None
+
+            sender = conn.execute(
+                "SELECT * FROM users WHERE id=?",
+                (row["from_user_id"],),
+            ).fetchone()
+
+            data["from_user"] = (
+                user_view(sender, private=False) if sender else None
+            )
             result.append(data)
     finally:
         conn.rollback()
-    return success({"list": result, "total": total, "page": page, "pageSize": pageSize})
+
+    return success({
+        "list": result,
+        "total": total,
+        "unreadCount": unread_count,
+        "page": page,
+        "pageSize": pageSize,
+    })
 
 
 @router.put("/notifications/{notification_id}/read")

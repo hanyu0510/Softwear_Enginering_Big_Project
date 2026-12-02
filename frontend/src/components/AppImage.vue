@@ -22,6 +22,11 @@ watch(() => [props.path, props.preview, session.viewerVersion], async ([path, pr
   if (preview?.startsWith('blob:')) { source.value = preview; return }
   const safe = localImage(path)
   if (!safe) { missing.value = true; return }
+  // 允许公开的当前头像地址
+  if (/^\/api\/v1\/users\/[A-Za-z0-9_-]{1,64}\/avatar\/[0-9a-f]{32}$/.test(safe)) {
+    source.value = safe
+    return
+  }
   if (!safe.startsWith('/api/v1/uploads/')) {
     if (safe.startsWith('/api/')) missing.value = true
     else source.value = safe

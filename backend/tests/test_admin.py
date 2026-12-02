@@ -36,11 +36,15 @@ def admin(client):
     return headers(client.post(ADMIN + "/auth/login", json=LOGIN))
 
 
-@pytest.fixture
-def user(client):
-    credentials = {"email": "test@example.com", "password": "password123"}
+def login_test_user(client, email):
+    credentials = {"email": email, "password": "password123"}
     assert client.post(API + "/auth/register", json={**credentials, "nickname": "举报人"}).status_code == 200
     return headers(client.post(API + "/auth/login", json=credentials))
+
+
+@pytest.fixture
+def user(client):
+    return login_test_user(client, "test@example.com")
 
 
 def submit(client, user, kind="post", target="p"):
@@ -77,7 +81,8 @@ def test_post_decisions_and_audit(client, admin, user):
     assert client.get(ADMIN + "/reports", headers=admin).json()["data"]["list"][0]["targetText"] == "正文"
     assert decide(client, admin, first, "reject").json()["data"]["status"] == "rejected"
     assert client.get(API + "/posts/p").status_code == 200
-    second = submit(client, user)
+    assert submit(client, user) == first
+    second = submit(client, login_test_user(client, "another@example.com"))
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(pool.map(lambda _: decide(client, admin, second, "resolve"), range(2)))
     assert sorted(r.json()["code"] for r in responses) == [0, 40901]
@@ -96,7 +101,9 @@ def test_comment_visibility_and_count(client, admin, user):
     url = API + "/posts/p/comments"
     parent = client.post(url, headers=user, json={"text": "待下架内容"}).json()["data"]["id"]
     client.post(url, headers=user, json={"text": "公开回复", "parent_id": parent}).raise_for_status()
-    reports = [submit(client, user, "comment", parent) for _ in range(2)]
+    other = login_test_user(client, "another@example.com")
+    reports = [submit(client, reporter, "comment", parent) for reporter in (user, other)]
+    assert reports[0] != reports[1]
     for report in reports:
         assert decide(client, admin, report, "resolve").status_code == 200
     data = client.get(url).json()["data"]

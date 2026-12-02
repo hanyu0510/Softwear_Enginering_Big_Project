@@ -33,6 +33,8 @@ def decide(conn, report_id, admin_id, reason, decision, now):
             raise not_found("举报不存在")
         if report["status"] != "pending":
             raise ApiError(40901, "举报已处理", 409)
+        if report["target_type"] not in ("post", "comment"):
+            raise ApiError(40001, "当前仅处理帖子和评论举报", 400)
         is_post = report["target_type"] == "post"
         target_id = report["target_id"]
         query = "SELECT status FROM posts WHERE id=?" if is_post else "SELECT status,post_id FROM comments WHERE id=?"
