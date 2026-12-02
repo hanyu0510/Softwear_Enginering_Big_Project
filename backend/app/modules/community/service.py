@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable, Mapping
 
+from app.core.database import transaction
 from app.core.errors import ApiError, bad_request, not_found, unauthorized
 
 SORT_WHITELIST = ("hot", "newest")
@@ -441,7 +442,7 @@ SELECT c.id, c.post_id, c.user_id, c.text, c.parent_id, c.created_at,
        CASE WHEN pc.status = 'normal' THEN pu.nickname ELSE NULL END AS parent_nickname
 FROM comments c
 JOIN users u ON u.id = c.user_id
-LEFT JOIN comments pc ON pc.id = c.parent_id
+LEFT JOIN comments pc ON pc.id = c.parent_id AND pc.status = 'normal'
 LEFT JOIN users pu ON pu.id = pc.user_id
 WHERE c.post_id = :pid AND c.status = 'normal'
 ORDER BY c.created_at ASC, c.id ASC
@@ -462,10 +463,7 @@ def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
     rows = conn.execute(COMMENTS_SQL, {
         "pid": post_id, "limit": page_size, "offset": (page - 1) * page_size,
     }).fetchall()
-    # 总数只算可见评论，与 posts.comment_count 口径一致
-    total = conn.execute(
-        "SELECT COUNT(*) n FROM comments WHERE post_id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()["n"]
+    total = conn.execute("SELECT COUNT(*) n FROM comments WHERE post_id = ? AND status = 'normal'", (post_id,)).fetchone()["n"]
     items = [{
         "id": r["id"],
         "post_id": r["post_id"],
@@ -478,9 +476,8 @@ def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
         "text": r["text"],
         # 回复谁：前端显示「回复 @张三：原文片段」，不用再发一次请求
         "parent_id": r["parent_id"],
-        # 字段名按对齐文档 5.4 的示例：excerpt = 被回复评论的原文片段
-        "reply_to": {"nickname": r["parent_nickname"], "excerpt": r["parent_text"]}
-        if r["parent_id"] else None,
+        "reply_to": {"nickname": r["parent_nickname"], "text": r["parent_text"], "excerpt": r["parent_text"]}
+        if r["parent_text"] is not None else None,
         "created_at": r["created_at"],
     } for r in rows]
     return {
@@ -503,23 +500,21 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
         raise bad_request("评论内容长度 1~500 字")
     parent_id = (payload.get("parent_id") or "").strip() or None
 
-    post = conn.execute(
-        "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()
-    if post is None:
-        raise not_found("帖子不存在或已被删除")
-    if parent_id:
-        parent = conn.execute(
-            "SELECT id FROM comments WHERE id = ? AND post_id = ? AND status = 'normal'",
-            (parent_id, post_id),
-        ).fetchone()
-        if parent is None:
-            raise bad_request("parent_id 不是这条帖子下的可见评论（可能已被下架）")
-
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     cid = "c_" + secrets.token_hex(6)
     try:
         conn.execute("BEGIN IMMEDIATE")
+        post = conn.execute(
+            "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
+        ).fetchone()
+        if post is None:
+            raise not_found("帖子不存在或已被删除")
+        if parent_id:
+            parent = conn.execute(
+                "SELECT id FROM comments WHERE id = ? AND post_id = ? AND status = 'normal'", (parent_id, post_id)
+            ).fetchone()
+            if parent is None:
+                raise bad_request("parent_id 不是这条帖子下的评论")
         conn.execute(
             "INSERT INTO comments (id, post_id, user_id, text, parent_id, created_at)"
             " VALUES (?,?,?,?,?,?)",
@@ -561,7 +556,7 @@ def delete_comment(conn: sqlite3.Connection, viewer: str | None, comment_id: str
     if not viewer:
         raise unauthorized("登录后才能删除评论")
     row = conn.execute(
-        "SELECT post_id, user_id FROM comments WHERE id = ?", (comment_id,)
+        "SELECT post_id, user_id FROM comments WHERE id = ? AND status = 'normal'", (comment_id,)
     ).fetchone()
     if row is None:
         raise not_found("评论不存在")
@@ -571,7 +566,7 @@ def delete_comment(conn: sqlite3.Connection, viewer: str | None, comment_id: str
     try:
         conn.execute("BEGIN IMMEDIATE")
         cur = conn.execute(
-            "DELETE FROM comments WHERE id = ? AND user_id = ?", (comment_id, viewer)
+            "DELETE FROM comments WHERE id = ? AND user_id = ? AND status = 'normal'", (comment_id, viewer)
         )
         if cur.rowcount == 1:
             conn.execute(
@@ -959,44 +954,39 @@ def submit_report(conn: sqlite3.Connection, viewer: str | None, payload: Mapping
     if not (1 <= len(reason) <= MAX_REASON_LEN):
         raise bad_request(f"举报原因长度 1~{MAX_REASON_LEN} 字")
 
-    if ttype == "post":
-        ok_target = conn.execute(
-            "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (target_id,)
-        ).fetchone()
-    elif ttype == "comment":
-        ok_target = conn.execute(
-            """SELECT c.id FROM comments c
-               JOIN posts p ON p.id = c.post_id
-               WHERE c.id = ? AND c.status = 'normal' AND p.status = 'normal'""",
-            (target_id,),
-        ).fetchone()
-    else:  # item 不在社区建表，交给衣橱；这里明确告知，不落一条悬空举报
-        raise bad_request("单品举报请走衣橱模块 /items/:id/report")
-    if ok_target is None:
-        raise not_found("举报对象不存在或不可见")
+    with transaction(conn):
+        if ttype == "post":
+            ok_target = conn.execute(
+                "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (target_id,)
+            ).fetchone()
+        elif ttype == "comment":
+            ok_target = conn.execute(
+                """SELECT c.id FROM comments c
+                   JOIN posts p ON p.id = c.post_id
+                   WHERE c.id = ? AND c.status = 'normal' AND p.status = 'normal'""",
+                (target_id,),
+            ).fetchone()
+        else:  # item 不在社区建表，交给衣橱；这里明确告知，不落一条悬空举报
+            raise bad_request("单品举报请走衣橱模块 /items/:id/report")
+        if ok_target is None:
+            raise not_found("举报对象不存在或不可见")
 
-    existing = conn.execute(
-        """SELECT id, status FROM reports
-           WHERE reporter_id = ? AND target_type = ? AND target_id = ?""",
-        (viewer, ttype, target_id),
-    ).fetchone()
-    if existing:
-        # 幂等：重复举报返回同一条，不刷屏；已处理的也不重复建
-        return {"id": existing["id"], "status": existing["status"], "duplicate": True}
+        existing = conn.execute(
+            """SELECT id, status FROM reports
+               WHERE reporter_id = ? AND target_type = ? AND target_id = ?""",
+            (viewer, ttype, target_id),
+        ).fetchone()
+        if existing:
+            # 幂等：重复举报返回同一条，不刷屏；已处理的也不重复建
+            return {"id": existing["id"], "status": existing["status"], "duplicate": True}
 
-    rid = "r_" + secrets.token_hex(8)
-    now = _now_utc()
-    try:
-        conn.execute("BEGIN IMMEDIATE")
+        rid = "r_" + secrets.token_hex(8)
+        now = _now_utc()
         conn.execute(
             "INSERT INTO reports (id, reporter_id, target_type, target_id, reason, status, created_at)"
             " VALUES (?,?,?,?,?,'pending',?)",
             (rid, viewer, ttype, target_id, reason, now),
         )
-        conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
     return {"id": rid, "status": "pending", "duplicate": False}
 
 

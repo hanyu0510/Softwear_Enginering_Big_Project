@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Body, Depends, Header, Query, Request
 
+from fastapi.security import HTTPBearer
+
 from app.core.deps import get_db
 from app.core.errors import unauthorized
 from app.modules.community import service
@@ -92,7 +94,7 @@ def search(q: str = Query("", max_length=50), type: str = Query("post"),
     return service.search(conn, q, type, viewer, page, pageSize)
 
 
-@router.post("/reports")
+@router.post("/reports", dependencies=[Depends(HTTPBearer(auto_error=False, scheme_name="普通用户会话"))])
 def submit_report(payload: dict = Body(...), viewer: str | None = Depends(current_viewer),
                   conn=Depends(get_db)):
     """举报：target_type = post / comment / item，落 reports 表，状态 pending。"""
