@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     upload_dir: Path = BACKEND_DIR / "data" / "uploads"
     max_image_bytes: int = 10 * 1024 * 1024
     wardrobe_ai_provider: str = "disabled"
+    weather_base_url: str = "https://api.open-meteo.com"
+    weather_timeout_seconds: float = 20
+    llm_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    llm_api_key: str = ""
+    llm_model: str = "qwen3.8-flash"
+    llm_timeout_seconds: float = 20
 
     @property
     def is_development(self) -> bool:

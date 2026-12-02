@@ -1,5 +1,7 @@
 # 衣搭穿搭推荐模块（独立联调实现）
 
+> 2026-12-02：公共 FastAPI 已接入真实账号、真实衣橱、天气与可选 Qwen Flash；本文件以下步骤保留为独立课堂服务说明。要测试新版公共服务，请看 [真实穿搭推荐：本机测试](../docs/RECOMMENDATION_LOCAL.md)，打开 `/debug/recommendation`。
+
 本模块依据项目开发公约 `dev-alignment-doc(1).md` 的第 2、3.4、3.10–3.12、4、5.5 节实现，使用 Python 3.11+ 标准库和 SQLite，`requirements.txt` 无额外安装项。当前代码可独立运行；团队账号、衣橱和数据库模块合并后，正式模式需要接入相应适配器。
 
 ## 已实现

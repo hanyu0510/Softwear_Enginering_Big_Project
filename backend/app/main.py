@@ -27,6 +27,8 @@ from app.modules.account.integrations import Integrations
 from app.modules.account.community_gateway import SQLiteCommunityGateway
 from app.modules.account.avatar_gateway import SQLiteUploadsGateway
 from app.modules.account.router import router
+from recommendation.providers import LiveCityWeather, LLMProvider
+from recommendation.repositories import OutfitStore
 
 
 def create_app(settings=None, integrations=None, clock=None):
@@ -48,6 +50,13 @@ def create_app(settings=None, integrations=None, clock=None):
     app = FastAPI(title="穿搭项目 · 账号后端", version="0.1.0")
     app.state.settings = settings
     app.state.database = Database(settings.database_path)
+    # Recommendation records share the team's database file and authenticated users.
+    app.state.recommendation_store = OutfitStore(settings.database_path)
+    app.state.recommendation_weather = LiveCityWeather(
+        shared_settings.weather_timeout_seconds, shared_settings.weather_base_url)
+    app.state.recommendation_llm = LLMProvider(
+        key=shared_settings.llm_api_key, base_url=shared_settings.llm_base_url,
+        model=shared_settings.llm_model, timeout=shared_settings.llm_timeout_seconds)
     shared_settings.upload_dir.mkdir(parents=True, exist_ok=True)
     engine = create_engine(shared_settings.database_url, connect_args={"check_same_thread": False})
     shared_db.Base.metadata.create_all(engine)
@@ -133,6 +142,10 @@ def create_app(settings=None, integrations=None, clock=None):
     app.include_router(router)
     if shared_settings.is_development:
         app.mount("/debug-assets", StaticFiles(directory=ROOT / "app/static/debug"), name="debug-assets")
+
+        @app.get("/debug/recommendation", include_in_schema=False)
+        def recommendation_debug():
+            return FileResponse(ROOT / "app/static/debug/recommendation.html", media_type="text/html")
 
     @app.get("/health")
     def health(request: Request):

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>衣搭 · 真实推荐联调台</title>
+  <style>
+    :root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#25313d;background:#f2f5f3}
+    body{max-width:1100px;margin:0 auto;padding:24px}h1{margin-bottom:6px}h2{font-size:1.1rem;margin-top:0}
+    .intro,.hint{color:#5b6972}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+    section{background:#fff;border:1px solid #dbe3df;border-radius:12px;padding:18px;margin:14px 0;box-shadow:0 4px 18px #1d42300a}
+    label{display:block;margin:10px 0;font-size:.9rem}input,select,textarea{box-sizing:border-box;display:block;width:100%;padding:9px;margin-top:5px;border:1px solid #b8c8c0;border-radius:7px;font:inherit}
+    textarea{min-height:70px}button{background:#23694c;color:#fff;border:0;border-radius:7px;padding:9px 14px;margin:5px 7px 5px 0;cursor:pointer;font:inherit}
+    button.secondary{background:#edf4ef;color:#19513a;border:1px solid #a9c9b5}button:disabled{opacity:.5;cursor:wait}
+    .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row button{flex:none}
+    #notice{min-height:1.4em;white-space:pre-wrap}.error{color:#a31b27}.success{color:#16613a}
+    .city-list{display:flex;flex-wrap:wrap;gap:5px}.city-list button{font-size:.85rem}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}.card{border:1px solid #dce5de;border-radius:9px;padding:8px;background:#fafcfb}
+    .card img{width:100%;height:115px;object-fit:cover;border-radius:5px}.card strong{display:block;font-size:.9rem}.card small{color:#687771}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f6;padding:12px;border-radius:7px}ul{padding-left:22px}
+    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e9f2eb;border-radius:9px;padding:8px 12px}
+    details{background:#fff;border:1px solid #dbe3df;border-radius:12px;padding:16px;margin-top:16px}
+    summary{cursor:pointer;font-weight:650}.compact{margin:6px 0}
+  </style>
+</head>
+<body>
+  <h1>衣搭 · 真实推荐联调台</h1>
+  <p class="intro">只测试穿搭推荐：选择城市、输入场景与风格、生成搭配。默认使用本机开发身份，无须注册登录。</p>
+  <div class="toolbar"><span id="identity">测试身份：dev:reco_test</span><span id="itemCount">衣橱检查中…</span><button id="seed" type="button">一键准备测试衣橱</button></div>
+  <p id="notice" role="status"></p>
+  <div class="grid">
+    <section>
+      <h2>1. 城市与真实天气</h2>
+      <div class="row"><label>城市名<input id="citySearch" placeholder="上海、成都、Rome、纽约"></label><label>国家代码（可选）<input id="country" placeholder="CN / IT / US" maxlength="2"></label></div>
+      <button id="search">搜索城市</button><span id="chosenCity" class="hint">未选城市</span>
+      <div id="cities" class="city-list"></div>
+      <label>日期<input id="travelDate" type="date"></label>
+      <button id="checkWeather" class="secondary">查询天气</button>
+      <pre id="weather">选中城市后查询</pre>
+    </section>
+    <section>
+      <h2>2. 场景、风格与搭配</h2>
+      <label>场景<input id="scene" placeholder="周末去公园野餐拍照"></label>
+      <label>风格<input id="style" placeholder="美拉德、y2k、极简"></label>
+      <label>衣橱范围<select id="scope"><option value="owned">只用已拥有衣物</option><option value="owned_and_wish">包含心愿衣物</option></select></label>
+      <button id="parse" class="secondary">预览 AI 解析</button><button id="generate">生成穿搭</button>
+      <p class="hint">选择城市后，按该城市及所选日期生成；未选城市时可生成无天气搭配。</p>
+      <pre id="parsed">尚未解析</pre>
+    </section>
+  </div>
+  <section>
+    <h2>3. 推荐结果</h2>
+    <p id="status" class="hint">尚未生成</p>
+    <div id="outfit" class="cards"></div>
+    <p id="reason"></p><ul id="warnings"></ul><ul id="tips"></ul>
+    <button id="again" class="secondary">换一套</button><button id="history" class="secondary">最近记录</button>
+    <pre id="historyOutput"></pre>
+  </section>
+  <details>
+    <summary>可选：查看衣橱、上传自己的衣物或切换真实用户 Token</summary>
+    <p class="hint">一键准备的是明确标记的测试衣物；如要验证自己上传的衣服，在这里上传，或填入已有账号的 Bearer Token。</p>
+    <label>Bearer Token<input id="tokenInput" value="dev:reco_test" autocomplete="off"></label>
+    <button id="applyToken" class="secondary">切换测试身份</button>
+    <div class="grid"><section>
+      <h2>上传本人衣物</h2>
+      <label>照片<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>名称<input id="itemName" placeholder="白色衬衫"></label>
+      <div class="row"><label>类别<select id="category"><option value="tops">上装</option><option value="bottoms">下装</option><option value="outerwear">外套</option><option value="dress">连衣裙</option><option value="shoes">鞋</option><option value="bag">包</option><option value="accessory">配饰</option></select></label>
+      <label>保暖度<select id="warmth"><option value="1">1 薄</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 厚</option></select></label></div>
+      <label>主色<input id="color" placeholder="米白、黑、卡其等"></label>
+      <button id="upload">上传并确认</button>
+    </section><section>
+      <h2>当前测试衣橱</h2>
+      <button id="refreshItems" class="secondary">刷新列表</button>
+      <div id="wardrobe" class="cards"></div>
+    </section></div>
+  </details>
+  <script>
+    const $ = id => document.getElementById(id);
+    const api = '/api/v1';
+    let token = 'dev:reco_test', selectedCity = null, lastRecommendation = null;
+    const images = [];
+    $('travelDate').value = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    function notice(message, bad=false){$('notice').textContent=message;$('notice').className=bad?'error':'success'}
+    async function request(path, method='GET', body=null){
+      const headers = token ? {Authorization:'Bearer '+token} : {};
+      if(body && !(body instanceof FormData)) headers['Content-Type']='application/json';
+      const response = await fetch(api+path,{method,headers,body:body instanceof FormData?body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+      const payload = await response.json();
+      if(!response.ok || payload.code!==0) throw Error((payload.message||'请求失败')+' ('+(payload.requestId||response.status)+')');
+      return payload.data;
+    }
+    async function action(fn, ok='操作成功'){try{notice('正在请求…');await fn();notice(ok)}catch(e){notice(e.message,true)}}
+    async function photo(fileId){const r=await fetch(api+'/uploads/'+encodeURIComponent(fileId)+'?variant=thumb',{headers:{Authorization:'Bearer '+token}});if(!r.ok)return '';const url=URL.createObjectURL(await r.blob());images.push(url);return url}
+    window.addEventListener('beforeunload',()=>images.splice(0).forEach(URL.revokeObjectURL));
+    async function cards(container, items){container.replaceChildren();for(const item of items){const card=document.createElement('div');card.className='card';const name=document.createElement('strong');name.textContent=item.name||'未命名';card.append(name);const hint=document.createElement('small');hint.textContent=(item.source==='wish'?'心愿 · ':'')+(item.category||'')+' '+(item.color||'');card.append(hint);container.append(card);const path=item.imageUrl||item.thumb_url||item.image_url;if(path&&path.startsWith('/api/v1/uploads/')){const fileId=path.split('/').pop().split('?')[0];const src=await photo(fileId);if(src){const img=document.createElement('img');img.src=src;img.alt=item.name||'衣物照片';card.prepend(img)}}}}
+    function lines(id,values){$(id).replaceChildren();for(const value of values||[]){const li=document.createElement('li');li.textContent=value;$(id).append(li)}}
+    async function loadItems(){const data=await request('/items?pageSize=100');$('itemCount').textContent='已确认衣物 '+data.list.filter(item=>item.verify_status==='confirmed').length+' 件';await cards($('wardrobe'),data.list);return data.list;}
+    $('applyToken').onclick=()=>action(async()=>{const value=$('tokenInput').value.trim();if(!value)throw Error('Token 不能为空');token=value;$('identity').textContent='当前身份：'+(value.startsWith('dev:')?value:'真实账号 Token');$('seed').disabled=value!=='dev:reco_test';lastRecommendation=null;await loadItems()},'身份已切换');
+    function testImage(color, name){const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#f1f2ed';ctx.fillRect(0,0,128,128);ctx.fillStyle=color;ctx.fillRect(24,22,80,82);ctx.fillStyle='#334037';ctx.font='14px sans-serif';ctx.fillText(name,25,119);return new Promise(resolve=>canvas.toBlob(resolve,'image/png'))}
+    $('seed').onclick=()=>action(async()=>{if(token!=='dev:reco_test')throw Error('一键测试衣橱只用于默认开发身份');const existing=await loadItems();const samples=[['测试米白上衣','tops','米白','#e4d9bf'],['测试藏青下装','bottoms','藏青','#293e64'],['测试黑色鞋','shoes','黑','#303236'],['测试卡其外套','outerwear','卡其','#ab9063']];let added=0;for(const [name,category,color,paint] of samples){if(existing.some(item=>item.name===name))continue;const form=new FormData();form.append('file',await testImage(paint,name),category+'.png');const uploaded=await request('/uploads/image','POST',form);await request('/items','POST',{imageFileId:uploaded.fileId,name,category,color,warmth:category==='outerwear'?4:3});added++}await loadItems();notice('已准备 '+added+' 件测试衣物，可直接生成搭配')},'测试衣橱已就绪');
+    $('refreshItems').onclick=()=>action(loadItems);
+    $('upload').onclick=()=>action(async()=>{const file=$('photo').files[0];if(!file)throw Error('请先选择照片');const form=new FormData();form.append('file',file);const uploaded=await request('/uploads/image','POST',form);await request('/items','POST',{imageFileId:uploaded.fileId,name:$('itemName').value,category:$('category').value,color:$('color').value||null,warmth:Number($('warmth').value)});await loadItems()});
+    $('search').onclick=()=>action(async()=>{selectedCity=null;$('chosenCity').textContent='未选城市';$('cities').replaceChildren();const data=await request('/cities?'+new URLSearchParams({keyword:$('citySearch').value,country:$('country').value}));for(const city of data){const btn=document.createElement('button');btn.className='secondary';btn.textContent=[city.cityName,city.region,city.country].filter(Boolean).join(' · ');btn.onclick=()=>{selectedCity=city;$('chosenCity').textContent=btn.textContent+' ('+city.cityId+')';$('cities').replaceChildren()};$('cities').append(btn)}if(!data.length)throw Error('没有找到城市；可试英文城市名或填写国家代码')});
+    $('checkWeather').onclick=()=>action(async()=>{if(!selectedCity)throw Error('请先选城市');try{const data=await request('/weather?'+new URLSearchParams({cityId:selectedCity.cityId,date:$('travelDate').value}));$('weather').textContent=JSON.stringify(data,null,2)}catch(error){$('weather').textContent='天气查询失败：'+error.message;throw error}});
+    $('parse').onclick=()=>action(async()=>{$('parsed').textContent=JSON.stringify(await request('/recommend/scene-parse','POST',{sceneText:$('scene').value,styleText:$('style').value}),null,2)});
+    async function showResult(data){lastRecommendation=data;const keyMissing=(data.warnings||[]).some(note=>note.includes('未配置 Qwen API Key'));$('status').textContent=data.modelStatus==='generated'?'Qwen 模型完成精排':keyMissing?'规则推荐（未配置 Qwen API Key）':'规则推荐（Qwen 未完成解析或精排）';$('parsed').textContent=JSON.stringify(data.parsed,null,2);await cards($('outfit'),data.items);$('reason').textContent=data.reason||'';lines('warnings',data.warnings);lines('tips',data.local_tips);$('weather').textContent=data.weather?JSON.stringify(data.weather,null,2):selectedCity?'本次推荐未获取天气；请重新查询天气后再生成搭配':'未选择城市，本次推荐未使用天气'}
+    $('generate').onclick=()=>action(async()=>{const body={sceneText:$('scene').value,styleText:$('style').value,wardrobeScope:$('scope').value};if(selectedCity){body.destination={cityId:selectedCity.cityId};body.travelDate=$('travelDate').value}await showResult(await request('/recommendations','POST',body))});
+    $('again').onclick=()=>action(async()=>{if(!lastRecommendation)throw Error('请先生成一套');await showResult(await request('/recommendations/'+encodeURIComponent(lastRecommendation.id)+'/regenerate','POST',{}))});
+    $('history').onclick=()=>action(async()=>{const data=await request('/recommendations?page=1&pageSize=10');$('historyOutput').textContent=JSON.stringify(data.list.map(x=>({id:x.id,createdAt:x.createdAt,items:x.items.map(i=>i.name)})),null,2)});
+    loadItems().catch(error=>notice('后端暂不可用：'+error.message,true));
+  </script>
+</body>
+</html>

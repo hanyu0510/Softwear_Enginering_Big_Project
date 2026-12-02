@@ -1,6 +1,8 @@
 <!-- 合并说明优先于下方初版独立演示记录。 -->
 # 公共后端合并说明（2026-11-26）
 
+2026-12-02 推荐联调新增：公共 FastAPI 已注册对齐文档 §5.5 的八条推荐接口，读取真实账号和衣橱、使用 Open-Meteo 天气，并可配置 Qwen Flash。完整本机运行步骤见 [真实穿搭推荐：本机测试](docs/RECOMMENDATION_LOCAL.md)；开发环境打开 `/debug/recommendation`。
+
 账号、衣橱、社区现共用 `app.main:app` 与 `DATABASE_URL`。`ACCOUNT_DATABASE_PATH` 不再是正式应用配置，避免用户信息分散在两个数据库。启动仍可用 `python run.py`（8002）或公共 README 的 uvicorn 命令（8000）。
 
 原社区数据库在启动时补齐账号列与通知去重索引，不清空作者、帖子、关注和通知。原演示作者缺少邮箱/密码，不能自动登录，也不会被赋予默认密码。SQLite 自动补列仅用于本地课程联调，后续迁移由数据库负责人统一管理。
@@ -15,7 +17,7 @@
 
 # 衣搭后端
 
-衣搭后端采用 FastAPI、SQLAlchemy 2 和 SQLite。公共 FastAPI 应用当前接入衣橱与社区模块；推荐模块保留自己的联调工具，后续按统一接口接入。
+衣搭后端采用 FastAPI、SQLAlchemy 2 和 SQLite。公共 FastAPI 应用当前接入账号、衣橱、社区与推荐模块；推荐模块仍保留原有独立课堂联调工具。
 
 ## 多人协作目录约定
 
@@ -33,6 +35,7 @@
 
 - `app/modules/wardrobe/`：衣物上传、识别、分类、编辑、心愿衣橱和权限控制。
 - `app/modules/community/`：信息流、帖子详情、评论、点赞、收藏和关注，已经注册到公共 FastAPI 入口。
+- `app/modules/recommendation/`：公共推荐路由及真实账号、衣橱适配；本机测试见 [真实穿搭推荐：本机测试](docs/RECOMMENDATION_LOCAL.md)。
 - `recommendation/`：推荐服务的联调实现、真实天气、规则推荐与课程测试集。运行方法见 [recommendation/README.md](recommendation/README.md)，商品图片使用范围见 [recommendation/fixtures/garment/README.md](recommendation/fixtures/garment/README.md)。
 
 ## 本地启动

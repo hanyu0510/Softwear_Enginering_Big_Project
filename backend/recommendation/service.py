@@ -16,6 +16,7 @@ STYLE_MAP = {
     '芭蕾': (['sweet'], ['粉','米白']),
     '工装': (['street','casual'], ['卡其','橄榄绿']),
     '港风': (['vintage'], ['红','黑','棕']),
+    '辣妹': (['street'], []),
     '极简': (['minimal'], ['黑','白','灰']),
     '冷淡': (['minimal'], ['黑','白','灰']),
 }
@@ -106,7 +107,10 @@ class RecommendationService:
                           optional_text(body.get('styleText'), 'styleText'))[0]
 
     def get_weather(self, city_id: str, day: date) -> dict:
-        city = self.city_weather.resolve(city_id)
+        try:
+            city = self.city_weather.resolve(city_id)
+        except RuntimeError:
+            raise BusinessError(50301, '天气城市服务暂不可用', 503) from None
         if not city:
             raise BusinessError(50302, '目的地城市无法识别，请从城市搜索结果重选', 503)
         if day < self.today() or day > self.today() + timedelta(days=14):
@@ -121,16 +125,17 @@ class RecommendationService:
         parsed, model_parsed = self.parse(request['sceneText'], request['styleText'])
         warnings = []
         if (request['sceneText'] or request['styleText']) and not model_parsed:
-            warnings.append('模型解析未使用；按可识别的常见词进行规则解析')
-        if parsed['low_confidence_fields']:
+            if self.llm.configured:
+                warnings.append('Qwen 解析调用失败；已按可识别的常见词进行规则解析')
+            else:
+                warnings.append('未配置 Qwen API Key；已按可识别的常见词进行规则解析')
+        if set(parsed['low_confidence_fields']) & {'scene', 'style_tags'}:
             warnings.append('部分场景或风格理解置信度低，请核对输入')
         dest = request['destination']
         if dest and parsed['scene'] is None:
             parsed['scene'] = 'travel'
             parsed['scene_attrs']['walking'] = max(parsed['scene_attrs']['walking'], 4)
         city_id = dest['cityId'] if dest else self.wardrobe.current_city_id(user_id)
-        if dest and not self.city_weather.resolve(city_id):
-            raise BusinessError(50302, '目的地城市无法识别，请从城市搜索结果重选', 503)
         weather = None
         if city_id:
             try:

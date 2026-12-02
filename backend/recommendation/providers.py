@@ -10,6 +10,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from pypinyin import lazy_pinyin
+
 from .contracts import BusinessError, neutral_parsed, validate_parsed
 
 LOG = logging.getLogger(__name__)
@@ -33,26 +35,75 @@ def fetch_json(url: str, *, payload: dict | None = None, headers: dict | None = 
 
 class LiveCityWeather:
     """Open-Meteo 地理编码与每日预报。cityId 使用其稳定地理编码 ID。"""
-    def __init__(self, timeout: float = 5):
+    CITY_ALIASES = {
+        '纽约': ('New York', 'US'), '伦敦': ('London', 'GB'),
+        '巴黎': ('Paris', 'FR'), '罗马': ('Rome', 'IT'),
+        '东京': ('Tokyo', 'JP'), '大阪': ('Osaka', 'JP'),
+        '首尔': ('Seoul', 'KR'), '新加坡': ('Singapore', 'SG'),
+        '迪拜': ('Dubai', 'AE'), '洛杉矶': ('Los Angeles', 'US'),
+        '旧金山': ('San Francisco', 'US'), '悉尼': ('Sydney', 'AU'),
+        '墨尔本': ('Melbourne', 'AU'), '柏林': ('Berlin', 'DE'),
+        '阿姆斯特丹': ('Amsterdam', 'NL'), '曼谷': ('Bangkok', 'TH'),
+        '吉隆坡': ('Kuala Lumpur', 'MY'), '温哥华': ('Vancouver', 'CA'),
+        '多伦多': ('Toronto', 'CA'), '香港': ('Hong Kong', 'HK'),
+    }
+
+    def __init__(self, timeout: float = 10, base_url: str | None = None):
         self.timeout = timeout
-        self.base = os.getenv('WEATHER_BASE_URL', 'https://api.open-meteo.com').rstrip('/')
+        self.base = (base_url or os.getenv('WEATHER_BASE_URL', 'https://api.open-meteo.com')).rstrip('/')
         self.cities: dict[str, dict] = {}
         self.cache: dict[tuple[str, str, str], tuple[float, dict]] = {}
 
     def search(self, keyword: str, country: str = '') -> list[dict]:
-        if not keyword:
+        keyword = keyword.strip()
+        country = country.strip().upper()
+        if len(keyword) < 2:
             return []
-        language = 'en' if country and country.isascii() else 'zh'
-        result = fetch_json('https://geocoding-api.open-meteo.com/v1/search?' + urlencode(
-            {'name': keyword, 'count': 20, 'language': language, 'format': 'json'}), timeout=self.timeout)
+        alias = self.CITY_ALIASES.get(keyword)
+        if alias:
+            keyword, default_country = alias
+            country = country or default_country
+        chinese = any('\u4e00' <= char <= '\u9fff' for char in keyword)
+        if chinese and not country:
+            country = 'CN'
+        base_name = keyword.removesuffix('市') if chinese else keyword
+
+        def lookup(name: str) -> list[dict]:
+            params = {'name': name, 'count': 20, 'language': 'zh' if chinese else 'en', 'format': 'json'}
+            if len(country) == 2 and country.isascii():
+                params['countryCode'] = country
+            result = fetch_json('https://geocoding-api.open-meteo.com/v1/search?' + urlencode(params),
+                                timeout=self.timeout)
+            rows = []
+            for row in result.get('results', []):
+                feature = row.get('feature_code') or ''
+                population = row.get('population') or 0
+                city_level = feature in {'PPLC', 'PPLA', 'PPLA2', 'PPLA3'}
+                if not city_level and not (feature in {'PPLA4', 'PPL'} and population >= 10000):
+                    continue
+                if chinese and row['name'].removesuffix('市') != base_name:
+                    continue
+                if not chinese and not row['name'].casefold().startswith(keyword.casefold()):
+                    continue
+                if country and country not in (str(row.get('country_code', '')).upper(),
+                                               str(row.get('country', '')).upper()):
+                    continue
+                rows.append(row)
+            return rows
+
+        pinyin = ''.join(lazy_pinyin(base_name)) if chinese else ''
+        rows = lookup(pinyin) if pinyin else lookup(keyword)
+        if chinese and not rows and pinyin != keyword:
+            rows = lookup(keyword)
+        rows.sort(key=lambda row: (-(row.get('population') or 0),
+                                   row.get('feature_code') not in {'PPLC', 'PPLA', 'PPLA2'}))
         cities = []
-        for row in result.get('results', []):
+        for row in rows[:10]:
             city = {'cityId': f"om_{row['id']}", 'cityName': row['name'],
                     'region': row.get('admin1') or '', 'country': row.get('country') or '',
                     'lat': row['latitude'], 'lng': row['longitude']}
-            if not country or country.casefold() in (city['country'].casefold(), str(row.get('country_code', '')).casefold()):
-                self.cities[city['cityId']] = city
-                cities.append(city)
+            self.cities[city['cityId']] = city
+            cities.append(city)
         return cities
 
     def resolve(self, city_id: str) -> dict | None:
@@ -60,18 +111,15 @@ class LiveCityWeather:
             return self.cities[city_id]
         if not city_id.startswith('om_') or not city_id[3:].isdigit():
             return None
-        try:
-            result = fetch_json('https://geocoding-api.open-meteo.com/v1/get?' + urlencode(
-                {'id': city_id[3:], 'language': 'zh'}), timeout=self.timeout)
-            if not result.get('id'):
-                return None
-            city = {'cityId': city_id, 'cityName': result['name'],
-                    'region': result.get('admin1') or '', 'country': result.get('country') or '',
-                    'lat': result['latitude'], 'lng': result['longitude']}
-            self.cities[city_id] = city
-            return city
-        except RuntimeError:
+        result = fetch_json('https://geocoding-api.open-meteo.com/v1/get?' + urlencode(
+            {'id': city_id[3:], 'language': 'zh'}), timeout=self.timeout)
+        if not result.get('id'):
             return None
+        city = {'cityId': city_id, 'cityName': result['name'],
+                'region': result.get('admin1') or '', 'country': result.get('country') or '',
+                'lat': result['latitude'], 'lng': result['longitude']}
+        self.cities[city_id] = city
+        return city
 
     def weather(self, city: dict, day: date) -> dict:
         key = (city['cityId'], day.isoformat(), 'open-meteo')
@@ -106,7 +154,8 @@ class LiveCityWeather:
                                        if len(daily.get('precipitation_probability_max') or []) > index else None),
                    'observedAt': datetime.now(timezone.utc).isoformat(),
                    'source': 'Open-Meteo', 'forecast': True}
-        self.cache[key] = (time.monotonic() + (300 if day == date.today() else 3600), weather)
+        china_today = datetime.now(timezone(timedelta(hours=8))).date()
+        self.cache[key] = (time.monotonic() + (1800 if day == china_today else 3600), weather)
         return weather
 
 
@@ -143,11 +192,13 @@ class MockCityWeather:
 
 class LLMProvider:
     """OpenAI 兼容 JSON 端点适配；没有 Key 时调用方使用本地规则。"""
-    def __init__(self):
-        self.key = os.getenv('LLM_API_KEY', '')
-        self.base = os.getenv('LLM_BASE_URL', '').rstrip('/')
-        self.model = os.getenv('LLM_MODEL', '')
-        self.timeout = float(os.getenv('LLM_TIMEOUT_SECONDS', '8'))
+    def __init__(self, *, key: str | None = None, base_url: str | None = None,
+                 model: str | None = None, timeout: float | None = None):
+        self.key = key if key is not None else os.getenv('LLM_API_KEY', '')
+        self.base = (base_url if base_url is not None else os.getenv(
+            'LLM_BASE_URL', 'https://dashscope.aliyuncs.com/compatible-mode/v1')).rstrip('/')
+        self.model = model if model is not None else os.getenv('LLM_MODEL', 'qwen3.8-flash')
+        self.timeout = float(timeout if timeout is not None else os.getenv('LLM_TIMEOUT_SECONDS', '20'))
 
     @property
     def configured(self) -> bool:
@@ -158,12 +209,16 @@ class LLMProvider:
             raise RuntimeError('模型未配置')
         started = time.monotonic()
         try:
-            result = fetch_json(self.base + '/chat/completions', payload={
+            payload = {
                 'model': self.model, 'temperature': 0.2, 'response_format': {'type': 'json_object'},
                 'messages': [{'role': 'system', 'content': system},
-                             {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}]},
+                             {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}],
+            }
+            if self.model.startswith('qwen'):
+                payload['enable_thinking'] = False
+            result = fetch_json(self.base + '/chat/completions', payload=payload,
                 headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'},
-                timeout=self.timeout)
+                timeout=self.timeout, attempts=1)
             output = json.loads(result['choices'][0]['message']['content'])
             LOG.info('llm task success elapsed_ms=%d tokens=%s', int((time.monotonic()-started)*1000),
                      result.get('usage', {}).get('total_tokens'))
@@ -175,7 +230,14 @@ class LLMProvider:
     def parse(self, scene: str, style: str) -> dict:
         from .prompts import SCENE_PROMPT
         try:
-            return validate_parsed(self._json(SCENE_PROMPT, {'sceneText': scene, 'styleText': style}))
+            parsed = self._json(SCENE_PROMPT, {'sceneText': scene, 'styleText': style})
+            if isinstance(parsed, dict):
+                parsed.setdefault('style_note', '')
+                low_confidence = parsed.get('low_confidence_fields')
+                for field in ('style_tags', 'color_family'):
+                    if parsed.get(field) is None and isinstance(low_confidence, list) and field in low_confidence:
+                        parsed[field] = []
+            return validate_parsed(parsed)
         except BusinessError as error:
             raise ValueError('模型输出结构无效') from error
 

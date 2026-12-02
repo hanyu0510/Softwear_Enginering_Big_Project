@@ -50,6 +50,7 @@ class RecommendationTests(unittest.TestCase):
         self.assertEqual(picnic['scene_attrs']['walking'], 4)
         self.assertIn('棕', picnic['color_family'])
         self.assertIn('street', local_parse('', 'Y2K')['style_tags'])
+        self.assertIn('street', local_parse('', '辣妹')['style_tags'])
         self.assertIn('style_tags', local_parse('', '未来迷雾风')['low_confidence_fields'])
 
     def test_schema_rejects_bad_model_data(self):
@@ -179,6 +180,19 @@ class RecommendationTests(unittest.TestCase):
         self.app.llm = FakeLLM()
         result = self.app.generate(self.user, {'sceneText':'公园野餐'})
         self.assertEqual(result['modelStatus'], 'generated')
+
+    def test_unspecified_color_does_not_warn_about_scene_or_style(self):
+        model = FakeLLM()
+        def parse(scene, style):
+            result = local_parse(scene, style)
+            result['style_tags'] = ['street']
+            result['low_confidence_fields'] = ['color_family']
+            return result
+        model.parse = parse
+        self.app.llm = model
+        result = self.app.generate(self.user, {'sceneText': '演唱会', 'styleText': '辣妹'})
+        self.assertEqual(result['modelStatus'], 'generated')
+        self.assertFalse(any('场景或风格理解置信度低' in warning for warning in result['warnings']))
 
     def test_isolation_feedback_history_snapshot(self):
         result = self.app.generate(self.user, {})
