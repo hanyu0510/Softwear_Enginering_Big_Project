@@ -3,6 +3,9 @@
 
 本地演示用的是 devserver.py（标准库），两边调的是同一份 service，
 所以这里的逻辑改动只需要保证参数名和 5.4 一致，不需要重复实现查询。
+
+注意：本文件沿用仓库既有约定——router 本身**不带 /api/v1 前缀**，
+前缀由 app/api.py 里的 api_router 统一加，避免出现 /api/v1/api/v1。
 """
 from __future__ import annotations
 
@@ -26,6 +29,14 @@ def current_viewer(user_id: str | None = Depends(optional_viewer)) -> str | None
     return user_id
 
 
+# --------------------------------------------------------------------------- #
+# 图片：上传与识图由衣橱模块提供（文档 5.1、5.6），路由在 wardrobe/router.py：
+#   POST /uploads/image、GET /uploads/{file_id}、POST /ai/recognize
+# 社区只负责在发帖时按 uploaded_files 校验 fileId 归属并拼出可访问 URL，
+# 所以这里不重复注册这三条路由，避免同名路由互相覆盖。
+# --------------------------------------------------------------------------- #
+
+
 @router.get("/posts")
 def list_posts(
     page: int = Query(1, ge=1, description="从 1 开始"),
@@ -47,10 +58,45 @@ def list_posts(
     return service.list_feed(conn, q)
 
 
+@router.post("/posts")
+def create_post(payload: dict = Body(...), viewer: str | None = Depends(current_viewer),
+                conn=Depends(get_db)):
+    """发帖：service 里统一校验标题/正文/图片/标签/搭配归属。"""
+    return service.create_post(conn, viewer, payload)
+
+
 @router.get("/posts/{post_id}")
 def get_post(post_id: str, viewer: str | None = Depends(current_viewer), conn=Depends(get_db)):
     """帖子详情。"""
     return service.get_post(conn, post_id, viewer)
+
+
+@router.patch("/posts/{post_id}")
+def update_post(post_id: str, payload: dict = Body(...),
+                viewer: str | None = Depends(current_viewer), conn=Depends(get_db)):
+    """编辑帖子：只改传了的字段（PATCH 语义）。"""
+    return service.update_post(conn, viewer, post_id, payload)
+
+
+@router.delete("/posts/{post_id}")
+def delete_post(post_id: str, viewer: str | None = Depends(current_viewer), conn=Depends(get_db)):
+    """删除帖子：软删除，作者本人或管理端。"""
+    return service.delete_post(conn, viewer, post_id)
+
+
+@router.get("/search")
+def search(q: str = Query("", max_length=50), type: str = Query("post"),
+           page: int = Query(1, ge=1), pageSize: int = Query(20, ge=1, le=100),
+           viewer: str | None = Depends(current_viewer), conn=Depends(get_db)):
+    """搜索：type=post 走社区；type=item 由衣橱模块负责。"""
+    return service.search(conn, q, type, viewer, page, pageSize)
+
+
+@router.post("/reports")
+def submit_report(payload: dict = Body(...), viewer: str | None = Depends(current_viewer),
+                  conn=Depends(get_db)):
+    """举报：target_type = post / comment / item，落 reports 表，状态 pending。"""
+    return service.submit_report(conn, viewer, payload)
 
 
 @router.get("/posts/{post_id}/comments")

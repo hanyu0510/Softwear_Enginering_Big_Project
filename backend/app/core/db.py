@@ -83,3 +83,11 @@ def get_conn(path: str | None = None):
 def init_db(conn: sqlite3.Connection) -> None:
     with SCHEMA.open("r", encoding="utf-8") as f:
         conn.executescript(f.read())
+    _migrate(conn)          # ← 加这一行
+
+
+def _migrate(conn: sqlite3.Connection) -> None:   # ← 加这整个函数
+    """老库已有 comments 表时，建表语句不会补 status 列。"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(comments)")}
+    if cols and "status" not in cols:
+        conn.execute("ALTER TABLE comments ADD COLUMN status TEXT NOT NULL DEFAULT 'normal'")
