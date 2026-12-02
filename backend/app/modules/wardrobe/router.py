@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUserId
@@ -55,6 +55,39 @@ from app.modules.wardrobe.storage import persist_image
 router = APIRouter(tags=["wardrobe"])
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def _is_normal_post_attachment(db: Session, file_id: str, owner_id: str) -> bool:
+    """Allow a published attachment without making the underlying upload public.
+
+    Community posts store resolved upload URLs rather than ``file_id``.  Requiring
+    the normal post author to match the upload owner prevents another user from
+    publishing a guessed private-upload URL to bypass wardrobe permissions.
+    """
+    bind = db.get_bind()
+    schema = inspect(bind)
+    if not schema.has_table("posts") or not schema.has_table("post_images"):
+        return False
+    original_url = f"/api/v1/uploads/{file_id}"
+    thumb_url = f"{original_url}?variant=thumb"
+    return db.execute(
+        text(
+            """
+            SELECT 1
+            FROM post_images AS pi
+            JOIN posts AS p ON p.id = pi.post_id
+            WHERE p.status = 'normal'
+              AND p.user_id = :owner_id
+              AND (pi.url = :original_url OR pi.thumb_url = :thumb_url)
+            LIMIT 1
+            """
+        ),
+        {
+            "owner_id": owner_id,
+            "original_url": original_url,
+            "thumb_url": thumb_url,
+        },
+    ).first() is not None
 
 
 def recognition_payload(item: Item) -> dict:
@@ -121,7 +154,12 @@ def read_image(
             Item.deleted_at.is_(None),
         )
     )
-    if stored_file.owner_id != user_id and may_read_public is None:
+    may_read_post = _is_normal_post_attachment(db, file_id, stored_file.owner_id)
+    if (
+        stored_file.owner_id != user_id
+        and may_read_public is None
+        and not may_read_post
+    ):
         raise ApiError(40401, "图片不存在或不可见", 404)
     path = Path(stored_file.thumb_path if variant == "thumb" else stored_file.stored_path)
     if not path.is_file():
