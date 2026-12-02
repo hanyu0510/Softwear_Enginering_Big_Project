@@ -1,18 +1,22 @@
 <script setup>
+import { computed } from 'vue'
 import AppImage from './AppImage.vue'
 import PostActions from './PostActions.vue'
-defineProps({ post: { type: Object, required: true }, eager: Boolean })
-defineEmits(['update'])
+const props = defineProps({ post: { type: Object, required: true }, eager: Boolean, to: [String, Object] })
+defineEmits(['update', 'unavailable'])
+const destination = computed(() => props.to || '/posts/' + props.post.id)
+const photo = computed(() => props.post.images?.[0]?.thumb_url || props.post.images?.[0]?.url || props.post.image_urls?.[0])
 </script>
 <template>
   <article class="post-card">
-    <RouterLink class="post-photo" :to="'/posts/' + post.id" :style="{ '--photo-ratio': post.images?.[0]?.aspect_ratio || 0.8 }" :aria-label="'查看' + post.title">
-      <AppImage :path="post.images?.[0]?.thumb_url || post.image_urls?.[0]" :alt="post.title" :eager="eager" />
+    <RouterLink v-if="photo" class="post-photo" :to="destination" :style="{ '--photo-ratio': post.images?.[0]?.aspect_ratio || 0.8 }" :aria-label="'查看' + post.title">
+      <AppImage :path="photo" :alt="post.title" :eager="eager" />
     </RouterLink>
     <div class="post-card-content">
-      <h2><RouterLink :to="'/posts/' + post.id">{{ post.title }}</RouterLink></h2>
-      <div class="byline"><AppImage class="avatar" :path="post.author?.avatar_url" /><span class="meta">{{ post.author?.nickname }}</span><span v-if="post.tags?.[0]" class="meta">· {{ post.tags[0] }}</span></div>
-      <PostActions :post="post" @update="$emit('update', $event)" />
+      <h2><RouterLink :to="destination">{{ post.title }}</RouterLink></h2>
+      <p v-if="!photo && post.text" class="post-card-excerpt body-small">{{ post.text }}</p>
+      <div v-if="post.author?.nickname || post.tags?.[0]" class="byline"><AppImage v-if="post.author?.avatar_url" class="avatar" :path="post.author.avatar_url" /><span class="meta">{{ post.author?.nickname }}</span><span v-if="post.tags?.[0]" class="meta">{{ post.tags[0] }}</span></div>
+      <PostActions :post="post" @update="$emit('update', $event)" @unavailable="$emit('unavailable')" />
     </div>
   </article>
 </template>
