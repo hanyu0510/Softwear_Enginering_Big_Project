@@ -1,0 +1,348 @@
+<script setup>
+import { computed, ref, onScopeDispose } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { fetchRecommendation, fetchRecommendationInventory, findSavedRecommendation, regenerateRecommendation, write } from '../api/recommendation'
+import { saveOutfit } from '../api/savedOutfits'
+import { session } from '../api/session'
+import { labelFor } from '../api/wardrobe'
+import { recommendationDraft } from '../composables/useRecommendationDraft'
+import { useRequest } from '../composables/useRequest'
+import { notify } from '../composables/useFeedback'
+import AppButton from './AppButton.vue'
+import AppIcon from './AppIcon.vue'
+import AppImage from './AppImage.vue'
+import AppSheet from './AppSheet.vue'
+import RecommendationParsed from './RecommendationParsed.vue'
+import StatusPanel from './StatusPanel.vue'
+import WeatherLine from './WeatherLine.vue'
+
+const id = useRoute().params.id
+const router = useRouter()
+const detail = useRequest(signal => fetchRecommendation(id, signal))
+const inventory = useRequest((signal, items) => fetchRecommendationInventory(items, signal))
+const saved = useRequest(signal => findSavedRecommendation(id, signal))
+const audit = useRequest(async signal => {
+  const result = await fetchRecommendation(id, signal)
+  const owned = await fetchRecommendationInventory(result.items, signal)
+  return { result, owned }
+})
+const saving = useRequest((signal, body) => write(request => saveOutfit(body, request), signal))
+const regeneration = useRequest((signal, locks) => regenerateRecommendation(id, locks, signal))
+const result = detail.data
+const items = computed(() => result.value?.items || [])
+const savedOutfit = saved.data
+const showSave = ref(false)
+const checking = ref(false)
+const uncertain = ref(false)
+const saveError = ref('')
+const name = ref('')
+const confirmed = ref(null)
+const showRegenerate = ref(false)
+const lockedIds = ref([])
+const regenerateError = ref('')
+const regenerateUnknown = ref(false)
+let active = true
+onScopeDispose(() => { active = false })
+
+function itemName(item) { return item.name || '未命名单品' }
+function category(item) { return inventory.data.value?.byId.get(item.id)?.category }
+const neutral = computed(() => items.value.some(item => !category(item)) || ![3, 4, 5].includes(items.value.length))
+const accessibleId = computed(() => detail.failure.value?.status !== 404)
+const hasConfirmed = computed(() => inventory.data.value?.hasConfirmed)
+const emptyTitle = computed(() => hasConfirmed.value === false ? '还没有可用衣物'
+  : hasConfirmed.value ? '当前衣物暂时无法组成搭配' : '本次未生成搭配')
+const emptyMessage = computed(() => hasConfirmed.value === false ? '先添加并确认衣物，再来生成搭配。'
+  : hasConfirmed.value ? '可以补充不同类别的衣物，或调整搭配需求。' : '可以重试读取衣橱，或返回调整需求。')
+// The service reuses this generic warning for empty inventories and insufficient combinations.
+const notes = computed(() => (result.value?.warnings || []).filter(line =>
+  items.value.length || hasConfirmed.value === false || line !== '当前衣橱没有已确认且可用的单品',
+))
+const mode = computed(() => ({ rule_based: '规则推荐', generated: '模型增强' })[result.value?.modelStatus] || '推荐模式未提供')
+
+function planFor(entries, owned) {
+  const included = []
+  const excluded = []
+  const seen = new Set()
+  let nonOwned = false
+  for (const [index, item] of entries.entries()) {
+    let why = ''
+    if (item.source !== 'owned') { nonOwned = true; why = '非本人拥有' }
+    else if (item.available !== true || !owned.byId.has(item.id)) why = '衣物已失效或未确认'
+    else if (seen.has(item.id)) why = '重复单品'
+    if (why) excluded.push({ item, why, index })
+    else { seen.add(item.id); included.push(item) }
+  }
+  return { included, excluded, count: entries.length, nonOwned }
+}
+
+const currentPlan = computed(() => inventory.data.value ? planFor(items.value, inventory.data.value) : null)
+const cannotSave = computed(() => {
+  if (!currentPlan.value) return '暂时无法核对衣物，请重试。'
+  if (currentPlan.value.nonOwned) return '此推荐含非本人拥有的单品，不能保存。'
+  if (currentPlan.value.included.length < 2) return '至少需要两件本人可用衣物才能保存。'
+  if (currentPlan.value.included.length > 8) return '一次最多保存八件衣物。'
+  return ''
+})
+
+async function load() {
+  const value = await detail.run()
+  if (value) await Promise.all([inventory.run(value.items), saved.run()])
+}
+load()
+
+function adjust() {
+  if (!result.value) return
+  recommendationDraft.sceneText = result.value.sceneText || ''
+  recommendationDraft.styleText = result.value.styleText || ''
+}
+
+async function review(error = saveError) {
+  const snapshot = await audit.run()
+  if (!snapshot) {
+    error.value = audit.error.value || '暂时无法核对衣物，请重试。'
+    return null
+  }
+  result.value = snapshot.result
+  inventory.data.value = snapshot.owned
+  inventory.error.value = ''
+  return planFor(snapshot.result.items, snapshot.owned)
+}
+
+async function openSave() {
+  if (checking.value || saving.busy.value || uncertain.value) return
+  checking.value = true
+  saveError.value = ''
+  try {
+    const plan = await review()
+    if (!plan || cannotSave.value) return
+    if (await saved.run() || saved.error.value || !active) return
+    const scene = result.value.parsed?.scene
+    name.value ||= scene ? labelFor('occasions', scene) + '搭配' : '今日搭配'
+    confirmed.value = plan
+    showSave.value = true
+  } finally { checking.value = false }
+}
+
+function signature(plan) {
+  return JSON.stringify([plan.count, plan.included.map(item => item.id), plan.excluded.map(part => [part.index, part.item.id, part.why])])
+}
+
+async function save() {
+  if (!showSave.value || checking.value || saving.busy.value || uncertain.value) return
+  const title = name.value.trim()
+  if (!title || Array.from(title).length > 120) { saveError.value = '请填写 1–120 字的穿搭名称。'; return }
+  checking.value = true
+  saveError.value = ''
+  try {
+    const next = await review()
+    if (!next) return
+    if (signature(next) !== signature(confirmed.value)) {
+      confirmed.value = next
+      saveError.value = '衣物状态已变化。请核对本次可保存的单品后重新确认。'
+      return
+    }
+    if (cannotSave.value || await saved.run() || saved.error.value || !active) {
+      if (savedOutfit.value) showSave.value = false
+      return
+    }
+    const scene = result.value.parsed?.scene
+    const sceneTags = session.dictionary?.occasions?.some(entry => entry.value === scene) ? [scene] : []
+    const outfit = await saving.run({
+      name: title, itemIds: next.included.map(item => item.id), sceneTags, sourceType: 'recommendation', sourceId: id,
+    })
+    if (!active) return
+    if (outfit) {
+      savedOutfit.value = outfit
+      showSave.value = false
+      notify('穿搭已保存')
+    } else if (saving.failure.value?.kind === 'uncertain') {
+      uncertain.value = true
+    } else {
+      saveError.value = saving.error.value
+      if (saving.failure.value?.status === 404) {
+        const updated = await review()
+        if (updated) {
+          confirmed.value = updated
+          saveError.value += ' 衣物状态已重新核对，请查看最新清单。'
+        }
+      }
+    }
+  } finally { checking.value = false }
+}
+
+async function checkSaved() {
+  if (checking.value || saved.busy.value) return
+  if (await saved.run()) {
+    uncertain.value = false
+    showSave.value = false
+    return
+  }
+  if (!saved.error.value) saveError.value = '目前未找到对应套装，可从已保存穿搭再次核对。'
+}
+
+function openRegenerate() {
+  if (checking.value) return
+  regenerateError.value = ''
+  showRegenerate.value = true
+}
+
+function removeInvalidLocks(plan) {
+  const valid = new Set(plan.included.map(item => item.id))
+  const remaining = lockedIds.value.filter(id => valid.has(id))
+  if (remaining.length === lockedIds.value.length) return false
+  lockedIds.value = remaining
+  return true
+}
+
+async function regenerate() {
+  if (!showRegenerate.value || checking.value || regenerateUnknown.value) return
+  checking.value = true
+  regenerateError.value = ''
+  try {
+    const next = await review(regenerateError)
+    if (!next) return
+    if (next.nonOwned) { regenerateError.value = '此结果含非本人拥有的单品，请返回推荐页开始新的搭配。'; return }
+    if (removeInvalidLocks(next)) { regenerateError.value = '有锁定衣物已失效。请重新确认要保留的单品。'; return }
+    const generated = await regeneration.run(lockedIds.value.map(id => ({ source: 'owned', id })))
+    if (!active) return
+    if (generated) {
+      showRegenerate.value = false
+      await router.push('/outfit/results/' + encodeURIComponent(generated.id))
+    } else if (regeneration.failure.value?.kind === 'uncertain') {
+      regenerateUnknown.value = true
+      recommendationDraft.uncertain = true
+    } else {
+      regenerateError.value = regeneration.error.value
+      if (regeneration.failure.value?.status === 404) {
+        const updated = await review(regenerateError)
+        if (updated) removeInvalidLocks(updated)
+      }
+    }
+  } finally { checking.value = false }
+}
+</script>
+
+<template>
+  <section class="screen recommendation-result-screen">
+    <header class="page-lead result-lead">
+      <h1 class="display">今日搭配建议</h1>
+      <p v-if="result && !detail.error.value" class="body-small muted wrap">{{ [result.sceneText, result.styleText].filter(Boolean).join(' · ') }}</p>
+      <p v-if="result && !detail.error.value" class="tag">{{ mode }}</p>
+    </header>
+    <StatusPanel v-if="detail.busy.value" loading title="正在读取推荐结果" />
+    <StatusPanel v-else-if="detail.error.value && !accessibleId" title="推荐结果不存在或不可访问">
+      <RouterLink to="/outfit" class="button secondary">返回推荐</RouterLink>
+    </StatusPanel>
+    <StatusPanel v-else-if="detail.error.value" error retry title="推荐结果加载失败" :message="detail.error.value" @retry="load" />
+    <div v-else-if="result" class="result-layout">
+      <div class="stack">
+        <template v-if="items.length">
+          <div class="outfit-collage" :class="neutral ? 'collage-neutral' : 'pieces-' + items.length" aria-label="搭配拼贴">
+            <figure v-for="(item, index) in items" :key="index" class="collage-tile" :class="'collage-' + index">
+              <AppImage v-if="item.available !== false" :path="item.imageUrl" :alt="itemName(item)" eager />
+              <div v-else class="image-frame"><span class="image-placeholder"><AppIcon name="hanger" /></span></div>
+              <figcaption class="collage-label"><span>{{ itemName(item) }}</span>
+                <span v-if="item.available === false" class="tag warning">已失效</span>
+              </figcaption>
+            </figure>
+          </div>
+          <section>
+            <h2 class="section-title">搭配单品</h2>
+            <ol class="recommend-items">
+              <li v-for="(item, index) in items" :key="index">
+                <span class="wrap">{{ itemName(item) }}</span>
+                <span v-if="item.available === false" class="meta">历史记录 · 衣物已失效</span>
+                <span v-else-if="item.source === 'wish'" class="meta">来自心愿衣橱</span>
+                <span v-else-if="category(item)" class="meta">{{ labelFor('categories', category(item)) }}</span>
+              </li>
+            </ol>
+          </section>
+        </template>
+        <StatusPanel v-else :loading="inventory.busy.value" :title="inventory.busy.value ? '正在核对衣橱' : emptyTitle" :message="inventory.busy.value ? '' : emptyMessage">
+          <RouterLink to="/wardrobe" class="button secondary">返回衣橱</RouterLink>
+        </StatusPanel>
+        <StatusPanel v-if="inventory.error.value" error retry title="衣橱暂未核对" :message="inventory.error.value" @retry="inventory.run(items)" />
+      </div>
+      <div class="result-meta">
+        <RecommendationParsed v-if="result.parsed" :parsed="result.parsed" />
+        <section v-if="items.length && result.reason" class="result-reason"><h2 class="section-title">为什么这样搭</h2><p class="wrap">{{ result.reason }}</p></section>
+        <section><h2 class="section-title">天气</h2><WeatherLine :weather="result.weather" problem="本次未获得天气数据" /></section>
+        <section v-if="notes.length" aria-label="推荐提示"><h2 class="section-title">推荐提示</h2>
+          <ul class="result-notes"><li v-for="(line, index) in notes" :key="index">{{ line }}</li></ul>
+        </section>
+        <section v-if="result.local_tips?.length" aria-label="当地穿搭提示"><h2 class="section-title">当地穿搭提示</h2>
+          <ul class="result-notes"><li v-for="(line, index) in result.local_tips" :key="index">{{ line }}</li></ul>
+        </section>
+        <div class="stack">
+          <RouterLink v-if="savedOutfit" :to="'/wardrobe/outfits/' + encodeURIComponent(savedOutfit.id)" class="button primary">查看已保存穿搭</RouterLink>
+          <template v-else-if="items.length">
+            <p v-if="saved.error.value" class="notice is-error wrap" role="alert">{{ saved.error.value }} <button type="button" class="text-button" @click="saved.run()">重新核对套装</button></p>
+            <p v-if="!inventory.busy.value && currentPlan && cannotSave" class="body-small muted">{{ cannotSave }}</p>
+            <RouterLink v-if="currentPlan && cannotSave && currentPlan.included.length < 2" to="/wardrobe" class="button secondary">返回衣橱</RouterLink>
+            <AppButton :busy="checking" :disabled="!!cannotSave || saved.busy.value || !!saved.error.value || inventory.busy.value || uncertain" @click="openSave">保存穿搭</AppButton>
+          </template>
+          <p v-if="saveError && !showSave" class="notice is-error wrap" role="alert">{{ saveError }}</p>
+          <div v-if="uncertain && !showSave" class="notice stack">
+            <p>暂时无法确认是否已保存，请先核对已保存穿搭。</p>
+            <AppButton variant="secondary" :busy="saved.busy.value" @click="checkSaved">核对保存结果</AppButton>
+            <RouterLink to="/wardrobe/outfits" class="button secondary">查看已保存穿搭</RouterLink>
+          </div>
+          <AppButton v-if="items.length && !currentPlan?.nonOwned" variant="secondary"
+            :disabled="checking || !currentPlan || !!inventory.error.value" @click="openRegenerate">重新推荐</AppButton>
+          <RouterLink to="/outfit" class="button secondary" @click="adjust">返回调整输入</RouterLink>
+        </div>
+      </div>
+    </div>
+    <AppSheet v-model="showSave" title="保存穿搭" :locked="checking">
+      <form class="stack" novalidate @submit.prevent="save">
+        <div class="field"><label for="recommend-outfit-name">穿搭名称</label>
+          <input id="recommend-outfit-name" v-model="name" class="control" maxlength="120" :disabled="checking" autofocus>
+        </div>
+        <template v-if="confirmed">
+          <p class="body-small">原推荐 {{ confirmed.count }} 件 · 本次保存 {{ confirmed.included.length }} 件</p>
+          <p v-if="confirmed.excluded.length" class="notice">部分单品会排除，当前搭配可能不再完整。</p>
+          <ul v-if="confirmed.excluded.length" class="recommend-items" aria-label="本次排除的单品">
+            <li v-for="part in confirmed.excluded" :key="part.index"><span class="wrap">{{ itemName(part.item) }}</span><span class="meta">{{ part.why }}</span></li>
+          </ul>
+          <ol v-if="confirmed.included.length" class="recommend-items" aria-label="本次保存的单品">
+            <li v-for="item in confirmed.included" :key="item.id">{{ itemName(item) }}</li>
+          </ol>
+        </template>
+        <p v-if="cannotSave" class="body-small muted">{{ cannotSave }}</p>
+        <p v-if="saveError || saved.error.value" class="notice is-error wrap" role="alert">{{ saveError || saved.error.value }}</p>
+        <div v-if="uncertain" class="notice stack">
+          <p>暂时无法确认是否已保存，请先核对已保存穿搭。没有自动重试。</p>
+          <AppButton variant="secondary" :busy="saved.busy.value" @click="checkSaved">核对保存结果</AppButton>
+          <RouterLink to="/wardrobe/outfits" class="button secondary">查看已保存穿搭</RouterLink>
+        </div>
+        <div class="actions">
+          <AppButton variant="secondary" :disabled="checking" @click="showSave = false">取消</AppButton>
+          <AppButton v-if="!uncertain" type="submit" :busy="checking" :disabled="!!cannotSave">
+            {{ confirmed?.excluded.length ? '确认保存剩余 ' + confirmed.included.length + ' 件' : '确认保存' }}
+          </AppButton>
+        </div>
+      </form>
+    </AppSheet>
+    <AppSheet v-model="showRegenerate" title="重新推荐" :locked="checking">
+      <form class="stack" @submit.prevent="regenerate">
+        <fieldset class="recommend-locks" :disabled="checking || regenerateUnknown">
+          <legend class="body-small">保留单品 · 选填，最多 5 件</legend>
+          <label v-for="item in currentPlan?.included" :key="item.id" class="recommend-lock">
+            <input v-model="lockedIds" type="checkbox" :value="item.id" :disabled="lockedIds.length >= 5 && !lockedIds.includes(item.id)">
+            <span class="wrap">{{ itemName(item) }}</span>
+          </label>
+        </fieldset>
+        <p class="meta" aria-live="polite">已锁定 {{ lockedIds.length }} 件。重新推荐可能得到相同搭配。</p>
+        <p v-if="regenerateError" class="notice is-error wrap" role="alert">{{ regenerateError }}</p>
+        <div v-if="regenerateUnknown" class="notice stack">
+          <p>暂时无法确认是否已重新生成，可到推荐页核对最近结果。</p>
+          <RouterLink to="/outfit" class="button secondary" @click="adjust">返回推荐页</RouterLink>
+        </div>
+        <div class="actions">
+          <AppButton variant="secondary" :disabled="checking" @click="showRegenerate = false">取消</AppButton>
+          <AppButton v-if="!regenerateUnknown" type="submit" :busy="checking" :disabled="!!currentPlan?.nonOwned">重新生成搭配</AppButton>
+        </div>
+      </form>
+    </AppSheet>
+  </section>
+</template>

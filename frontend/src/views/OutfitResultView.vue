@@ -8,6 +8,7 @@ import AppImage from '../components/AppImage.vue'
 import AppIcon from '../components/AppIcon.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 import WeatherLine from '../components/WeatherLine.vue'
+import RecommendationResult from '../components/RecommendationResult.vue'
 
 const id = useRoute().params.id
 const course = shallowRef()
@@ -22,7 +23,8 @@ watch(course, value => { if (value && !backup) request.run() })
 </script>
 
 <template>
-  <section class="screen recommendation-result-screen">
+  <RecommendationResult v-if="!courseEnabled" />
+  <section v-else class="screen recommendation-result-screen">
     <div class="page-lead result-lead"><h1 class="display">{{ backup && course ? '只读备用样例' : '今日搭配建议' }}</h1>
       <p v-if="result?.sceneText || result?.styleText" class="body-small muted">{{ [result.sceneText, result.styleText].filter(Boolean).join(' · ') }}</p>
       <p v-if="course" class="notice"><AppIcon name="info" /><span>{{ backup ? '静态备用样例 · 供讲解使用。' : '独立规则推荐 · 样本衣橱 · 模拟天气。现场新增衣物暂未参与。服饰图片为示意。' }}</span></p>
