@@ -4,6 +4,7 @@ import { describeError } from '../api/http'
 export function useRequest(fetcher) {
   const data = shallowRef(null)
   const error = ref('')
+  const failure = shallowRef(null)
   const busy = ref(false)
   let controller
 
@@ -13,11 +14,15 @@ export function useRequest(fetcher) {
     controller = request
     busy.value = true
     error.value = ''
+    failure.value = null
     try {
       const result = await fetcher(request.signal, ...args)
       if (!request.signal.aborted) { data.value = result; return result }
     } catch (problem) {
-      if (!request.signal.aborted && problem.kind !== 'stale') error.value = describeError(problem)
+      if (!request.signal.aborted && problem.kind !== 'stale') {
+        failure.value = problem
+        error.value = describeError(problem)
+      }
     } finally {
       if (controller === request) busy.value = false
     }
@@ -28,8 +33,9 @@ export function useRequest(fetcher) {
     controller = null
     busy.value = false
     error.value = ''
+    failure.value = null
     data.value = null
   }
   onScopeDispose(cancel)
-  return { data, error, busy, run, cancel }
+  return { data, error, failure, busy, run, cancel }
 }

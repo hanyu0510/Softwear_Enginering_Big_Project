@@ -8,6 +8,7 @@ import AppIcon from '../components/AppIcon.vue'
 import AppSheet from '../components/AppSheet.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 import WeatherLine from '../components/WeatherLine.vue'
+import RecommendationForm from '../components/RecommendationForm.vue'
 
 const router = useRouter()
 const course = shallowRef()
@@ -62,16 +63,21 @@ async function submit() {
   <section class="screen recommendation-screen">
     <div class="recommend-layout">
       <aside class="recommend-aside" aria-labelledby="recommendation-heading">
-        <div class="recommend-hero">
-          <div class="recommend-hero-copy"><h1 id="recommendation-heading" class="display">今天穿什么？</h1><p class="body-small muted">从场景、风格和天气挑出今天的一套。</p></div>
+        <div class="recommend-hero" :class="{ 'recommend-hero-text': !course }">
+          <div class="recommend-hero-copy"><h1 id="recommendation-heading" class="display">今天穿什么？</h1><p class="body-small muted">{{ courseEnabled ? '从场景、风格和天气挑出今天的一套。' : '从你的衣橱里，挑一套适合今天安排的搭配。' }}</p></div>
           <figure v-if="course" class="recommend-hero-img"><img :src="'/__course/media/look-11.webp'" alt="暖中性色衣架陈列"></figure>
         </div>
         <div v-if="course" class="recommend-context">
           <p class="notice"><AppIcon name="info" /><span>独立规则推荐 · 样本衣橱 · 模拟天气。现场新增的衣物暂未参与本次推荐。</span></p>
           <WeatherLine :weather="queryWeather.data.value" :pending="!!target[0] && queryWeather.busy.value" :problem="!target[0] ? '选择目的地与日期后查看模拟天气' : queryWeather.error.value" />
         </div>
+        <div v-else-if="!courseEnabled" class="recommend-context">
+          <p class="notice"><AppIcon name="info" />使用本人已确认衣物，可直接按场景和风格生成。</p>
+          <RouterLink to="/outfit/history" class="button secondary">推荐历史</RouterLink>
+        </div>
       </aside>
-      <StatusPanel v-if="!course" class="recommend-form" :loading="courseEnabled && !providerError" title="推荐暂未开放" :message="providerError || (!courseEnabled ? '公共推荐接口仍在接入中。' : '')" />
+      <RecommendationForm v-if="!courseEnabled" />
+      <StatusPanel v-else-if="!course" class="recommend-form" :loading="!providerError" title="正在加载课程推荐" :message="providerError" />
       <form v-else class="recommend-form" novalidate @submit.prevent="submit">
         <div class="stack">
           <div class="field">

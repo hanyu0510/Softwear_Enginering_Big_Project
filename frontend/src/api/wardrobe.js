@@ -1,6 +1,22 @@
-import { session } from './session'
+import { api, session } from './session'
+import { query } from './http'
 
 export const itemPath = id => '/items/' + encodeURIComponent(id)
+export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
+export const fetchWardrobeInsights = signal => api('/wardrobe/insights', { signal })
+
+export async function ownsItem(item, signal) {
+  // Only the owner can read non-public or unconfirmed items.
+  if (item.visibility === 'private' || (item.verify_status && item.verify_status !== 'confirmed')) return true
+
+  // Public details omit the owner ID. Only /items is scoped to the viewer.
+  const pageSize = 100
+  for (let page = 1; ; page++) {
+    const inventory = await api('/items' + query({ category: item.category, page, pageSize }), { signal })
+    if (inventory.list.some(entry => entry.id === item.id)) return true
+    if (!inventory.list.length || page * pageSize >= inventory.total) return false
+  }
+}
 
 export function labelFor(key, value) {
   return session.dictionary?.[key]?.find(entry => entry.value === value)?.label || value || '未设置'

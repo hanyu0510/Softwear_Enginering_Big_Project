@@ -4,7 +4,7 @@ import { api } from '../api/session'
 import { describeError } from '../api/http'
 import AppIcon from './AppIcon.vue'
 const props = defineProps({ post: { type: Object, required: true }, detail: Boolean })
-const emit = defineEmits(['update', 'comment'])
+const emit = defineEmits(['update', 'comment', 'unavailable'])
 const busy = ref('')
 const error = ref('')
 async function update(action) {
@@ -16,7 +16,10 @@ async function update(action) {
   try {
     const patch = await api('/posts/' + encodeURIComponent(props.post.id) + '/' + action, { method: exists ? 'DELETE' : 'PUT' })
     emit('update', liked ? { is_liked: patch.is_liked, like_count: patch.like_count } : { is_favorited: patch.is_favorited })
-  } catch (problem) { if (problem.kind !== 'stale') error.value = describeError(problem) }
+  } catch (problem) {
+    if (problem.kind !== 'stale') error.value = describeError(problem)
+    if (problem.status === 404) emit('unavailable')
+  }
   finally { busy.value = '' }
 }
 </script>

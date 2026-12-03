@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { loadIdentity, logout, session } from '../api/session'
 import { describeError } from '../api/http'
+import { fetchNotifications } from '../api/profile'
+import { useRequest } from '../composables/useRequest'
 import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppImage from '../components/AppImage.vue'
@@ -13,6 +15,10 @@ const router = useRouter()
 const ask = ref(false)
 const busy = ref(false)
 const message = ref('')
+const { data: inbox, error: inboxError, run: refreshInbox } = useRequest(signal =>
+  fetchNotifications({ page: 1, pageSize: 1 }, signal),
+)
+refreshInbox()
 const shortcuts = [{ id:'posts',label:'我的帖子',icon:'grid' },{ id:'likes',label:'我的点赞',icon:'heart' },{ id:'favorites',label:'我的收藏',icon:'bookmark' }]
 const menu = [{ id:'notifications',label:'消息通知',icon:'bell' },{ id:'preferences',label:'穿搭偏好',icon:'hanger' },{ id:'account',label:'账号管理',icon:'settings' }]
 async function exit() {
@@ -41,11 +47,21 @@ async function exit() {
     </section>
     <div class="profile-tools">
     <section class="section"><h2 class="section-title">社区记录</h2><div class="profile-shortcuts">
-      <RouterLink v-for="slot in shortcuts" :key="slot.id" class="shortcut" :to="'/profile/' + slot.id"><AppIcon :name="slot.icon" /><span>{{ slot.label }}</span><small v-if="!session.config?.myPostListsEnabled" class="meta">{{ session.config ? '待接入' : '状态待确认' }}</small></RouterLink>
+      <RouterLink v-for="slot in shortcuts" :key="slot.id" class="shortcut" :to="'/profile/' + slot.id"><AppIcon :name="slot.icon" /><span>{{ slot.label }}</span><small v-if="!session.config?.myPostListsEnabled" class="meta">{{ session.config ? '暂未开放' : '状态待确认' }}</small></RouterLink>
     </div></section>
     <section class="section"><h2 class="section-title">个人设置</h2><div class="profile-menu">
-      <RouterLink v-for="item in menu" :key="item.id" class="menu-row" :to="'/profile/' + item.id"><AppIcon :name="item.icon" /><span class="main-label">{{ item.label }}</span><AppIcon name="next" /></RouterLink>
+      <RouterLink v-for="item in menu" :key="item.id" class="menu-row" :to="'/profile/' + item.id">
+        <AppIcon :name="item.icon" />
+        <span class="main-label">{{ item.label }}
+          <template v-if="item.id === 'notifications' && inbox?.unreadCount > 0">
+            <span class="unread-badge" aria-hidden="true">{{ inbox.unreadCount > 99 ? '99+' : inbox.unreadCount }}</span>
+            <span class="visually-hidden">{{ inbox.unreadCount }} 条未读</span>
+          </template>
+        </span>
+        <AppIcon name="next" />
+      </RouterLink>
     </div></section>
+    <p v-if="inboxError" class="body-small muted section wrap">未读数暂不可用 <button type="button" class="text-button" @click="refreshInbox()">重试</button></p>
     <div class="profile-footer"><AppButton variant="secondary" class="full" @click="ask = true">退出登录</AppButton></div>
     </div>
     </div>
