@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { adminSession } from './api/admin'
 import { session } from './api/session'
 import { feedback } from './composables/useFeedback'
 import { tabs } from './router'
@@ -13,6 +14,9 @@ const router = useRouter()
 const route = useRoute()
 const main = ref()
 const back = computed(() => typeof route.meta.back === 'function' ? route.meta.back(route) : route.meta.back)
+watch(() => adminSession.expired, expired => {
+  if (expired && route.meta.adminOnly) router.replace({ path: '/admin/login', query: { expired: '1' } })
+})
 watch(() => session.expired, expired => {
   if (expired && route.meta.private) router.replace({ path: '/login', query: { next: route.fullPath, expired: '1' } })
 })
@@ -42,13 +46,14 @@ function previous(event) {
         <span class="subhead">{{ route.meta.title }}</span><span />
       </div>
       <div v-else class="header-inner">
-        <BrandLink :to="session.token ? '/home' : '/login'" />
+        <BrandLink :to="route.meta.admin ? '/admin' : session.token ? '/home' : '/login'" />
+        <span v-if="route.meta.admin" class="subhead">管理端</span>
         <RouterLink v-if="route.path === '/home'" to="/posts/new" class="button primary publish-mobile"><AppIcon name="plus" />发布</RouterLink>
       </div>
     </header>
     <main id="main-content" ref="main" tabindex="-1">
-      <div v-if="!session.ready" class="screen"><StatusPanel loading title="正在读取会话" /></div>
-      <RouterView v-else :key="session.viewerVersion + ':' + route.path" />
+      <div v-if="!route.meta.admin && !session.ready" class="screen"><StatusPanel loading title="正在读取会话" /></div>
+      <RouterView v-else :key="(route.meta.admin ? 'admin' : session.viewerVersion) + ':' + route.path" />
     </main>
     <nav v-if="route.meta.showTabBar" class="tab-bar" aria-label="主要导航">
       <RouterLink v-for="tab in tabs" :key="tab.path" :to="tab.path" class="tab" :aria-current="route.path === tab.path ? 'page' : undefined">

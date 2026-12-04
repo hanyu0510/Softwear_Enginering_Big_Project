@@ -87,6 +87,7 @@ async function submit() {
       </form>
       <nav class="auth-links" aria-label="账号导航">
         <template v-if="isLogin">
+          <RouterLink class="text-button" to="/admin/login">管理员登录</RouterLink>
           <RouterLink class="text-button" :to="{path:'/register',query:{next:route.query.next}}">创建账号</RouterLink>
           <RouterLink class="text-button" :to="{path:'/forgot-password',query:{next:route.query.next}}">忘记密码</RouterLink>
         </template>
