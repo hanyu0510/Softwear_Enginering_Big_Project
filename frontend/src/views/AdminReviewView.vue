@@ -5,6 +5,7 @@ import { adminSession, decideReport, listActions, listReports, logoutAdmin } fro
 import { describeError } from '../api/http'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import AdminPostContent from '../components/AdminPostContent.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppButton from '../components/AppButton.vue'
 import AppSheet from '../components/AppSheet.vue'
@@ -156,7 +157,9 @@ function when(value) {
     <AppSheet v-model="sheet" title="举报详情" :locked="submitting">
       <div v-if="chosen" class="stack admin-detail">
         <div class="admin-row-meta"><span class="tag">{{ kinds[chosen.targetType] }}</span><span class="meta">{{ states[chosen.status] }} · {{ when(chosen.createdAt) }}</span></div>
-        <div><h3 class="subhead">被举报的内容</h3><p class="admin-excerpt wrap">{{ chosen.targetText || (chosen.targetStatus ? '无文字内容' : '原内容已删除') }}</p></div>
+        <AdminPostContent v-if="sheet && chosen.targetType === 'post' && chosen.targetStatus && chosen.targetStatus !== 'deleted'"
+          :key="chosen.id" :report-id="chosen.id" :excerpt="chosen.targetText" />
+        <div v-else><h3 class="subhead">{{ chosen.targetType === 'comment' ? '被举报的评论' : '被举报的内容' }}</h3><p class="admin-excerpt wrap">{{ chosen.targetText || (chosen.targetStatus ? '无文字内容' : '原内容已删除') }}</p></div>
         <div><h3 class="subhead">举报理由</h3><p class="body-small wrap">{{ chosen.reason }}</p></div>
         <p class="meta wrap">举报编号：{{ chosen.id }}<br>所属帖子：{{ chosen.postId || '不可用' }}</p>
         <form v-if="chosen.status === 'pending'" class="stack" @submit.prevent="submit">

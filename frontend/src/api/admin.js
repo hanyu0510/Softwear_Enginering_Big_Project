@@ -45,3 +45,8 @@ export const listActions = (filters, signal) => request('/actions' + query(filte
 export const decideReport = (id, decision, reason) => request('/reports/' + encodeURIComponent(id) + '/' + decision, {
   method: 'POST', body: { reason },
 })
+
+export const getReportedPost = (id, signal) => request('/reports/' + encodeURIComponent(id) + '/post', { signal })
+export const getReportedImage = (id, imageId, signal) => request(
+  '/reports/' + encodeURIComponent(id) + '/images/' + encodeURIComponent(imageId), { binary: true, signal },
+)

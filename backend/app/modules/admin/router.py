@@ -2,8 +2,10 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.core.config import Settings, get_settings
 from app.core.database import transaction
 from app.core.errors import ApiError, unauthorized
 from app.core.security import hash_token, iso_time, new_id, new_token, verify_password
@@ -69,6 +71,19 @@ def reports(status: Literal["pending", "resolved", "rejected"] = "pending",
             page: int = Query(1, ge=1), pageSize: int = Query(20, ge=1, le=100),
             conn=Depends(get_connection)):
     return service.list_reports(conn, status, targetType, page, pageSize)
+
+
+@router.get("/reports/{report_id}/post", dependencies=[Depends(current_session)])
+def reported_post(report_id: str, conn=Depends(get_connection)):
+    return service.reported_post(conn, report_id)
+
+
+@router.get("/reports/{report_id}/images/{image_id}", dependencies=[Depends(current_session)],
+            response_class=FileResponse)
+def reported_image(report_id: str, image_id: int, settings: Settings = Depends(get_settings),
+                   conn=Depends(get_connection)):
+    path, mime_type = service.reported_image(conn, report_id, image_id, settings.upload_dir)
+    return FileResponse(path, media_type=mime_type, headers={"Cache-Control": "private, no-store"})
 
 
 @router.post("/reports/{report_id}/resolve")

@@ -132,3 +132,51 @@ def test_upgrade_preserves_old_comments(tmp_path):
     with app.state.database.connection() as conn:
         assert tuple(conn.execute("SELECT text,status FROM comments WHERE id='old'").fetchone()) == ("原有评论","normal")
     app.state.orm_engine.dispose()
+
+
+def test_reported_post_images(client, admin, user):
+    from io import BytesIO
+    from PIL import Image
+
+    content = BytesIO()
+    Image.new("RGB", (16, 24), "tan").save(content, "PNG")
+    files = []
+    for _ in range(2):
+        uploaded = client.post(API + "/uploads/image", headers=user,
+                               files={"file": ("coat.png", content.getvalue(), "image/png")})
+        uploaded.raise_for_status()
+        files.append(uploaded.json()["data"]["fileId"])
+    post = client.post(API + "/posts", headers=user, json={
+        "title": "冬日外套", "text": "搭配围巾", "post_type": "outfit", "imageFileIds": files,
+    })
+    post.raise_for_status()
+    post_id = post.json()["data"]["id"]
+    reader = login_test_user(client, "reader@example.com")
+    rid = submit(client, reader, target=post_id)
+    base = f"{ADMIN}/reports/{rid}"
+    details = client.get(base + "/post", headers=admin).json()["data"]
+    assert (details["title"], details["text"]) == ("冬日外套", "搭配围巾")
+    with client.app.state.database.connection() as conn:
+        ids = [row[0] for row in conn.execute(
+            "SELECT id FROM post_images WHERE post_id=? ORDER BY sort_order", (post_id,))]
+    assert [image["id"] for image in details["images"]] == ids and len(ids) == 2
+    image_url = f"{base}/images/{ids[1]}"
+    for headers_to_use, status in (({}, 401), (reader, 403)):
+        assert client.get(base + "/post", headers=headers_to_use).status_code == status
+        assert client.get(image_url, headers=headers_to_use).status_code == status
+    image = client.get(image_url, headers=admin)
+    assert image.status_code == 200 and Image.open(BytesIO(image.content)).size == (16, 24)
+    assert image.headers["content-type"] == "image/png" and "no-store" in image.headers["cache-control"]
+    other = submit(client, reader)
+    assert client.get(f"{ADMIN}/reports/{other}/images/{ids[1]}", headers=admin).status_code == 404
+    assert client.get(f"{ADMIN}/reports/{other}/post", headers=admin).json()["data"]["images"] == []
+    with client.app.state.database.connection() as conn:
+        conn.execute("UPDATE uploaded_files SET owner_id='author' WHERE id=?", (files[0],))
+    assert client.get(f"{base}/images/{ids[0]}", headers=admin).status_code == 404
+    decide(client, admin, rid, "resolve").raise_for_status()
+    assert client.get(API + "/uploads/" + files[1], headers=reader).status_code == 404
+    assert client.get(image_url, headers=admin).status_code == 200
+    with client.app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET status='deleted' WHERE id=?", (post_id,))
+    assert client.get(base + "/post", headers=admin).status_code == 404
+    assert client.get(image_url, headers=admin).status_code == 404

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from app.core.database import transaction
 from app.core.errors import ApiError, not_found
@@ -24,6 +25,42 @@ def list_reports(conn, status, target_type, page, size):
         LEFT JOIN comments c ON r.target_type='comment' AND c.id=r.target_id """ + where +
         " ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?", (*params, size, (page-1)*size))
     return page_result(rows, total, page, size)
+
+
+def reported_post(conn, report_id):
+    post = conn.execute("""
+        SELECT p.id, p.title, p.text FROM reports r
+        JOIN posts p ON p.id=r.target_id
+        WHERE r.id=? AND r.target_type='post' AND p.status!='deleted'
+    """, (report_id,)).fetchone()
+    if post is None:
+        raise not_found("原帖已删除或不可用")
+    images = conn.execute("""
+        SELECT id, url FROM post_images WHERE post_id=? ORDER BY sort_order, id
+    """, (post["id"],))
+    return {**dict(post), "images": [
+        {"id": image["id"], "publicPath": image["url"] if image["url"].startswith(
+            ("/__course/media/", "/assets/", "/images/", "/static/")) else None}
+        for image in images
+    ]}
+
+
+def reported_image(conn, report_id, image_id, upload_dir):
+    row = conn.execute("""
+        SELECT u.stored_path, u.mime_type, u.owner_id FROM reports r
+        JOIN posts p ON p.id=r.target_id AND p.status!='deleted'
+        JOIN post_images i ON i.post_id=p.id
+        JOIN uploaded_files u ON u.owner_id=p.user_id AND i.url='/api/v1/uploads/' || u.id
+        WHERE r.id=? AND r.target_type='post' AND i.id=?
+    """, (report_id, image_id)).fetchone()
+    if row is None or row["mime_type"] not in {"image/jpeg", "image/png", "image/webp"}:
+        raise not_found("帖子图片不可用")
+    root = Path(upload_dir).resolve()
+    owner_dir = (root / row["owner_id"]).resolve()
+    path = Path(row["stored_path"]).resolve()
+    if owner_dir.parent != root or not path.is_relative_to(owner_dir) or not path.is_file():
+        raise not_found("帖子图片不可用")
+    return path, row["mime_type"]
 
 
 def decide(conn, report_id, admin_id, reason, decision, now):
