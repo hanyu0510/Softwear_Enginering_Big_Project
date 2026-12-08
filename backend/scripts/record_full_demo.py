@@ -108,7 +108,8 @@ def main() -> None:
             pause(milliseconds)
 
         page.goto(f"{BASE_URL}/debug/wardrobe?demo=full", wait_until="networkidle")
-        expect(page.locator("#itemList .item-card")).to_have_count(11)
+        # 演示库有 11 件衣物，但页面默认每页只展示 10 件。
+        expect(page.locator("#itemList .item-card")).to_have_count(10)
         title_card(
             "衣橱功能演示",
             "先看已有衣物，再演示新增、完整编辑、单件与多件识别、两种搜索、衣橱整理和权限隔离。",
