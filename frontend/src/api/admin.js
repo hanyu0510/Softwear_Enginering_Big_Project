@@ -5,11 +5,13 @@ const key = 'yida.admin.access'
 const base = '/api/v1/admin'
 export const adminSession = reactive({ token: sessionStorage.getItem(key) || '', expired: false })
 
-function clearSession(expired = false) {
+export function clearAdminSession(expired = false) {
   sessionStorage.removeItem(key)
   adminSession.expired = expired
   adminSession.token = ''
 }
+
+const clearSession = clearAdminSession
 
 export async function loginAdmin(username, password) {
   const data = await send(base + '/auth/login', {
@@ -50,3 +52,15 @@ export const getReportedPost = (id, signal) => request('/reports/' + encodeURICo
 export const getReportedImage = (id, imageId, signal) => request(
   '/reports/' + encodeURIComponent(id) + '/images/' + encodeURIComponent(imageId), { binary: true, signal },
 )
+
+export const getAdminProfile = signal => request('/me', { signal })
+export const listAdmins = (filters, signal) => request('/accounts' + query(filters), { signal })
+export const createAdmin = (username, password, role = 'admin') => request('/accounts', {
+  method: 'POST', body: { username, password, role },
+})
+export const updateAdminStatus = (id, status) => request('/accounts/' + encodeURIComponent(id) + '/status', {
+  method: 'PATCH', body: { status },
+})
+export const changeAdminPassword = (oldPassword, newPassword) => request('/me/change-password', {
+  method: 'POST', body: { oldPassword, newPassword },
+})

@@ -28,6 +28,21 @@ class Decision(BaseModel):
     reason: Reason
 
 
+class CreateAdmin(BaseModel):
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+    password: str = Field(min_length=8, max_length=256)
+    role: Literal["admin", "super_admin"] = "admin"
+
+
+class AdminStatusUpdate(BaseModel):
+    status: Literal["active", "disabled"]
+
+
+class ChangePassword(BaseModel):
+    oldPassword: str = Field(min_length=1, max_length=256)
+    newPassword: str = Field(min_length=8, max_length=256)
+
+
 @router.post("/auth/login")
 def login(body: Login, request: Request, conn=Depends(get_connection)):
     admin = conn.execute("SELECT * FROM admins WHERE username=?", (body.username,)).fetchone()
@@ -42,14 +57,14 @@ def login(body: Login, request: Request, conn=Depends(get_connection)):
                         VALUES(?,?,?,?,?)""",
                      (new_id("as"), admin["id"], hash_token(token), now, now + SESSION_SECONDS))
     return {"token": token, "expiresIn": SESSION_SECONDS,
-            "admin": {"id": admin["id"], "username": admin["username"]}}
+            "admin": {"id": admin["id"], "username": admin["username"], "role": admin["role"]}}
 
 
 def current_session(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
                     conn=Depends(get_connection)):
     token = credentials.credentials if credentials else ""
     now = request.app.state.clock()
-    session = conn.execute("""SELECT s.id, s.admin_id FROM admin_sessions s
+    session = conn.execute("""SELECT s.id, s.admin_id, a.role FROM admin_sessions s
         JOIN admins a ON a.id=s.admin_id WHERE s.token_hash=? AND s.revoked_at IS NULL
         AND s.expires_at>? AND a.status='active'""", (hash_token(token), now)).fetchone()
     if session:
@@ -57,6 +72,12 @@ def current_session(request: Request, credentials: HTTPAuthorizationCredentials 
     if find_session(conn, token, now):
         raise ApiError(40301, "需要管理员权限", 403)
     raise unauthorized("请重新登录管理端")
+
+
+def require_super_admin(session=Depends(current_session)):
+    if session["role"] != "super_admin":
+        raise ApiError(40302, "需要超级管理员权限", 403)
+    return session
 
 
 @router.post("/auth/logout")
@@ -102,3 +123,38 @@ def reject(report_id: str, body: Decision, request: Request, session=Depends(cur
 def actions(reportId: str | None = None, page: int = Query(1, ge=1),
             pageSize: int = Query(20, ge=1, le=100), conn=Depends(get_connection)):
     return service.list_actions(conn, reportId, page, pageSize)
+
+
+@router.get("/me")
+def me(session=Depends(current_session), conn=Depends(get_connection)):
+    return service.get_admin_profile(conn, session["admin_id"])
+
+
+@router.get("/accounts")
+def list_accounts(status: Literal["active", "disabled"] | None = None,
+                  role: Literal["super_admin", "admin"] | None = None,
+                  page: int = Query(1, ge=1), pageSize: int = Query(20, ge=1, le=100),
+                  session=Depends(require_super_admin), conn=Depends(get_connection)):
+    return service.list_admins(conn, session["admin_id"], status, role, page, pageSize)
+
+
+@router.post("/accounts")
+def create_account(body: CreateAdmin, request: Request, session=Depends(require_super_admin),
+                   conn=Depends(get_connection)):
+    return service.create_admin(conn, body.username, body.password, body.role, request.app.state.clock())
+
+
+@router.patch("/accounts/{admin_id}/status")
+def update_account_status(admin_id: str, body: AdminStatusUpdate, request: Request,
+                          session=Depends(require_super_admin), conn=Depends(get_connection)):
+    return service.update_admin_status(
+        conn, admin_id, session["admin_id"], body.status, request.app.state.clock()
+    )
+
+
+@router.post("/me/change-password")
+def change_password(body: ChangePassword, request: Request, session=Depends(current_session),
+                    conn=Depends(get_connection)):
+    return service.change_admin_password(
+        conn, session["admin_id"], body.oldPassword, body.newPassword, request.app.state.clock()
+    )

@@ -134,6 +134,7 @@ CREATE TABLE IF NOT EXISTS admins (
   id TEXT PRIMARY KEY,
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'admin' CHECK(role IN ('super_admin','admin')),
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
   created_at TEXT NOT NULL,
   last_login_at TEXT

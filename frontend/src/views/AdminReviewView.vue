@@ -1,10 +1,20 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { adminSession, decideReport, listActions, listReports, logoutAdmin } from '../api/admin'
+import {
+  adminSession,
+  changeAdminPassword,
+  clearAdminSession,
+  decideReport,
+  getAdminProfile,
+  listActions,
+  listReports,
+  logoutAdmin,
+} from '../api/admin'
 import { describeError } from '../api/http'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import AdminAccountsPanel from '../components/AdminAccountsPanel.vue'
 import AdminPostContent from '../components/AdminPostContent.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppButton from '../components/AppButton.vue'
@@ -12,6 +22,9 @@ import AppSheet from '../components/AppSheet.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 
 const router = useRouter()
+const profile = ref(null)
+const isSuperAdmin = computed(() => profile.value?.role === 'super_admin')
+const roleLabels = { super_admin: '超级管理员', admin: '普通管理员' }
 const tab = ref('reports')
 const status = ref('pending')
 const type = ref('')
@@ -22,11 +35,14 @@ const pageSize = 10
 const states = { pending: '待处理', resolved: '已下架', rejected: '已驳回' }
 const kinds = { post: '帖子', comment: '评论' }
 const isQueue = computed(() => tab.value === 'reports')
+const isLogs = computed(() => tab.value === 'logs')
+const isAccounts = computed(() => tab.value === 'accounts')
 const { data, error, busy, run } = useRequest(signal => isQueue.value
   ? listReports({ status: status.value, targetType: type.value, page: page.value, pageSize }, signal)
   : listActions({ reportId: reportId.value, page: page.value, pageSize }, signal))
 
 async function load() {
+  if (isAccounts.value) return
   const result = await run()
   if (result && !result.list.length && page.value > 1) page.value = Math.max(1, Math.ceil(result.total / pageSize))
 }
@@ -87,6 +103,47 @@ async function signOut() {
   finally { leaving.value = false }
 }
 
+const passwordSheet = ref(false)
+const oldPassword = ref('')
+const nextPassword = ref('')
+const nextPasswordConfirm = ref('')
+const passwordError = ref('')
+const changingPassword = ref(false)
+
+function openPasswordSheet() {
+  oldPassword.value = nextPassword.value = nextPasswordConfirm.value = passwordError.value = ''
+  passwordSheet.value = true
+}
+
+async function submitPassword() {
+  if (changingPassword.value) return
+  if (!oldPassword.value) { passwordError.value = '请输入当前密码。'; return }
+  if (nextPassword.value.length < 8) { passwordError.value = '新密码至少需要 8 位字符。'; return }
+  if (nextPassword.value !== nextPasswordConfirm.value) { passwordError.value = '两次输入的新密码不一致。'; return }
+  if (oldPassword.value === nextPassword.value) { passwordError.value = '新密码不能与原密码相同。'; return }
+  changingPassword.value = true
+  passwordError.value = ''
+  try {
+    await changeAdminPassword(oldPassword.value, nextPassword.value)
+    passwordSheet.value = false
+    clearAdminSession(false)
+    notify('密码已修改，请使用新密码重新登录')
+    await router.replace('/admin/login')
+  } catch (problem) {
+    if (adminSession.token) passwordError.value = describeError(problem)
+  } finally {
+    changingPassword.value = false
+  }
+}
+
+onMounted(async () => {
+  try {
+    profile.value = await getAdminProfile()
+  } catch {
+    profile.value = null
+  }
+})
+
 function when(value) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
@@ -96,15 +153,26 @@ function when(value) {
 <template>
   <section class="screen admin-desk">
     <div class="admin-heading">
-      <h1 class="display">社区审核</h1>
-      <button class="text-button" type="button" :disabled="leaving" @click="signOut">退出管理端</button>
+      <div class="admin-title-group">
+        <h1 class="display">社区审核</h1>
+        <span v-if="profile" class="tag" :class="{ 'is-super': isSuperAdmin }">
+          {{ profile.username }} · {{ roleLabels[profile.role] || '管理员' }}
+        </span>
+      </div>
+      <div class="admin-head-actions">
+        <button class="text-button" type="button" @click="openPasswordSheet">修改密码</button>
+        <button class="text-button" type="button" :disabled="leaving" @click="signOut">退出管理端</button>
+      </div>
     </div>
     <p v-if="logoutError" class="notice is-error wrap" role="alert">{{ logoutError }}</p>
 
     <nav class="admin-tabs" aria-label="审核工作区">
       <button type="button" :aria-pressed="isQueue" @click="tab = 'reports'">举报列表</button>
-      <button type="button" :aria-pressed="!isQueue" @click="tab = 'logs'">操作日志</button>
+      <button type="button" :aria-pressed="isLogs" @click="tab = 'logs'">操作日志</button>
+      <button v-if="isSuperAdmin" type="button" :aria-pressed="isAccounts" @click="tab = 'accounts'">管理员账号</button>
     </nav>
+    <AdminAccountsPanel v-if="isSuperAdmin && isAccounts" />
+    <template v-else>
     <div class="admin-toolbar">
       <template v-if="isQueue">
         <div class="field"><label for="report-status">处理状态</label>
@@ -153,6 +221,7 @@ function when(value) {
         <button class="text-button" :disabled="!data.hasMore" @click="page++">下一页</button>
       </nav>
     </template>
+    </template>
 
     <AppSheet v-model="sheet" title="举报详情" :locked="submitting">
       <div v-if="chosen" class="stack admin-detail">
@@ -175,12 +244,34 @@ function when(value) {
         <AppButton v-else variant="secondary" @click="showLog(chosen.id)">查看处置日志</AppButton>
       </div>
     </AppSheet>
+
+    <AppSheet v-model="passwordSheet" title="修改我的密码" :locked="changingPassword">
+      <form class="stack" @submit.prevent="submitPassword">
+        <p class="body-small muted">修改成功后会撤销当前登录会话，需要使用新密码重新登录。</p>
+        <div class="field">
+          <label for="old-admin-password">当前密码</label>
+          <input id="old-admin-password" v-model="oldPassword" class="control" type="password" autocomplete="current-password" required maxlength="256" :disabled="changingPassword" placeholder="输入当前密码">
+        </div>
+        <div class="field">
+          <label for="next-admin-password">新密码（至少 8 位）</label>
+          <input id="next-admin-password" v-model="nextPassword" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="changingPassword" placeholder="输入新密码">
+        </div>
+        <div class="field">
+          <label for="next-admin-password-confirm">确认新密码</label>
+          <input id="next-admin-password-confirm" v-model="nextPasswordConfirm" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="changingPassword" placeholder="再次输入新密码">
+        </div>
+        <p v-if="passwordError" class="notice is-error wrap" role="alert">{{ passwordError }}</p>
+        <AppButton type="submit" class="full" :busy="changingPassword">确认修改</AppButton>
+      </form>
+    </AppSheet>
   </section>
 </template>
 
 <style scoped>
 .admin-desk { max-width: 1080px; padding-bottom: 64px; }
 .admin-heading, .admin-list-head, .admin-row-meta, .admin-pagination { display: flex; align-items: center; gap: 12px; }
+.admin-title-group, .admin-head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tag.is-super { background: var(--brand-pressed); color: var(--white); }
 .admin-heading, .admin-list-head { justify-content: space-between; }
 .admin-heading { margin: 12px 0 24px; }
 .admin-heading .display { margin: 0; }

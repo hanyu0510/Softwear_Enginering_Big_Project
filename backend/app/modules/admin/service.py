@@ -1,9 +1,10 @@
 import json
 from pathlib import Path
+import sqlite3
 
 from app.core.database import transaction
-from app.core.errors import ApiError, not_found
-from app.core.security import iso_time, new_id
+from app.core.errors import ApiError, bad_request, not_found
+from app.core.security import hash_password, iso_time, new_id, verify_password
 
 
 def page_result(rows, total, page, size):
@@ -109,3 +110,112 @@ def list_actions(conn, report_id, page, size):
     for item in result["list"]:
         item["detail"] = json.loads(item["detail"])
     return result
+
+
+def _admin_row(row, current_admin_id):
+    item = dict(row)
+    item["isCurrent"] = item["id"] == current_admin_id
+    return item
+
+
+def get_admin_profile(conn, admin_id):
+    row = conn.execute(
+        """SELECT id, username, role, status, created_at AS createdAt, last_login_at AS lastLoginAt
+           FROM admins WHERE id=?""",
+        (admin_id,),
+    ).fetchone()
+    if row is None:
+        raise not_found("管理员账号不存在")
+    return _admin_row(row, admin_id)
+
+
+def list_admins(conn, current_admin_id, status, role, page, size):
+    clauses, params = [], []
+    if status:
+        clauses.append("status=?")
+        params.append(status)
+    if role:
+        clauses.append("role=?")
+        params.append(role)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    total = conn.execute("SELECT COUNT(*) FROM admins" + where, params).fetchone()[0]
+    rows = conn.execute(
+        """SELECT id, username, role, status, created_at AS createdAt, last_login_at AS lastLoginAt
+           FROM admins""" + where + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+        (*params, size, (page - 1) * size),
+    )
+    return {
+        "list": [_admin_row(row, current_admin_id) for row in rows],
+        "total": total,
+        "page": page,
+        "pageSize": size,
+        "hasMore": page * size < total,
+    }
+
+
+def create_admin(conn, username, password, role, now):
+    admin_id = new_id("adm")
+    created_at = iso_time(now)
+    password_hash = hash_password(password)
+    try:
+        with transaction(conn):
+            conn.execute(
+                """INSERT INTO admins(id, username, password_hash, role, status, created_at)
+                   VALUES(?, ?, ?, ?, 'active', ?)""",
+                (admin_id, username, password_hash, role, created_at),
+            )
+    except sqlite3.IntegrityError:
+        raise ApiError(40901, "管理员用户名已存在", 409)
+    return {
+        "id": admin_id,
+        "username": username,
+        "role": role,
+        "status": "active",
+        "createdAt": created_at,
+        "lastLoginAt": None,
+        "isCurrent": False,
+    }
+
+
+def update_admin_status(conn, target_admin_id, current_admin_id, status, now):
+    if target_admin_id == current_admin_id and status == "disabled":
+        raise bad_request("不能停用当前登录的管理员账号")
+    with transaction(conn):
+        row = conn.execute(
+            """SELECT id, username, role, status, created_at AS createdAt, last_login_at AS lastLoginAt
+               FROM admins WHERE id=?""",
+            (target_admin_id,),
+        ).fetchone()
+        if row is None:
+            raise not_found("管理员账号不存在")
+        conn.execute("UPDATE admins SET status=? WHERE id=?", (status, target_admin_id))
+        if status == "disabled":
+            conn.execute(
+                "UPDATE admin_sessions SET revoked_at=? WHERE admin_id=? AND revoked_at IS NULL",
+                (now, target_admin_id),
+            )
+    item = _admin_row(row, current_admin_id)
+    item["status"] = status
+    return item
+
+
+def change_admin_password(conn, admin_id, old_password, new_password, now):
+    with transaction(conn):
+        admin = conn.execute(
+            "SELECT id, password_hash FROM admins WHERE id=?", (admin_id,)
+        ).fetchone()
+        if admin is None:
+            raise not_found("管理员账号不存在")
+        if not verify_password(old_password, admin["password_hash"]):
+            raise bad_request("原密码错误")
+        if old_password == new_password:
+            raise bad_request("新密码不能与原密码相同")
+        conn.execute(
+            "UPDATE admins SET password_hash=? WHERE id=?",
+            (hash_password(new_password), admin_id),
+        )
+        conn.execute(
+            "UPDATE admin_sessions SET revoked_at=? WHERE admin_id=? AND revoked_at IS NULL",
+            (now, admin_id),
+        )
+    return {"changed": True}
