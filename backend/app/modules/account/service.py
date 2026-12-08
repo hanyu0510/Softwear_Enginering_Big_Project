@@ -9,7 +9,10 @@ PUBLIC_FIELDS = ("id", "nickname", "avatar_url", "following_count", "follower_co
 
 def user_view(row, private=True):
     fields = (*PUBLIC_FIELDS, "email") if private else PUBLIC_FIELDS
-    return {key: row[key] for key in fields}
+    result = {key: row[key] for key in fields}
+    if private:
+        result["bio"] = row["bio"] or ""
+    return result
 
 
 def find_session(conn, token, now, kind="access"):

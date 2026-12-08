@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.modules.wardrobe.ai import Recognition, get_recognizer
+from app.modules.wardrobe.ai import Recognition
 from app.modules.wardrobe.models import Item, UploadedFile, WishItem
 from app.modules.wardrobe.schemas import (
     Category,
@@ -231,7 +231,9 @@ def recognize_image(
     db.add(item)
     db.commit()
     try:
-        result = get_recognizer(settings).recognize(stored_file.stored_path)
+        from app.modules.wardrobe.smart import recognize_with_cache
+
+        result = recognize_with_cache(db, user_id, stored_file, settings)
         _apply_recognition(item, result)
         db.commit()
         db.refresh(item)
@@ -252,7 +254,9 @@ def retry_recognition(db: Session, item_id: str, user_id: str, settings: Setting
     item.verify_status = "recognizing"
     db.commit()
     try:
-        result = get_recognizer(settings).recognize(stored_file.stored_path)
+        from app.modules.wardrobe.smart import recognize_with_cache
+
+        result = recognize_with_cache(db, user_id, stored_file, settings)
         _apply_recognition(item, result)
         db.commit()
         db.refresh(item)

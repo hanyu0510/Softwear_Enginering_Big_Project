@@ -27,6 +27,7 @@ from app.modules.account.integrations import Integrations
 from app.modules.account.community_gateway import SQLiteCommunityGateway
 from app.modules.account.avatar_gateway import SQLiteUploadsGateway
 from app.modules.account.router import router
+from app.modules.account.validation import account_validation_message
 from recommendation.providers import LiveCityWeather, LLMProvider
 from recommendation.repositories import OutfitStore
 
@@ -92,7 +93,10 @@ def create_app(settings=None, integrations=None, clock=None):
         # 不把Pydantic原始input（可能含密码）返回前端。
         account_paths = ("/api/v1/auth/", "/api/v1/me", "/api/v1/notifications", "/api/v1/dict", "/api/v1/config")
         status = 400 if request.url.path.startswith(account_paths) else 422
-        return failure(request,40001,"参数格式不正确，请检查邮箱、字段范围及必填项",status)
+        message = "参数格式不正确，请检查邮箱、字段范围及必填项"
+        if status == 400:
+            message = account_validation_message(request.url.path, request.method, exc.errors())
+        return failure(request,40001,message,status)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc):

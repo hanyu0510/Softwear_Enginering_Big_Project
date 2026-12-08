@@ -11,7 +11,7 @@ from app.core.errors import ApiError, success
 from app.core.security import hash_password, hash_token, iso_time, new_id, new_token, verify_password
 from app.modules.account.dependencies import access_token, current_user, get_connection
 from app.modules.account.dictionaries import STYLES, dictionary_data
-from app.modules.account.schemas import ChangePasswordBody, ForgotBody, LoginBody, PreferencesBody, ProfilePatch, RegisterBody
+from app.modules.account.schemas import ChangePasswordBody, ForgotBody, LoginBody, PreferencesBody, ProfilePatch, RegisterBody, SearchKeyword
 from app.modules.account.service import create_notification, find_session, issue_session, read_preferences, require_identity, revoke_all, user_view
 
 router = APIRouter(prefix="/api/v1", tags=["账号"])
@@ -136,6 +136,8 @@ def patch_me(body: ProfilePatch, request: Request, conn=Depends(get_connection),
                 updates["nickname"] = fields["nickname"]
             if "email" in fields:
                 updates["email"] = fields["email"]
+            if "bio" in fields:
+                updates["bio"] = fields["bio"]
             if "avatarFileId" in fields:
                 updates["avatar_url"] = request.app.state.integrations.uploads.resolve_avatar(
                     conn, user_id=user["id"], file_id=fields["avatarFileId"])
@@ -196,11 +198,22 @@ def public_user(user_id: str, conn=Depends(get_connection)):
 @router.get("/me/likes")
 @router.get("/me/favorites")
 def my_posts(request: Request, page: int = Page, pageSize: int = PageSize,
+             keyword: SearchKeyword = Query(default=""),
              conn=Depends(get_connection), user=Depends(current_user)):
     kind = request.url.path.rsplit("/", 1)[-1]
+    # 无关键词时保持旧适配器调用兼容；搜索适配器按新内部契约实现。
+    search = {"keyword": keyword} if keyword else {}
     result = request.app.state.integrations.community.list_posts(
-        conn, user_id=user["id"], kind=kind, page=page, page_size=pageSize)
+        conn, user_id=user["id"], kind=kind, page=page, page_size=pageSize, **search)
     return success(result)
+
+
+@router.get("/me/interaction-stats")
+def interaction_stats(request: Request, conn=Depends(get_connection), user=Depends(current_user)):
+    reader = getattr(request.app.state.integrations.community, "interaction_stats", None)
+    if reader is None:
+        raise ApiError(50001, "社区互动统计尚未接入", 503)
+    return success(reader(conn, user_id=user["id"]))
 
 
 @router.put("/users/{user_id}/follow", include_in_schema=False)

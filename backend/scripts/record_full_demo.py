@@ -108,10 +108,11 @@ def main() -> None:
             pause(milliseconds)
 
         page.goto(f"{BASE_URL}/debug/wardrobe?demo=full", wait_until="networkidle")
+        # 演示库有 11 件衣物，但页面默认每页只展示 10 件。
         expect(page.locator("#itemList .item-card")).to_have_count(10)
         title_card(
             "衣橱功能演示",
-            "先看已有衣物和筛选，再演示新增、完整编辑、AI 识别、心愿衣橱与用户切换。",
+            "先看已有衣物，再演示新增、完整编辑、单件与多件识别、两种搜索、衣橱整理和权限隔离。",
         )
         step("先点一下“检查服务”。右上角显示绿色，说明网页已经连上后端。", page.locator("#connectionTitle"))
         with page.expect_response(re.compile(r"/health$")):
@@ -238,6 +239,23 @@ def main() -> None:
         pause(2400)
         page.locator("#itemList .item-card").filter(has_text=pending_id).locator('[data-action="confirm"]').click()
 
+        step("一张照片里有多件衣物时，不需要逐件重新上传。上传整张图后点“拆分多件衣物”。", upload_panel, 4000)
+        page.locator("#imageInput").set_input_files(str(ASSET_DIR / "blue-jeans.png"))
+        with page.expect_response(re.compile(r"/api/v1/uploads/image$")):
+            page.locator("#uploadBtn").click()
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response(re.compile(r"/api/v1/ai/recognize/batch$")):
+            page.locator("#batchRecognizeBtn").click()
+        expect(page.locator("#batchResults .candidate-card")).to_have_count(2)
+        step("模型只调用一次。两件候选都能单独改名称、类别、颜色和保暖度，再决定是否导入。", page.locator("#batchResults"), 4800)
+        page.locator('#batchResults .candidate-card [name="name"]').nth(0).fill("批量识别上衣")
+        page.locator('#batchResults .candidate-card [name="name"]').nth(1).fill("批量识别下装")
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response(re.compile(r"/api/v1/ai/recognize/batch/.+/confirm$")):
+            page.locator("#confirmBatchBtn").click()
+        expect(page.locator("#itemList")).to_contain_text("批量识别上衣")
+        pause(3000)
+
         wish_panel = page.locator("#wishTitle")
         step("心愿衣橱用来收藏其他用户公开的衣物。先刷新，再把这件风衣复制到自己的衣橱。", wish_panel, 3800)
         page.locator("#loadWishesBtn").click()
@@ -296,12 +314,29 @@ def main() -> None:
         expect(page.locator("#searchResults")).to_contain_text("米白麻花针织衫")
         pause(3600)
 
+        step("除了文字搜索，还可以用衣橱里已有的一件衣物找相似项。这个过程在本地完成，不消耗 AI 额度。", page.locator("#imageSearchForm"), 4200)
+        page.locator('#imageSearchForm input[name="itemId"]').fill(baseline[0]["id"])
+        with page.expect_response(re.compile(r"/api/v1/wardrobe/search/image$")):
+            page.locator('#imageSearchForm button[type="submit"]').click()
+        expect(page.locator("#imageSearchSummary")).to_contain_text("没有调用 AI")
+        pause(3600)
+
         insights_panel = page.locator("#insightsTitle")
-        step("衣橱体检不是文字报告。它会显示类别环形图、颜色和季节分布，以及衣物参与搭配的比例。", insights_panel, 4400)
+        step("衣橱体检不做搭配评分，只列出能处理的问题：重复图片、缺少资料、识别异常、坏图和未使用上传。", insights_panel, 4600)
         page.locator("#loadInsightsBtn").click()
+        expect(page.locator("#auditStats")).to_contain_text("疑似重复")
         expect(page.locator("#categoryLegend")).to_contain_text("上装")
         pause(3800)
-        step("页面下方会列出常用搭配衣物和还没有参加过搭配的衣物，方便继续整理。", page.locator("#unusedItems"), 4200)
+        step("疑似重复只会提示，不会自动删。可以选择保留哪件，也可以标记为“不是重复”。", page.locator("#duplicateIssues"), 4200)
+        if page.locator('#duplicateIssues [data-audit-action="ignore"]').count():
+            page.locator('#duplicateIssues [data-audit-action="ignore"]').first.click()
+            pause(2400)
+        step("未使用的上传也不会一键全删。先勾选具体图片，再确认清理。", page.locator("#orphanIssues"), 4200)
+        if page.locator('input[name="orphan"]').count():
+            page.locator('input[name="orphan"]').first.check()
+            page.once("dialog", lambda dialog: dialog.accept())
+            page.locator("#cleanupOrphansBtn").click()
+            pause(2500)
 
         step("套装不再需要时可以删除。删除只影响用户保存的套装，不会删除其中的衣物。", outfits_panel, 3800)
         page.once("dialog", lambda dialog: dialog.accept())
@@ -336,7 +371,7 @@ def main() -> None:
         pause(2400)
         title_card(
             "演示结束",
-            "衣物管理、AI 流程、心愿衣橱、套装保存、智能检索、可视化体检、身份切换和删除都已演示。",
+            "衣物管理、单件和多件识别、心愿衣橱、套装保存、文字和图片检索、实用体检、身份切换与清理都已演示。",
             6000,
         )
 

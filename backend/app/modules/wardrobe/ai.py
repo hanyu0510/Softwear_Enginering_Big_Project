@@ -1,7 +1,19 @@
-from dataclasses import dataclass
+from __future__ import annotations
+
+import base64
+import json
+from dataclasses import asdict, dataclass
+from io import BytesIO
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from PIL import Image
 
 from app.core.config import Settings
 from app.core.errors import ApiError
+
+
+PROMPT_VERSION = "wardrobe-v2"
 
 
 @dataclass(frozen=True)
@@ -17,19 +29,51 @@ class Recognition:
     confidence: float
     low_confidence_fields: list[str]
 
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class BatchRecognition:
+    bbox: list[int]
+    recognition: Recognition
+
+
+def recognition_from_dict(data: dict) -> Recognition:
+    return Recognition(
+        category=data.get("category"),
+        color=data.get("color"),
+        warmth=data.get("warmth"),
+        material=data.get("material"),
+        pattern=data.get("pattern"),
+        season=list(data.get("season") or []),
+        style=list(data.get("style") or []),
+        occasion=list(data.get("occasion") or []),
+        confidence=float(data.get("confidence", 0)),
+        low_confidence_fields=list(data.get("low_confidence_fields") or []),
+    )
+
 
 class DisabledRecognizer:
+    model = "disabled"
+
     def recognize(self, _image_path: str) -> Recognition:
         raise ApiError(50002, "AI 服务未配置，可改用手动添加", 503)
 
+    def recognize_batch(self, _image_path: str) -> list[BatchRecognition]:
+        raise ApiError(50002, "AI 服务未配置，暂时不能批量识别", 503)
+
 
 class DevelopmentMockRecognizer:
-    """只验证接口和确认流程，不声称真正识别了图片。"""
+    """只验证完整交互流程，不声称真正识别了图片。"""
 
-    def recognize(self, _image_path: str) -> Recognition:
+    model = "development-mock"
+
+    @staticmethod
+    def _result(category: str = "other", color: str | None = None) -> Recognition:
         return Recognition(
-            category="other",
-            color=None,
+            category=category,
+            color=color,
             warmth=None,
             material=None,
             pattern=None,
@@ -38,20 +82,136 @@ class DevelopmentMockRecognizer:
             occasion=[],
             confidence=0.2,
             low_confidence_fields=[
-                "category",
-                "color",
-                "warmth",
-                "material",
-                "pattern",
-                "season",
-                "style",
-                "occasion",
+                "category", "color", "warmth", "material", "pattern",
+                "season", "style", "occasion",
             ],
         )
+
+    def recognize(self, _image_path: str) -> Recognition:
+        return self._result()
+
+    def recognize_batch(self, _image_path: str) -> list[BatchRecognition]:
+        return [
+            BatchRecognition([40, 80, 490, 930], self._result("tops")),
+            BatchRecognition([510, 80, 960, 930], self._result("bottoms")),
+        ]
+
+
+class OpenAICompatibleVisionRecognizer:
+    def __init__(self, settings: Settings):
+        self.base_url = (settings.wardrobe_ai_base_url or settings.llm_base_url).rstrip("/")
+        self.key = settings.wardrobe_ai_api_key or settings.llm_api_key
+        self.model = settings.wardrobe_ai_model or settings.llm_model
+        self.timeout = settings.wardrobe_ai_timeout_seconds
+
+    @staticmethod
+    def _image_data_url(image_path: str) -> str:
+        with Image.open(image_path) as image:
+            rgb = image.convert("RGB")
+            rgb.thumbnail((1024, 1024))
+            output = BytesIO()
+            rgb.save(output, "JPEG", quality=82, optimize=True)
+        encoded = base64.b64encode(output.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{encoded}"
+
+    def _call(self, image_path: str, prompt: str) -> dict:
+        if not self.key or not self.base_url or not self.model:
+            raise ApiError(50002, "衣橱识别 API 尚未配置", 503)
+        body = {
+            "model": self.model,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": self._image_data_url(image_path)}},
+                ],
+            }],
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+        }
+        request = Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            content = payload["choices"][0]["message"]["content"]
+            if isinstance(content, list):
+                content = "".join(
+                    part.get("text", "") for part in content if isinstance(part, dict)
+                )
+            text = str(content).strip()
+            if text.startswith("```"):
+                text = text.split("\n", 1)[-1].rsplit("```", 1)[0]
+            result = json.loads(text)
+            if not isinstance(result, dict):
+                raise ValueError("root is not an object")
+            return result
+        except HTTPError as exc:
+            if exc.code == 429:
+                raise ApiError(42901, "AI 额度不足或请求过多，请稍后手动重试", 429) from exc
+            raise ApiError(50002, "AI 识别服务返回错误", 503) from exc
+        except (URLError, TimeoutError) as exc:
+            raise ApiError(50002, "AI 识别服务暂时无法连接", 503) from exc
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise ApiError(50002, "AI 返回内容无法解析", 503) from exc
+
+    def recognize(self, image_path: str) -> Recognition:
+        return recognition_from_dict(self._call(image_path, _single_prompt()))
+
+    def recognize_batch(self, image_path: str) -> list[BatchRecognition]:
+        result = self._call(image_path, _batch_prompt())
+        garments = result.get("garments")
+        if not isinstance(garments, list) or not 1 <= len(garments) <= 8:
+            raise ApiError(50002, "AI 未返回有效的衣物列表", 503)
+        output = []
+        for garment in garments:
+            bbox = garment.get("bbox") if isinstance(garment, dict) else None
+            if not isinstance(bbox, list) or len(bbox) != 4:
+                raise ApiError(50002, "AI 返回了无效的衣物位置", 503)
+            output.append(
+                BatchRecognition(
+                    [int(value) for value in bbox],
+                    recognition_from_dict(garment),
+                )
+            )
+        return output
+
+
+def _field_rules() -> str:
+    return (
+        "category 只能是 tops,bottoms,outerwear,dress,shoes,bag,accessory,other；"
+        "season 只能取 spring,summer,autumn,winter；"
+        "style 只能取 minimal,street,sweet,formal,casual,vintage,sporty；"
+        "occasion 只能取 commute,date,travel,casual,formal,party,sport；"
+        "warmth 是 1 到 5 或 null；confidence 是 0 到 1。无法判断时用 null 或空数组，"
+        "并把字段名加入 low_confidence_fields。不要输出解释或搭配建议。"
+    )
+
+
+def _single_prompt() -> str:
+    return (
+        "识别图片中的主要单件衣物，只返回 JSON 对象。字段为 category,color,warmth,material,"
+        "pattern,season,style,occasion,confidence,low_confidence_fields。" + _field_rules()
+    )
+
+
+def _batch_prompt() -> str:
+    return (
+        '找出图片中 1 到 8 件可独立加入衣橱的衣物，只返回 {"garments":[...]}。'
+        "每件包含 bbox=[x1,y1,x2,y2]，坐标按图片宽高归一化到 0..1000；另包含 "
+        "category,color,warmth,material,pattern,season,style,occasion,confidence,"
+        "low_confidence_fields。忽略人物、衣架和背景。" + _field_rules()
+    )
 
 
 def get_recognizer(settings: Settings):
     provider = settings.wardrobe_ai_provider.lower()
     if provider == "mock" and settings.is_development:
         return DevelopmentMockRecognizer()
+    if provider in {"openai", "openai_compatible"}:
+        return OpenAICompatibleVisionRecognizer(settings)
     return DisabledRecognizer()

@@ -19,7 +19,7 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 公共服务已经接入账号模块的真实会话。开发环境仍保留 `Authorization: Bearer dev:<用户ID>` 便于隔离测试，例如用户 A 使用 `dev:user_a`，用户 B 使用 `dev:user_b`；此格式在生产环境不可用。
 
-`WARDROBE_AI_PROVIDER=mock` 只模拟“识别中→待确认→用户修改→确认”的状态流转，返回低置信度 `other`，不声称真实识别了图片。未配置或设为 `disabled` 时，识别接口返回 `50002`，其余衣橱功能仍可使用。
+`WARDROBE_AI_PROVIDER=mock` 只模拟识别和多件拆分流程，不声称真正看懂了图片。真实服务使用 `openai_compatible`，从服务端环境读取地址、模型和 Key；页面加载、体检和本地以图搜衣不会调用模型。未配置或设为 `disabled` 时，识别接口返回 `50002`，其余衣橱功能仍可使用。
 
 ## 已实现接口
 
@@ -41,6 +41,12 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 | POST | `/api/v1/items/{id}/confirm` | 把 AI 待确认记录改为 `confirmed` |
 | POST | `/api/v1/ai/recognize` | 使用 `imageFileId` 建立识别记录 |
 | POST | `/api/v1/ai/retry/{itemId}` | 重试本人处于 `failed` 的识别记录 |
+| GET | `/api/v1/ai/quota` | 查询当天真实识图已用、上限和剩余次数 |
+| POST | `/api/v1/ai/recognize/batch` | 一张图拆分 1～8 件候选；一次模型调用 |
+| GET | `/api/v1/ai/recognize/batch/{batchId}` | 查询候选、裁剪图和处理状态 |
+| POST | `/api/v1/ai/recognize/batch/{batchId}/confirm` | 核对字段后导入选中的候选 |
+| PATCH | `/api/v1/items/batch` | 原子修改多件本人衣物 |
+| POST | `/api/v1/items/{id}/replace-image` | 更换为本人未被占用的上传 |
 | GET / POST | `/api/v1/wish-items` | 查询心愿衣橱、收藏他人公开单品 |
 | DELETE | `/api/v1/wish-items/{id}` | 删除本人的心愿记录 |
 | POST | `/api/v1/wish-items/{id}/copy-to-wardrobe` | 在来源仍公开时复制图片和字段到本人衣橱 |
@@ -48,6 +54,11 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 | GET / PATCH / DELETE | `/api/v1/saved-outfits/{id}` | 套装详情、修改和软删除 |
 | POST | `/api/v1/wardrobe/search/natural` | 中文自然语言检索，返回解析条件、匹配原因和衣物 |
 | GET | `/api/v1/wardrobe/insights` | 返回可视化所需的类别、颜色、季节和搭配参与统计 |
+| POST | `/api/v1/wardrobe/search/image` | 本地图片指纹和标签检索，不消耗 AI 额度 |
+| GET | `/api/v1/wardrobe/audit` | 重复、缺字段、异常状态、坏图和未使用上传 |
+| POST | `/api/v1/wardrobe/duplicates/merge` | 合并用户确认的重复项并维护引用 |
+| POST | `/api/v1/wardrobe/duplicates/ignore` | 忽略一对误报 |
+| POST | `/api/v1/wardrobe/orphans/cleanup` | 删除勾选且无引用的上传 |
 
 ## 两条新增流程
 
@@ -68,7 +79,7 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 ## 当前跨模块接缝
 
 - 账号模块：替换开发认证依赖，返回可信 `user_id`；不得从请求体读取用户 ID。
-- 数据库模块：当前统一采用 SQLite 和 SQLAlchemy 2，衣橱表为 `uploaded_files`、`items`、`wish_items`、`saved_outfits`、`saved_outfit_items`。后续正式迁移脚本应由数据库负责人接管。
+- 数据库模块：当前统一采用 SQLite 和 SQLAlchemy 2。除原有上传、衣物、心愿和套装表外，新增 `wardrobe_media_fingerprints`、`wardrobe_duplicate_ignores`、`wardrobe_ai_cache`、`wardrobe_ai_usage`、`wardrobe_recognition_batches`、`wardrobe_recognition_candidates`。运行时 `create_all` 可创建新表；正式环境迁移脚本仍由数据库负责人接管。
 - 推荐模块：调用 `app.modules.wardrobe.service.list_recommendation_candidates`，支持 `owned` 和 `owned_and_wish`，只返回已确认自有衣物及合法可用的心愿单品。
 - 社区模块：收藏公开单品应复用 `/wish-items` 的业务，不要与 `/favorites` 双写两份记录。
 - 前端模块：正式页面可参考调试页的请求方式，但调试页不替代正式 Vue 衣橱页面。
@@ -96,9 +107,17 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 第一阶段使用本地词典解析类别、季节、场合、风格、常见颜色族、保暖度与常用状态。响应中的 `intent` 供前端回显，`list[].matchReasons` 说明每件衣物为什么命中。
 
-### 可视化衣橱体检
+### 实用衣橱体检
 
-`GET /wardrobe/insights` 返回概览数字、类别/颜色/季节分布、搭配参与率、常用搭配衣物和未参与搭配衣物。调试页使用本地 CSS/SVG 能力绘制环形图和条形图，不依赖外部 CDN。没有套装时明确返回暂无判断依据。
+`GET /wardrobe/audit` 返回可以直接处理的五类问题：疑似重复、关键资料缺失、识别失败或超时、原图/缩略图缺失、无引用上传。重复候选使用文件摘要、感知哈希和低分辨率颜色签名，只提示、不自动合并。清理前再次检查衣物、识别批次、套装/心愿快照和正常帖子引用。
+
+`GET /wardrobe/insights` 继续提供类别、颜色和季节分布，调试页用本地 CSS 绘制环形图和条形图。图表只描述现状，不生成衣橱分数、搭配评价或 AI 建议。
+
+### 批量识图与额度
+
+上传一张含多件衣物的照片后调用 `POST /ai/recognize/batch`，后端用一次模型请求取得候选位置并生成私有裁剪图。前端逐件修改名称、类别等字段，再调用 `confirm` 导入勾选项。
+
+真实调用按用户每天限次，调用前先查同图同模型缓存；429 不自动重试。配置项为 `WARDROBE_AI_BASE_URL`、`WARDROBE_AI_API_KEY`、`WARDROBE_AI_MODEL`、`WARDROBE_AI_TIMEOUT_SECONDS` 和 `WARDROBE_AI_DAILY_LIMIT`。Key 不进入响应、日志或 Git。
 
 ## 测试
 
@@ -107,4 +126,4 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-自动化测试覆盖：统一响应、鉴权、真实图片校验、组合筛选、分页、枚举校验、A/B 用户隔离、公开媒体读取、正常帖子附件、删帖与下架失效、伪造图片地址拦截、PATCH、软删除、AI 状态流转、无 AI 降级、心愿去重、来源失效、复制到衣橱、推荐候选读取、套装 CRUD 与快照、自然语言解析、体检统计以及浏览器端完整操作。
+自动化测试覆盖：原有衣橱回归、实际问题体检、重复忽略与合并、批量修改、更换图片、引用安全清理、单图多衣拆分确认、本地以图搜衣、真实供应商请求格式、429 不重试、每日额度，以及浏览器端完整点击流程。自动测试不调用真实付费 API。

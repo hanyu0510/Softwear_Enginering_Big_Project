@@ -12,7 +12,7 @@
       <div>
         <p class="eyebrow">YIDA DEVELOPMENT CONSOLE</p>
         <h1>衣橱接口调试台</h1>
-        <p class="subtitle">衣物管理、套装保存、智能检索与衣橱体检，一页完成联调。</p>
+        <p class="subtitle">从上传、识别到整理和检索，一页把衣橱功能走完。</p>
       </div>
       <div class="status-block">
         <span id="healthDot" class="dot" aria-hidden="true"></span>
@@ -45,9 +45,16 @@
               <div class="upload-actions">
                 <button id="uploadBtn" class="button primary" type="button">上传图片</button>
                 <button id="recognizeBtn" class="button secondary" type="button" disabled>AI 识别</button>
+                <button id="batchRecognizeBtn" class="button secondary" type="button" disabled>拆分多件衣物</button>
               </div>
               <label>当前 fileId<input id="fileId" placeholder="上传后自动填写，也可粘贴" /></label>
             </div>
+            <div class="list-toolbar">
+              <p id="quotaText" class="summary">AI 额度尚未读取</p>
+              <button id="loadQuotaBtn" class="text-button" type="button">查看额度</button>
+            </div>
+            <div id="batchResults" class="candidate-grid empty">批量识别后，在这里核对并导入</div>
+            <button id="confirmBatchBtn" class="button primary" type="button" hidden>导入勾选的衣物</button>
           </section>
 
           <section class="panel" aria-labelledby="createTitle">
@@ -136,14 +143,29 @@
             <div id="searchIntent" class="intent-box">输入一句日常用语，系统会先显示它理解出的条件。</div>
             <div id="searchSummary" class="summary search-summary"></div>
             <div id="searchResults" class="card-list empty">尚未搜索</div>
+            <div class="subsection-heading"><h3>以图搜衣</h3><p>可以用衣橱里的一件衣物，或刚上传的图片查找相似项。这个过程只在本地计算，不消耗 AI 额度。</p></div>
+            <form id="imageSearchForm" class="inline-form image-search-form">
+              <input name="itemId" placeholder="衣橱 item ID；留空则使用上方当前 fileId" />
+              <button class="button secondary" type="submit">查找相似衣物</button>
+            </form>
+            <div id="imageSearchSummary" class="summary search-summary"></div>
+            <div id="imageSearchResults" class="card-list empty">尚未以图搜索</div>
           </section>
 
           <section class="panel" aria-labelledby="insightsTitle">
             <div class="section-heading">
               <div><span>08</span><h2 id="insightsTitle">衣橱体检</h2></div>
-              <button id="loadInsightsBtn" class="button secondary" type="button">重新统计</button>
+              <button id="loadInsightsBtn" class="button secondary" type="button">重新检查</button>
             </div>
-            <div id="insightStats" class="stat-grid"></div>
+            <p class="hint section-intro">这里不做搭配评分，只找出真正需要处理的问题。所有删除和合并都要手动确认。</p>
+            <div id="auditStats" class="stat-grid audit-stat-grid"></div>
+            <div class="audit-grid">
+              <article class="audit-card"><h3>疑似重复</h3><div id="duplicateIssues" class="issue-list empty">暂无问题</div></article>
+              <article class="audit-card"><h3>资料不完整</h3><div id="incompleteIssues" class="issue-list empty">暂无问题</div></article>
+              <article class="audit-card"><h3>识别和图片异常</h3><div id="abnormalIssues" class="issue-list empty">暂无问题</div></article>
+              <article class="audit-card"><h3>未使用的上传</h3><div id="orphanIssues" class="issue-list empty">暂无问题</div><button id="cleanupOrphansBtn" class="button secondary" type="button" hidden>清理勾选图片</button></article>
+            </div>
+            <div class="subsection-heading"><h3>衣橱分布</h3><p>图表只显示现状，点击类别仍可回到衣橱筛选。</p></div>
             <div class="insight-grid">
               <article class="chart-card category-card">
                 <h3>类别分布</h3>
@@ -161,21 +183,7 @@
                 <div id="seasonBars" class="bar-chart"></div>
                 <p class="chart-note">一件衣物可以属于多个季节，因此各项数量相加可能超过总数。</p>
               </article>
-              <article class="chart-card">
-                <h3>搭配参与度</h3>
-                <div class="donut-layout">
-                  <div id="participationDonut" class="donut participation" role="img" aria-label="搭配参与度"><span>0%</span></div>
-                  <div>
-                    <p id="participationText" class="participation-copy">尚未统计</p>
-                    <p id="insightNote" class="chart-note"></p>
-                  </div>
-                </div>
-              </article>
             </div>
-            <div class="insight-section-heading"><h3>常用搭配衣物</h3></div>
-            <div id="topUsedItems" class="mini-item-grid empty">暂无数据</div>
-            <div class="insight-section-heading"><h3>尚未参与搭配的衣物</h3></div>
-            <div id="unusedItems" class="mini-item-grid empty">暂无数据</div>
           </section>
         </div>
 
