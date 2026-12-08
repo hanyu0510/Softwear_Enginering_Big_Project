@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+SearchKeyword = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 
 
 def normalize_email(value):
@@ -49,6 +50,7 @@ class ProfilePatch(StrictBody):
     nickname: Nickname | None = None
     email: str | None = None
     avatarFileId: Annotated[str, StringConstraints(min_length=1, max_length=128)] | None = None
+    bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
 
     @field_validator("email")
     @classmethod

@@ -6,8 +6,12 @@ from app.core.errors import ApiError
 
 
 class CommunityGateway(Protocol):
-    def list_posts(self, conn, *, user_id: str, kind: str, page: int, page_size: int) -> dict:
-        """kind=posts/likes/favorites；返回 {list,total,page,pageSize}，收藏仅帖子。"""
+    def list_posts(self, conn, *, user_id: str, kind: str, page: int, page_size: int, keyword: str = "") -> dict:
+        """关键词限标题正文；返回 {list,total,page,pageSize}，收藏仅帖子。"""
+        ...
+
+    def interaction_stats(self, conn, *, user_id: str) -> dict:
+        """读取本人正常帖子收到的他人真实登录点赞、帖子收藏及合计。"""
         ...
 
 
@@ -20,6 +24,9 @@ class UploadsGateway(Protocol):
 class CommunityNotConnected:
     def list_posts(self, conn, **kwargs):
         raise ApiError(50001, "社区帖子查询尚未接入，请与社区负责人连接查询适配器", 503)
+
+    def interaction_stats(self, conn, **kwargs):
+        raise ApiError(50001, "社区互动统计尚未接入", 503)
 
 
 class UploadsNotConnected:
