@@ -332,10 +332,10 @@ def test_saved_outfit_smart_search_and_visual_insights_from_page(
     assert created_outfit.value.status == 201
     expect(page.locator("#outfitList")).to_contain_text("网页通勤套装")
     expect(page.locator("#outfitList")).to_contain_text("通勤")
-    expect(page.locator("#insightStats")).to_contain_text("已保存套装")
-    expect(page.locator("#insightStats")).to_contain_text("2")
-    expect(page.locator("#unusedItems")).to_contain_text("网页未搭配外套")
-    expect(page.locator("#participationDonut span")).to_have_text("66.7%")
+    expect(page.locator("#auditStats")).to_contain_text("疑似重复")
+    expect(page.locator("#categoryDonut span")).to_have_text("3")
+    expect(page.locator("#categoryLegend")).to_contain_text("上装")
+    expect(page.locator("#categoryLegend")).to_contain_text("下装")
 
     page.locator('#smartSearchForm input[name="query"]').fill("找上衣")
     with page.expect_response(re.compile(r"/api/v1/wardrobe/search/natural$")):
@@ -363,4 +363,48 @@ def test_saved_outfit_smart_search_and_visual_insights_from_page(
     ):
         page.locator('#outfitList [data-action="delete-outfit"]').click()
     expect(page.locator("#outfitList")).not_to_contain_text("网页旅行套装")
+    assert errors == []
+
+
+def test_practical_audit_and_image_search_from_page(browser_page, image_bytes):
+    page, base_url, _, errors = browser_page
+    first = _create_item(base_url, image_bytes, "体检重复一", "tops")
+    _create_item(base_url, image_bytes, "体检重复二", "tops")
+
+    with page.expect_response(re.compile(r"/api/v1/wardrobe/audit$")):
+        page.locator("#loadInsightsBtn").click()
+    expect(page.locator("#auditStats")).to_contain_text("疑似重复")
+    expect(page.locator("#duplicateIssues")).to_contain_text("体检重复一")
+    expect(page.locator("#duplicateIssues")).to_contain_text("体检重复二")
+
+    page.locator('#imageSearchForm input[name="itemId"]').fill(first["id"])
+    with page.expect_response(re.compile(r"/api/v1/wardrobe/search/image$")):
+        page.locator('#imageSearchForm button[type="submit"]').click()
+    expect(page.locator("#imageSearchSummary")).to_contain_text("本次没有调用 AI")
+    expect(page.locator("#imageSearchResults")).to_contain_text("体检重复二")
+    assert errors == []
+
+
+def test_batch_recognition_can_be_confirmed_from_page(browser_page, image_bytes):
+    page, _, _, errors = browser_page
+    page.locator("#imageInput").set_input_files(
+        {"name": "multi.jpg", "mimeType": "image/jpeg", "buffer": image_bytes}
+    )
+    with page.expect_response(re.compile(r"/api/v1/uploads/image$")):
+        page.locator("#uploadBtn").click()
+    expect(page.locator("#batchRecognizeBtn")).to_be_enabled()
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(re.compile(r"/api/v1/ai/recognize/batch$")) as response:
+        page.locator("#batchRecognizeBtn").click()
+    assert response.value.status == 201
+    expect(page.locator("#batchResults .candidate-card")).to_have_count(2)
+    page.locator('#batchResults .candidate-card [name="name"]').nth(0).fill("拆分上衣")
+    page.locator('#batchResults .candidate-card [name="name"]').nth(1).fill("拆分下装")
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(re.compile(r"/api/v1/ai/recognize/batch/.+/confirm$")):
+        page.locator("#confirmBatchBtn").click()
+    expect(page.locator("#itemList")).to_contain_text("拆分上衣")
+    expect(page.locator("#itemList")).to_contain_text("拆分下装")
     assert errors == []

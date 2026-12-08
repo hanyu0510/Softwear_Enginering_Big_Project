@@ -92,3 +92,49 @@ def clone_image(source: UploadedFile, new_owner_id: str, settings: Settings) -> 
         thumb_path=str(target_thumb),
         size=target_path.stat().st_size,
     )
+
+
+def crop_image(
+    source: UploadedFile,
+    bbox: list[int],
+    owner_id: str,
+    settings: Settings,
+) -> UploadedFile:
+    """Create a private derived upload from a normalized 0..1000 bounding box."""
+    source_path = Path(source.stored_path)
+    if not source_path.is_file():
+        raise ApiError(40401, "来源图片已不可用", 404)
+    if len(bbox) != 4 or any(value < 0 or value > 1000 for value in bbox):
+        raise ApiError(50002, "AI 返回了无效的衣物位置", 503)
+    x1, y1, x2, y2 = bbox
+    if x2 - x1 < 20 or y2 - y1 < 20:
+        raise ApiError(50002, "AI 返回的衣物区域过小", 503)
+
+    with Image.open(source_path) as image:
+        width, height = image.size
+        box = (
+            max(0, x1 * width // 1000),
+            max(0, y1 * height // 1000),
+            min(width, (x2 * width + 999) // 1000),
+            min(height, (y2 * height + 999) // 1000),
+        )
+        cropped = image.crop(box).convert("RGB")
+        file_id = f"file_{uuid4().hex}"
+        owner_dir = settings.upload_dir.resolve() / owner_id
+        owner_dir.mkdir(parents=True, exist_ok=True)
+        original_path = owner_dir / f"{file_id}.jpg"
+        thumb_path = owner_dir / f"{file_id}_thumb.jpg"
+        cropped.save(original_path, "JPEG", quality=90, optimize=True)
+        thumbnail = cropped.copy()
+        thumbnail.thumbnail((480, 480))
+        thumbnail.save(thumb_path, "JPEG", quality=85, optimize=True)
+
+    return UploadedFile(
+        id=file_id,
+        owner_id=owner_id,
+        original_name=f"crop_{source.original_name}"[:255],
+        mime_type="image/jpeg",
+        stored_path=str(original_path),
+        thumb_path=str(thumb_path),
+        size=original_path.stat().st_size,
+    )

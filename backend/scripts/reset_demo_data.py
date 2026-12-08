@@ -14,7 +14,13 @@ from app.core.config import BACKEND_DIR, get_settings
 from app.core.db import SessionLocal
 from app.main import app
 from app.modules.wardrobe.models import (
+    AiRecognitionCache,
+    AiUsage,
+    DuplicateIgnore,
     Item,
+    MediaFingerprint,
+    RecognitionBatch,
+    RecognitionCandidate,
     SavedOutfit,
     SavedOutfitItem,
     UploadedFile,
@@ -54,6 +60,12 @@ def back_up_and_clear() -> Path:
         copytree(upload_dir, backup_dir / "uploads")
 
     with SessionLocal() as session:
+        session.execute(delete(RecognitionCandidate))
+        session.execute(delete(RecognitionBatch))
+        session.execute(delete(MediaFingerprint))
+        session.execute(delete(DuplicateIgnore))
+        session.execute(delete(AiRecognitionCache))
+        session.execute(delete(AiUsage))
         session.execute(delete(SavedOutfitItem))
         session.execute(delete(SavedOutfit))
         session.execute(delete(WishItem))
@@ -152,6 +164,13 @@ def seed_demo() -> dict:
         )
         response.raise_for_status()
 
+    incomplete_duplicate = create(
+        "user_a", "cream-knit.png", name="待补资料的针织衫", category="tops",
+        color=None, colors=[], warmth=None, material=None, pattern=None,
+        season=[], style=[], occasion=[], visibility="private",
+    )
+    orphan_file = upload("user_a", "white-sneakers.png")
+
     pending_file = upload("user_a", "denim-overshirt.png")
     pending = client.post(
         "/api/v1/ai/recognize", headers=auth("user_a"), json={"imageFileId": pending_file}
@@ -217,7 +236,7 @@ def seed_demo() -> dict:
         saved_outfits.append(response.json()["data"]["id"])
     client.close()
     return {
-        "user_a_items": 10,
+        "user_a_items": 11,
         "user_b_items": 1,
         "categories": 8,
         "pending": pending["id"],
@@ -225,6 +244,8 @@ def seed_demo() -> dict:
         "public_item": public_item["id"],
         "wish": wish_response.json()["data"]["id"],
         "saved_outfits": saved_outfits,
+        "incomplete_duplicate": incomplete_duplicate["id"],
+        "orphan_upload": orphan_file,
     }
 
 

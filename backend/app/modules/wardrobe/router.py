@@ -13,11 +13,19 @@ from app.core.errors import ApiError, success
 from app.modules.wardrobe.models import Item, UploadedFile
 from app.modules.wardrobe.schemas import (
     Category,
+    BatchConfirmRequest,
+    BatchPatchRequest,
+    BatchRecognizeRequest,
+    DuplicateIgnoreRequest,
+    DuplicatePairRequest,
+    ImageSearchRequest,
     ItemCreate,
     ItemPatch,
     NaturalSearchRequest,
     Occasion,
+    OrphanCleanupRequest,
     RecognizeRequest,
+    ReplaceImageRequest,
     SavedOutfitCreate,
     SavedOutfitPatch,
     Season,
@@ -33,6 +41,20 @@ from app.modules.wardrobe.saved_outfits import (
     update_saved_outfit,
 )
 from app.modules.wardrobe.search import natural_search
+from app.modules.wardrobe.smart import (
+    ai_quota_status,
+    batch_patch_items,
+    batch_to_dict,
+    cleanup_orphans,
+    confirm_recognition_batch,
+    create_recognition_batch,
+    get_recognition_batch,
+    ignore_duplicate,
+    image_search,
+    merge_duplicate,
+    replace_item_image,
+    wardrobe_audit,
+)
 from app.modules.wardrobe.service import (
     confirm_item,
     copy_wish_to_wardrobe,
@@ -199,6 +221,17 @@ def create_item(
     return success(request, item_to_dict(create_manual_item(db, user_id, payload)))
 
 
+@router.patch("/items/batch")
+def patch_items_in_batch(
+    payload: BatchPatchRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    items = batch_patch_items(db, user_id, payload)
+    return success(request, {"list": [item_to_dict(item) for item in items]})
+
+
 @router.get("/items/{item_id}")
 def read_item(
     item_id: str, request: Request, user_id: CurrentUserId, db: DbSession
@@ -232,6 +265,18 @@ def remove_item(
     return success(request, None)
 
 
+@router.post("/items/{item_id}/replace-image")
+def replace_image(
+    item_id: str,
+    payload: ReplaceImageRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    item = replace_item_image(db, user_id, item_id, payload.image_file_id)
+    return success(request, item_to_dict(item))
+
+
 @router.post("/items/{item_id}/confirm")
 def confirm(
     item_id: str, request: Request, user_id: CurrentUserId, db: DbSession
@@ -261,6 +306,55 @@ def retry(
 ):
     item = retry_recognition(db, item_id, user_id, settings)
     return success(request, recognition_payload(item))
+
+
+@router.get("/ai/quota")
+def read_ai_quota(
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+    settings: AppSettings,
+):
+    return success(request, ai_quota_status(db, user_id, settings))
+
+
+@router.post("/ai/recognize/batch", status_code=201)
+def recognize_batch(
+    payload: BatchRecognizeRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+    settings: AppSettings,
+):
+    batch = create_recognition_batch(
+        db, user_id, payload.image_file_id, settings
+    )
+    return success(request, batch_to_dict(db, batch))
+
+
+@router.get("/ai/recognize/batch/{batch_id}")
+def read_recognition_batch(
+    batch_id: str,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    return success(
+        request,
+        batch_to_dict(db, get_recognition_batch(db, user_id, batch_id)),
+    )
+
+
+@router.post("/ai/recognize/batch/{batch_id}/confirm", status_code=201)
+def confirm_batch(
+    batch_id: str,
+    payload: BatchConfirmRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    items = confirm_recognition_batch(db, user_id, batch_id, payload)
+    return success(request, {"list": [item_to_dict(item) for item in items]})
 
 
 @router.get("/wish-items")
@@ -387,3 +481,63 @@ def read_wardrobe_insights(
     request: Request, user_id: CurrentUserId, db: DbSession
 ):
     return success(request, wardrobe_insights(db, user_id))
+    OrphanCleanupRequest,
+    ReplaceImageRequest,
+
+
+@router.get("/wardrobe/audit")
+def read_wardrobe_audit(
+    request: Request, user_id: CurrentUserId, db: DbSession
+):
+    return success(request, wardrobe_audit(db, user_id))
+
+
+@router.post("/wardrobe/duplicates/ignore")
+def ignore_duplicate_pair(
+    payload: DuplicateIgnoreRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    ignore_duplicate(db, user_id, payload)
+    return success(request, None)
+
+
+@router.post("/wardrobe/duplicates/merge")
+def merge_duplicate_pair(
+    payload: DuplicatePairRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    return success(request, item_to_dict(merge_duplicate(db, user_id, payload)))
+
+
+@router.post("/wardrobe/orphans/cleanup")
+def cleanup_orphan_uploads(
+    payload: OrphanCleanupRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    removed = cleanup_orphans(db, user_id, payload.file_ids)
+    return success(request, {"removedFileIds": removed})
+
+
+@router.post("/wardrobe/search/image")
+def search_wardrobe_by_image(
+    payload: ImageSearchRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    db: DbSession,
+):
+    return success(
+        request,
+        image_search(
+            db,
+            user_id,
+            payload.item_id,
+            payload.image_file_id,
+            payload.limit,
+        ),
+    )
