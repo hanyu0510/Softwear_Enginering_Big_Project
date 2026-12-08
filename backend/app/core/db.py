@@ -88,7 +88,14 @@ def init_db(conn: sqlite3.Connection) -> None:
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
-    """老库已有 comments 表时，建表语句不会补 status 列。"""
+    """老库已有表时，建表语句不会补新列。"""
     cols = {r[1] for r in conn.execute("PRAGMA table_info(comments)")}
     if cols and "status" not in cols:
         conn.execute("ALTER TABLE comments ADD COLUMN status TEXT NOT NULL DEFAULT 'normal'")
+    admin_cols = {r[1] for r in conn.execute("PRAGMA table_info(admins)")}
+    if admin_cols and "role" not in admin_cols:
+        conn.execute("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'")
+        conn.execute("""
+            UPDATE admins SET role='super_admin'
+            WHERE id = (SELECT id FROM admins ORDER BY created_at ASC, id ASC LIMIT 1)
+        """)

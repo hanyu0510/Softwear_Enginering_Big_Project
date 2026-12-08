@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { adminSession } from '../api/admin'
 import { restoreSession, session } from '../api/session'
 import { itemBack, itemQuery, savedOutfitsBack, wardrobeBack } from './wardrobe'
 import { recommendationBack } from './recommendation'
@@ -18,6 +19,9 @@ const router = createRouter({
   routes: [
     { path: '/', redirect: '/home' },
     { path: '/login', component: () => import('../views/LoginView.vue'), meta: { account: true } },
+    { path: '/admin', redirect: '/admin/reports' },
+    { path: '/admin/login', component: () => import('../views/AdminLoginView.vue'), meta: { admin: true } },
+    { path: '/admin/reports', component: () => import('../views/AdminReviewView.vue'), meta: { admin: true, adminOnly: true } },
     { path: '/register', component: () => import('../views/RegisterView.vue'), meta: { account: true } },
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue'), meta: { account: true } },
     ...tabs.map(({ path, label, component }) => ({ path, component, meta: { showTabBar: true, private: true, title: label } })),
@@ -45,6 +49,11 @@ const router = createRouter({
 })
 
 router.beforeEach(async to => {
+  if (to.meta.admin) {
+    if (to.meta.adminOnly && !adminSession.token) return '/admin/login'
+    if (to.path === '/admin/login' && adminSession.token) return '/admin/reports'
+    return true
+  }
   await restoreSession()
   if (to.meta.private && !session.token) return { path: '/login', query: { next: to.fullPath } }
   if (to.path === '/login' && session.token) return '/home'

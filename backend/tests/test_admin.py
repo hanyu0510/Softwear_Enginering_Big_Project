@@ -132,3 +132,149 @@ def test_upgrade_preserves_old_comments(tmp_path):
     with app.state.database.connection() as conn:
         assert tuple(conn.execute("SELECT text,status FROM comments WHERE id='old'").fetchone()) == ("原有评论","normal")
     app.state.orm_engine.dispose()
+
+
+def test_reported_post_images(client, admin, user):
+    from io import BytesIO
+    from PIL import Image
+
+    content = BytesIO()
+    Image.new("RGB", (16, 24), "tan").save(content, "PNG")
+    files = []
+    for _ in range(2):
+        uploaded = client.post(API + "/uploads/image", headers=user,
+                               files={"file": ("coat.png", content.getvalue(), "image/png")})
+        uploaded.raise_for_status()
+        files.append(uploaded.json()["data"]["fileId"])
+    post = client.post(API + "/posts", headers=user, json={
+        "title": "冬日外套", "text": "搭配围巾", "post_type": "outfit", "imageFileIds": files,
+    })
+    post.raise_for_status()
+    post_id = post.json()["data"]["id"]
+    reader = login_test_user(client, "reader@example.com")
+    rid = submit(client, reader, target=post_id)
+    base = f"{ADMIN}/reports/{rid}"
+    details = client.get(base + "/post", headers=admin).json()["data"]
+    assert (details["title"], details["text"]) == ("冬日外套", "搭配围巾")
+    with client.app.state.database.connection() as conn:
+        ids = [row[0] for row in conn.execute(
+            "SELECT id FROM post_images WHERE post_id=? ORDER BY sort_order", (post_id,))]
+    assert [image["id"] for image in details["images"]] == ids and len(ids) == 2
+    image_url = f"{base}/images/{ids[1]}"
+    for headers_to_use, status in (({}, 401), (reader, 403)):
+        assert client.get(base + "/post", headers=headers_to_use).status_code == status
+        assert client.get(image_url, headers=headers_to_use).status_code == status
+    image = client.get(image_url, headers=admin)
+    assert image.status_code == 200 and Image.open(BytesIO(image.content)).size == (16, 24)
+    assert image.headers["content-type"] == "image/png" and "no-store" in image.headers["cache-control"]
+    other = submit(client, reader)
+    assert client.get(f"{ADMIN}/reports/{other}/images/{ids[1]}", headers=admin).status_code == 404
+    assert client.get(f"{ADMIN}/reports/{other}/post", headers=admin).json()["data"]["images"] == []
+    with client.app.state.database.connection() as conn:
+        conn.execute("UPDATE uploaded_files SET owner_id='author' WHERE id=?", (files[0],))
+    assert client.get(f"{base}/images/{ids[0]}", headers=admin).status_code == 404
+    decide(client, admin, rid, "resolve").raise_for_status()
+    assert client.get(API + "/uploads/" + files[1], headers=reader).status_code == 404
+    assert client.get(image_url, headers=admin).status_code == 200
+    with client.app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET status='deleted' WHERE id=?", (post_id,))
+    assert client.get(base + "/post", headers=admin).status_code == 404
+    assert client.get(image_url, headers=admin).status_code == 404
+
+
+def test_admin_account_management_and_password_change(client, admin, user):
+    # 权限校验：未登录 401，普通用户 403
+    assert client.get(ADMIN + "/me").status_code == 401
+    assert client.get(ADMIN + "/accounts", headers=user).json()["code"] == 40301
+    assert client.post(ADMIN + "/accounts", headers=user,
+                       json={"username": "evil", "password": "password123"}).json()["code"] == 40301
+
+    # 查看当前管理员资料，不泄露密码哈希，初始 seed 账号为超级管理员
+    me = client.get(ADMIN + "/me", headers=admin).json()["data"]
+    assert me["username"] == LOGIN["username"] and me["role"] == "super_admin" and me["isCurrent"] is True
+    assert "password_hash" not in me and "passwordHash" not in me
+
+    # 超级管理员新增普通管理员 & 重复用户名校验
+    created = client.post(ADMIN + "/accounts", headers=admin,
+                          json={"username": "reviewer2", "password": "second-pass-88", "role": "admin"})
+    assert created.status_code == 200, created.text
+    second_admin = created.json()["data"]
+    assert second_admin["username"] == "reviewer2" and second_admin["role"] == "admin" and second_admin["status"] == "active"
+    assert client.post(ADMIN + "/accounts", headers=admin,
+                       json={"username": "reviewer2", "password": "another-pass-99"}).json()["code"] == 40901
+
+    # 普通管理员可正常登录、查看举报和个人资料，但无权管理账号（40302）
+    second_login = client.post(ADMIN + "/auth/login", json={"username": "reviewer2", "password": "second-pass-88"})
+    assert second_login.json()["data"]["admin"]["role"] == "admin"
+    second_headers = headers(second_login)
+    assert client.get(ADMIN + "/reports", headers=second_headers).status_code == 200
+    assert client.get(ADMIN + "/me", headers=second_headers).json()["data"]["role"] == "admin"
+    assert client.get(ADMIN + "/accounts", headers=second_headers).json()["code"] == 40302
+    assert client.post(ADMIN + "/accounts", headers=second_headers,
+                       json={"username": "reviewer3", "password": "third-pass-88"}).json()["code"] == 40302
+    assert client.patch(f"{ADMIN}/accounts/{me['id']}/status", headers=second_headers,
+                        json={"status": "disabled"}).json()["code"] == 40302
+
+    # 按角色筛选列表
+    assert client.get(ADMIN + "/accounts?role=super_admin", headers=admin).json()["data"]["total"] == 1
+    assert client.get(ADMIN + "/accounts?role=admin", headers=admin).json()["data"]["total"] == 1
+
+    # 不能停用当前登录的自己
+    assert client.patch(f"{ADMIN}/accounts/{me['id']}/status", headers=admin,
+                        json={"status": "disabled"}).json()["code"] == 40001
+    # 不存在的管理员返回 404
+    assert client.patch(f"{ADMIN}/accounts/adm_missing/status", headers=admin,
+                        json={"status": "disabled"}).status_code == 404
+
+    # 停用另一个管理员后，其已登录会话立即失效且无法重新登录
+    disabled = client.patch(f"{ADMIN}/accounts/{second_admin['id']}/status", headers=admin,
+                            json={"status": "disabled"})
+    assert disabled.status_code == 200 and disabled.json()["data"]["status"] == "disabled"
+    assert client.get(ADMIN + "/reports", headers=second_headers).status_code == 401
+    assert client.post(ADMIN + "/auth/login",
+                       json={"username": "reviewer2", "password": "second-pass-88"}).status_code == 401
+
+    # 按状态筛选列表
+    assert client.get(ADMIN + "/accounts?status=disabled", headers=admin).json()["data"]["total"] == 1
+    assert client.get(ADMIN + "/accounts?status=active", headers=admin).json()["data"]["total"] == 1
+
+    # 重新启用后可再次登录
+    enabled = client.patch(f"{ADMIN}/accounts/{second_admin['id']}/status", headers=admin,
+                           json={"status": "active"})
+    assert enabled.status_code == 200 and enabled.json()["data"]["status"] == "active"
+    second_headers = headers(client.post(
+        ADMIN + "/auth/login", json={"username": "reviewer2", "password": "second-pass-88"}
+    ))
+
+    # 修改密码校验：原密码错误 / 新旧相同 / 成功修改并撤销旧会话
+    assert client.post(ADMIN + "/me/change-password", headers=second_headers,
+                       json={"oldPassword": "wrong-pass", "newPassword": "new-password-99"}).json()["code"] == 40001
+    assert client.post(ADMIN + "/me/change-password", headers=second_headers,
+                       json={"oldPassword": "second-pass-88", "newPassword": "second-pass-88"}).json()["code"] == 40001
+    changed = client.post(ADMIN + "/me/change-password", headers=second_headers,
+                          json={"oldPassword": "second-pass-88", "newPassword": "new-password-99"})
+    assert changed.status_code == 200 and changed.json()["data"]["changed"] is True
+    assert client.get(ADMIN + "/reports", headers=second_headers).status_code == 401
+    assert client.post(ADMIN + "/auth/login",
+                       json={"username": "reviewer2", "password": "second-pass-88"}).status_code == 401
+    relogged = headers(client.post(
+        ADMIN + "/auth/login", json={"username": "reviewer2", "password": "new-password-99"}
+    ))
+    assert client.get(ADMIN + "/me", headers=relogged).json()["data"]["username"] == "reviewer2"
+
+
+def test_upgrade_promotes_legacy_admin_to_super_admin(tmp_path):
+    path = tmp_path / "legacy_admin.db"
+    with sqlite3.connect(path) as conn:
+        conn.executescript("""
+            CREATE TABLE admins(id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+                created_at TEXT NOT NULL, last_login_at TEXT);
+            INSERT INTO admins VALUES('adm_1','first','hash','active','2026-01-01',NULL);
+            INSERT INTO admins VALUES('adm_2','second','hash','active','2026-01-02',NULL);
+        """)
+    app = create_app(Settings(database_path=path))
+    with app.state.database.connection() as conn:
+        roles = dict(conn.execute("SELECT username, role FROM admins").fetchall())
+        assert roles == {"first": "super_admin", "second": "admin"}
+    app.state.orm_engine.dispose()
