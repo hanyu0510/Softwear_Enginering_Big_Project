@@ -56,3 +56,28 @@ class SharedBackendTests(unittest.TestCase):
                     self.assertEqual(client.get('/api/v1/posts?scope=following', headers=headers).status_code, 401)
             finally:
                 app.state.orm_engine.dispose()
+
+
+class BiographyPersistenceTests(unittest.TestCase):
+    def test_bio_survives_app_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Settings(database_path=Path(folder) / 'restart.db', rate_limit_enabled=False)
+            app = create_app(settings)
+            try:
+                with TestClient(app) as client:
+                    body = dict(email='restart@example.com', password='password123', nickname='重启测试')
+                    self.assertEqual(client.post('/api/v1/auth/register', json=body).status_code, 200)
+                    login = client.post('/api/v1/auth/login', json={k: body[k] for k in ('email', 'password')}).json()['data']
+                    header = {'Authorization': 'Bearer ' + login['token']}
+                    self.assertEqual(client.patch('/api/v1/me', headers=header, json={'bio': '保存后重启仍保留'}).status_code, 200)
+            finally:
+                app.state.orm_engine.dispose()
+            reopened = create_app(settings)
+            try:
+                with TestClient(reopened) as client:
+                    login = client.post('/api/v1/auth/login', json={k: body[k] for k in ('email', 'password')}).json()['data']
+                    self.assertEqual(login['user']['bio'], '保存后重启仍保留')
+                    header = {'Authorization': 'Bearer ' + login['token']}
+                    self.assertEqual(client.get('/api/v1/me', headers=header).json()['data']['bio'], '保存后重启仍保留')
+            finally:
+                reopened.state.orm_engine.dispose()
