@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     upload_dir: Path = BACKEND_DIR / "data" / "uploads"
     max_image_bytes: int = 10 * 1024 * 1024
     wardrobe_ai_provider: str = "disabled"
+    wardrobe_ai_base_url: str = ""
+    wardrobe_ai_api_key: str = ""
+    wardrobe_ai_model: str = ""
+    wardrobe_ai_timeout_seconds: float = 20
+    wardrobe_ai_daily_limit: int = 3
     weather_base_url: str = "https://api.open-meteo.com"
     weather_timeout_seconds: float = 20
     llm_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"

@@ -93,3 +93,95 @@ class SavedOutfitItem(Base):
     item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), index=True)
     position: Mapped[int] = mapped_column(Integer)
     snapshot: Mapped[dict] = mapped_column(JSON)
+
+
+class MediaFingerprint(Base):
+    __tablename__ = "wardrobe_media_fingerprints"
+
+    file_id: Mapped[str] = mapped_column(
+        ForeignKey("uploaded_files.id"), primary_key=True
+    )
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    dhash: Mapped[str] = mapped_column(String(32), index=True)
+    signature: Mapped[list] = mapped_column(JSON, default=list)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DuplicateIgnore(Base):
+    __tablename__ = "wardrobe_duplicate_ignores"
+    __table_args__ = (
+        UniqueConstraint("user_id", "left_item_id", "right_item_id", name="uq_duplicate_ignore"),
+    )
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    left_item_id: Mapped[str] = mapped_column(String(40), index=True)
+    right_item_id: Mapped[str] = mapped_column(String(40), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AiRecognitionCache(Base):
+    __tablename__ = "wardrobe_ai_cache"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "image_sha256", "task", "model", "prompt_version",
+            name="uq_wardrobe_ai_cache",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    image_sha256: Mapped[str] = mapped_column(String(64), index=True)
+    task: Mapped[str] = mapped_column(String(32))
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(24))
+    response: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AiUsage(Base):
+    __tablename__ = "wardrobe_ai_usage"
+    __table_args__ = (
+        UniqueConstraint("user_id", "usage_date", name="uq_wardrobe_ai_usage_day"),
+    )
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    usage_date: Mapped[str] = mapped_column(String(10), index=True)
+    request_count: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class RecognitionBatch(Base):
+    __tablename__ = "wardrobe_recognition_batches"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    source_file_id: Mapped[str] = mapped_column(ForeignKey("uploaded_files.id"), index=True)
+    status: Mapped[str] = mapped_column(String(24), index=True)
+    error_message: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class RecognitionCandidate(Base):
+    __tablename__ = "wardrobe_recognition_candidates"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(
+        ForeignKey("wardrobe_recognition_batches.id"), index=True
+    )
+    crop_file_id: Mapped[str] = mapped_column(ForeignKey("uploaded_files.id"), unique=True)
+    bbox: Mapped[list] = mapped_column(JSON)
+    suggestion: Mapped[dict] = mapped_column(JSON)
+    confidence: Mapped[float] = mapped_column(Float, default=0)
+    low_confidence_fields: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    item_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -20,6 +20,7 @@ const state = {
   wishesRequestId: 0,
   outfitsRequestId: 0,
   selectedItemIds: new Set(),
+  batchId: null,
 }
 
 const chartColors = ['#d85f43', '#247a5a', '#d39b36', '#6d7fab', '#9c6a8d', '#638b82', '#b8764c', '#77736b']
@@ -123,6 +124,7 @@ async function uploadImage() {
     const data = await api('/api/v1/uploads/image', { method: 'POST', body })
     $('#fileId').value = data.fileId
     $('#recognizeBtn').disabled = false
+    $('#batchRecognizeBtn').disabled = false
     await authenticatedImage($('#localPreview'), data.thumbUrl)
   } catch (error) { alert(error.message) }
 }
@@ -138,11 +140,101 @@ async function recognizeImage() {
     alert(`识别流程完成：${data.id}，当前状态 ${data.verify_status}`)
     $('#fileId').value = ''
     $('#recognizeBtn').disabled = true
+    $('#batchRecognizeBtn').disabled = true
     await loadItems()
   } catch (error) {
     alert(`${error.message}\n失败记录仍会出现在衣橱列表，可在配置模型后重试。`)
     await loadItems()
   }
+}
+
+async function loadQuota() {
+  try {
+    const data = await api('/api/v1/ai/quota')
+    $('#quotaText').textContent = data.liveEnabled
+      ? '今天已调用 ' + data.usedToday + '/' + data.dailyLimit + ' 次，还可调用 ' + data.remainingToday + ' 次'
+      : '当前使用 ' + data.provider + '，不会消耗真实 API 额度'
+  } catch (error) { alert(error.message) }
+}
+
+async function recognizeBatch() {
+  const imageFileId = $('#fileId').value.trim()
+  if (!imageFileId) return alert('请先上传一张包含多件衣物的图片')
+  if (!confirm('批量识别会调用一次视觉模型。确定继续吗？')) return
+  try {
+    const batch = await api('/api/v1/ai/recognize/batch', {
+      method: 'POST',
+      body: JSON.stringify({ imageFileId }),
+    })
+    state.batchId = batch.id
+    const container = $('#batchResults')
+    const fragment = document.createDocumentFragment()
+    for (const [index, candidate] of batch.candidates.entries()) {
+      const suggestion = candidate.suggestion || {}
+      const card = document.createElement('article')
+      card.className = 'candidate-card'
+      card.dataset.id = candidate.id
+
+      const image = document.createElement('div')
+      image.className = 'candidate-image'
+      image.textContent = 'IMG'
+      const checked = document.createElement('label')
+      checked.className = 'candidate-check'
+      checked.innerHTML = '<input type="checkbox" name="selected" checked />导入这一件'
+      const name = document.createElement('label')
+      name.innerHTML = '<span>名称</span><input name="name" maxlength="120" />'
+      name.querySelector('input').value = '识别衣物 ' + (index + 1)
+      const category = document.createElement('label')
+      category.innerHTML = '<span>类别</span><select name="category"></select>'
+      category.querySelector('select').innerHTML = dictionaries.categories
+        .map((value) => option(value, value === (suggestion.category || 'other'))).join('')
+      const color = document.createElement('label')
+      color.innerHTML = '<span>颜色</span><input name="color" maxlength="32" />'
+      color.querySelector('input').value = suggestion.color || ''
+      const warmth = document.createElement('label')
+      warmth.innerHTML = '<span>保暖度</span><select name="warmth"><option value="">未填写</option></select>'
+      warmth.querySelector('select').innerHTML += [1, 2, 3, 4, 5]
+        .map((value) => '<option value="' + value + '" ' + (value === suggestion.warmth ? 'selected' : '') + '>' + value + '</option>').join('')
+      const note = document.createElement('p')
+      note.className = 'summary'
+      note.textContent = '置信度 ' + Math.round(candidate.confidence * 100) + '%，请确认后再导入'
+      card.append(image, checked, name, category, color, warmth, note)
+      await authenticatedImage(image, candidate.thumbUrl)
+      fragment.append(card)
+    }
+    container.classList.remove('empty')
+    container.replaceChildren(fragment)
+    $('#confirmBatchBtn').hidden = false
+    await loadQuota()
+  } catch (error) { alert(error.message) }
+}
+
+async function confirmBatch() {
+  if (!state.batchId) return
+  const candidates = [...document.querySelectorAll('.candidate-card')].map((card) => {
+    const warmth = card.querySelector('[name="warmth"]').value
+    return {
+      candidateId: card.dataset.id,
+      selected: card.querySelector('[name="selected"]').checked,
+      name: card.querySelector('[name="name"]').value,
+      category: card.querySelector('[name="category"]').value,
+      color: card.querySelector('[name="color"]').value.trim() || null,
+      warmth: warmth ? Number(warmth) : null,
+      colors: [], season: [], style: [], occasion: [], visibility: 'private',
+    }
+  })
+  try {
+    const data = await api('/api/v1/ai/recognize/batch/' + state.batchId + '/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ candidates }),
+    })
+    alert('已导入 ' + data.list.length + ' 件衣物。资料不确定的地方可以继续编辑。')
+    state.batchId = null
+    $('#batchResults').classList.add('empty')
+    $('#batchResults').textContent = '批量识别后，在这里核对并导入'
+    $('#confirmBatchBtn').hidden = true
+    await Promise.all([loadItems(), loadAudit()])
+  } catch (error) { alert(error.message) }
 }
 
 async function createManual(event) {
@@ -566,6 +658,171 @@ async function smartSearch(event) {
   } catch (error) { alert(error.message) }
 }
 
+async function searchByImage(event) {
+  event.preventDefault()
+  const itemId = event.currentTarget.elements.itemId.value.trim()
+  const imageFileId = $('#fileId').value.trim()
+  if (!itemId && !imageFileId) return alert('请填写 item ID，或先在上方上传参考图片')
+  const payload = itemId ? { itemId, limit: 20 } : { imageFileId, limit: 20 }
+  try {
+    const data = await api('/api/v1/wardrobe/search/image', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+    $('#imageSearchSummary').textContent = '找到 ' + data.total + ' 件相似衣物，本次没有调用 AI'
+    await renderSimpleItems($('#imageSearchResults'), data.list, '衣橱中没有其他可比较的衣物')
+  } catch (error) { alert(error.message) }
+}
+
+function issueButton(text, action, data = {}) {
+  const element = document.createElement('button')
+  element.type = 'button'
+  element.textContent = text
+  element.dataset.auditAction = action
+  for (const [key, value] of Object.entries(data)) element.dataset[key] = value
+  return element
+}
+
+function issueRow(title, detail) {
+  const row = document.createElement('div')
+  row.className = 'issue-row'
+  const copy = document.createElement('div')
+  const heading = document.createElement('strong')
+  heading.textContent = title
+  const text = document.createElement('p')
+  text.textContent = detail
+  copy.append(heading, text)
+  const actions = document.createElement('div')
+  actions.className = 'issue-actions'
+  row.append(copy, actions)
+  return { row, actions }
+}
+
+function renderIssueList(container, rows, emptyText) {
+  container.replaceChildren(...rows)
+  container.classList.toggle('empty', rows.length === 0)
+  if (!rows.length) container.textContent = emptyText
+}
+
+async function loadAudit() {
+  try {
+    const data = await api('/api/v1/wardrobe/audit')
+    const summary = data.summary
+    const stats = [
+      ['疑似重复', summary.duplicatePairs],
+      ['资料不完整', summary.incompleteItems],
+      ['识别异常', summary.abnormalItems],
+      ['图片问题', summary.brokenImages],
+      ['未使用上传', summary.orphanUploads],
+    ]
+    $('#auditStats').innerHTML = stats.map((entry) =>
+      '<article class="stat-card"><span>' + entry[0] + '</span><strong>' + entry[1] + '</strong></article>'
+    ).join('')
+
+    const duplicates = data.duplicatePairs.map((pair) => {
+      const result = issueRow(
+        pair.left.name + ' / ' + pair.right.name,
+        (pair.matchType === 'exact' ? '图片完全相同' : '图片外观相似') + ' · 相似度 ' + Math.round(pair.similarity * 100) + '%'
+      )
+      result.actions.append(
+        issueButton('保留前一件', 'merge', { keep: pair.left.id, remove: pair.right.id }),
+        issueButton('保留后一件', 'merge', { keep: pair.right.id, remove: pair.left.id }),
+        issueButton('不是重复', 'ignore', { left: pair.left.id, right: pair.right.id }),
+      )
+      return result.row
+    })
+    renderIssueList($('#duplicateIssues'), duplicates, '没有发现重复图片')
+
+    const incomplete = data.incompleteItems.map((entry) => {
+      const fieldNames = { category: '类别', color: '颜色', season: '季节', occasion: '场合', warmth: '保暖度' }
+      const result = issueRow(entry.item.name, '还缺：' + entry.missingFields.map((field) => fieldNames[field] || field).join('、'))
+      result.actions.append(issueButton('补充资料', 'edit', { id: entry.item.id }))
+      return result.row
+    })
+    renderIssueList($('#incompleteIssues'), incomplete, '衣物资料都已补齐')
+
+    const abnormal = data.abnormalItems.map((entry) => {
+      const result = issueRow(entry.item.name, entry.reason)
+      if (entry.item.verify_status === 'failed') result.actions.append(issueButton('重新识别', 'retry', { id: entry.item.id }))
+      return result.row
+    })
+    for (const entry of data.brokenImages) {
+      const parts = []
+      if (entry.missingOriginal) parts.push('原图缺失')
+      if (entry.missingThumbnail) parts.push('缩略图缺失')
+      const result = issueRow(entry.item.name, parts.join('、'))
+      result.actions.append(issueButton('用当前上传替换', 'replace', { id: entry.item.id }))
+      abnormal.push(result.row)
+    }
+    renderIssueList($('#abnormalIssues'), abnormal, '识别状态和图片文件都正常')
+
+    const orphans = data.orphanUploads.map((file) => {
+      const result = issueRow(file.originalName, Math.max(1, Math.round(file.size / 1024)) + ' KB')
+      const label = document.createElement('label')
+      label.className = 'candidate-check'
+      const checkbox = document.createElement('input')
+      checkbox.type = 'checkbox'
+      checkbox.name = 'orphan'
+      checkbox.value = file.fileId
+      label.append(checkbox, '选择清理')
+      result.actions.append(label)
+      return result.row
+    })
+    renderIssueList($('#orphanIssues'), orphans, '没有可清理的上传')
+    $('#cleanupOrphansBtn').hidden = !orphans.length
+  } catch (error) { alert(error.message) }
+}
+
+async function auditAction(event) {
+  const target = event.target.closest('[data-audit-action]')
+  if (!target) return
+  try {
+    if (target.dataset.auditAction === 'edit') {
+      openEditDialog(await api('/api/v1/items/' + target.dataset.id))
+      return
+    }
+    if (target.dataset.auditAction === 'retry') {
+      await api('/api/v1/ai/retry/' + target.dataset.id, { method: 'POST' })
+    }
+    if (target.dataset.auditAction === 'replace') {
+      const imageFileId = $('#fileId').value.trim()
+      if (!imageFileId) return alert('请先在页面上方上传替换图片')
+      if (!confirm('确定用当前上传的图片替换这件衣物的图片吗？')) return
+      await api('/api/v1/items/' + target.dataset.id + '/replace-image', {
+        method: 'POST',
+        body: JSON.stringify({ imageFileId }),
+      })
+    }
+    if (target.dataset.auditAction === 'ignore') {
+      await api('/api/v1/wardrobe/duplicates/ignore', {
+        method: 'POST',
+        body: JSON.stringify({ leftItemId: target.dataset.left, rightItemId: target.dataset.right }),
+      })
+    }
+    if (target.dataset.auditAction === 'merge') {
+      if (!confirm('合并后会保留选中的衣物资料，另一件会移入已删除状态。确定继续吗？')) return
+      await api('/api/v1/wardrobe/duplicates/merge', {
+        method: 'POST',
+        body: JSON.stringify({ keepItemId: target.dataset.keep, removeItemId: target.dataset.remove }),
+      })
+    }
+    await Promise.all([loadAudit(), loadItems()])
+  } catch (error) { alert(error.message) }
+}
+
+async function cleanupSelectedOrphans() {
+  const fileIds = [...document.querySelectorAll('input[name="orphan"]:checked')].map((entry) => entry.value)
+  if (!fileIds.length) return alert('请先勾选要清理的图片')
+  if (!confirm('确定删除选中的 ' + fileIds.length + ' 个未使用图片吗？删除后不能恢复。')) return
+  try {
+    await api('/api/v1/wardrobe/orphans/cleanup', {
+      method: 'POST',
+      body: JSON.stringify({ fileIds }),
+    })
+    await loadAudit()
+  } catch (error) { alert(error.message) }
+}
+
 function renderBars(container, entries, labelMap = labels, swatches = null) {
   container.replaceChildren()
   const max = Math.max(1, ...entries.map((entry) => entry.count))
@@ -623,23 +880,9 @@ async function loadInsights() {
   try {
     const data = await api('/api/v1/wardrobe/insights')
     const summary = data.summary
-    const stats = [
-      ['衣物总数', summary.totalItems],
-      ['已保存套装', summary.savedOutfits],
-      ['参与过搭配', summary.usedItems],
-      [summary.hasOutfitData ? '尚未参与搭配' : '常用衣物', summary.hasOutfitData ? summary.unusedItems : summary.favoriteItems],
-    ]
-    $('#insightStats').innerHTML = stats.map(([label, value]) => `<article class="stat-card"><span>${label}</span><strong>${value}</strong></article>`).join('')
     renderCategoryDonut(data.categoryDistribution, summary.totalItems)
     renderBars($('#colorBars'), data.colorDistribution, colorLabels, colorSwatches)
     renderBars($('#seasonBars'), data.seasonDistribution)
-    const rate = summary.participationRate
-    $('#participationDonut').style.background = `conic-gradient(var(--green) 0 ${rate}%, #ded9cf ${rate}% 100%)`
-    $('#participationDonut span').textContent = `${rate}%`
-    $('#participationText').textContent = summary.hasOutfitData ? `${summary.usedItems} 件衣物进入过套装` : '保存套装后开始统计'
-    $('#insightNote').textContent = data.note
-    await renderMiniItems($('#topUsedItems'), data.topUsedItems, summary.hasOutfitData ? '还没有衣物进入套装' : '暂无套装数据')
-    await renderMiniItems($('#unusedItems'), data.unusedItemList, summary.hasOutfitData ? '所有衣物都参与过搭配' : '保存套装后再判断')
   } catch (error) { alert(error.message) }
 }
 
@@ -652,13 +895,18 @@ function applyIdentity() {
   loadItems()
   loadWishes()
   loadOutfits()
+  loadAudit()
   loadInsights()
+  loadQuota()
 }
 
 $('#healthBtn').addEventListener('click', checkHealth)
 $('#applyIdentity').addEventListener('click', applyIdentity)
 $('#uploadBtn').addEventListener('click', uploadImage)
 $('#recognizeBtn').addEventListener('click', recognizeImage)
+$('#batchRecognizeBtn').addEventListener('click', recognizeBatch)
+$('#confirmBatchBtn').addEventListener('click', confirmBatch)
+$('#loadQuotaBtn').addEventListener('click', loadQuota)
 $('#createForm').addEventListener('submit', createManual)
 $('#filterForm').addEventListener('submit', loadItems)
 $('#filterForm').elements.category.addEventListener('change', loadItems)
@@ -688,7 +936,12 @@ $('#loadOutfitsBtn').addEventListener('click', loadOutfits)
 $('#outfitSceneFilter').addEventListener('change', loadOutfits)
 $('#outfitList').addEventListener('click', outfitAction)
 $('#smartSearchForm').addEventListener('submit', smartSearch)
-$('#loadInsightsBtn').addEventListener('click', loadInsights)
+$('#imageSearchForm').addEventListener('submit', searchByImage)
+$('#loadInsightsBtn').addEventListener('click', () => Promise.all([loadAudit(), loadInsights()]))
+$('#duplicateIssues').addEventListener('click', auditAction)
+$('#incompleteIssues').addEventListener('click', auditAction)
+$('#abnormalIssues').addEventListener('click', auditAction)
+$('#cleanupOrphansBtn').addEventListener('click', cleanupSelectedOrphans)
 $('#clearLog').addEventListener('click', () => $('#logList').replaceChildren())
 $('#imageInput').addEventListener('change', (event) => {
   const file = event.target.files[0]
@@ -705,4 +958,6 @@ checkHealth()
 loadItems()
 loadWishes()
 loadOutfits()
+loadAudit()
 loadInsights()
+loadQuota()
