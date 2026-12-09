@@ -3,6 +3,7 @@ import math
 
 from app.core.errors import ApiError
 from app.core.security import hash_token, iso_time, new_id, new_token
+from app.modules.account.dictionaries import NOTIFICATION_TYPES
 
 PUBLIC_FIELDS = ("id", "nickname", "avatar_url", "following_count", "follower_count", "created_at")
 
@@ -65,8 +66,12 @@ def create_notification(conn, *, receiver_id, sender_id, kind, target_type, targ
     """
     if receiver_id == sender_id:
         return False
-    if kind not in ("like", "comment", "follow"):
+    if kind not in NOTIFICATION_TYPES:
         raise ValueError("unsupported notification type")
+    # 独立社区演示库可能尚未运行 Database 初始化；让社区既有兼容适配器接管。
+    # 正式公共应用在启动时已补齐 event_key，不在事件事务内改表或吞掉 SQL 异常。
+    if "event_key" not in {row[1] for row in conn.execute("PRAGMA table_info(notifications)")}:
+        raise ValueError("notification event_key column is not initialized")
     cursor = conn.execute("""INSERT INTO notifications
         (id,user_id,type,from_user_id,target_type,target_id,is_read,created_at,event_key)
         VALUES (?,?,?,?,?,?,0,?,?) ON CONFLICT(event_key) DO NOTHING""",
