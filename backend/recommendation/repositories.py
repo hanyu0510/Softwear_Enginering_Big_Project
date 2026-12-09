@@ -5,7 +5,7 @@ import json
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from .contracts import BusinessError
@@ -29,6 +29,11 @@ class OutfitStore:
                   user_id TEXT NOT NULL, recommendation_id TEXT NOT NULL,
                   preference TEXT NOT NULL, reason TEXT, saved_at TEXT NOT NULL,
                   PRIMARY KEY(user_id,recommendation_id), FOREIGN KEY(recommendation_id) REFERENCES outfits(id));
+                CREATE TABLE IF NOT EXISTS recommendation_requests (
+                  user_id TEXT NOT NULL, request_key TEXT NOT NULL, payload_digest TEXT NOT NULL,
+                  recommendation_id TEXT, created_at TEXT NOT NULL,
+                  PRIMARY KEY(user_id,request_key),
+                  FOREIGN KEY(recommendation_id) REFERENCES outfits(id));
             ''')
 
     @contextmanager
@@ -52,7 +57,39 @@ class OutfitStore:
             data[field] = json.loads(data[field]) if data[field] is not None else None
         return data
 
-    def save(self, user_id: str, result: dict, request: dict, score: float) -> str:
+    def claim(self, user_id: str, key: str, digest: str) -> str | None:
+        with self._db() as db:
+            now = datetime.now(timezone.utc)
+            inserted = db.execute('''INSERT OR IGNORE INTO recommendation_requests VALUES (?,?,?,?,?)''',
+                                  (user_id, key, digest, None, now.isoformat())).rowcount == 1
+            row = db.execute('''SELECT payload_digest,recommendation_id,created_at FROM recommendation_requests
+                WHERE user_id=? AND request_key=?''', (user_id, key)).fetchone()
+            if row['payload_digest'] != digest:
+                raise BusinessError(40903, '请求标识已用于其他内容', 409)
+            if row['recommendation_id']:
+                return row['recommendation_id']
+            if not inserted:
+                if datetime.fromisoformat(row['created_at']) <= now - timedelta(minutes=2):
+                    db.execute('''UPDATE recommendation_requests SET created_at=?
+                        WHERE user_id=? AND request_key=?''', (now.isoformat(), user_id, key))
+                else:
+                    raise BusinessError(40902, '推荐请求仍在处理中，请稍后重试', 409)
+        return None
+
+    def release(self, user_id: str, key: str) -> None:
+        with self._db() as db:
+            db.execute('''DELETE FROM recommendation_requests WHERE user_id=? AND request_key=?
+                AND recommendation_id IS NULL''', (user_id, key))
+
+    def result(self, user_id: str, rec_id: str) -> dict:
+        row = self.get(user_id, rec_id)
+        return {'id': row['id'], 'parsed': row['parsed_scene'], 'items': row['items'],
+                'warnings': row['warnings'], 'local_tips': row['local_tips'],
+                'reason': row['reason'], 'weather': row['weather_snapshot'],
+                'modelStatus': row['model_status']}
+
+    def save(self, user_id: str, result: dict, request: dict, score: float,
+             *, idempotency_key: str | None = None) -> str:
         rec_id = 'rec_' + uuid.uuid4().hex[:20]
         with self._db() as db:
             db.execute('''INSERT INTO outfits VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (
@@ -64,7 +101,12 @@ class OutfitStore:
                 json.dumps(result['weather'], ensure_ascii=False) if result['weather'] else None,
                 score, result['modelStatus'], json.dumps(request, ensure_ascii=False),
                 datetime.now(timezone.utc).isoformat()))
-            db.commit()
+            if idempotency_key is not None:
+                updated = db.execute('''UPDATE recommendation_requests SET recommendation_id=?
+                    WHERE user_id=? AND request_key=? AND recommendation_id IS NULL''',
+                    (rec_id, user_id, idempotency_key))
+                if updated.rowcount != 1:
+                    raise RuntimeError('推荐请求标识状态异常')
         return rec_id
 
     def get(self, user_id: str, rec_id: str) -> dict:

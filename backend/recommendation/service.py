@@ -1,13 +1,27 @@
 """推荐工作流：解析、真实天气、候选、精排、安全复核、持久化。"""
 from __future__ import annotations
 
+import hashlib
+import inspect
+import json
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 from .contracts import BusinessError, neutral_parsed, optional_text, parse_request, validate_parsed
 from .engine import generate, validate_rank
 
 CHINA_TZ = timezone(timedelta(hours=8))
+GENERATION_STEP_SECONDS = 7
+
+
+def _limited_call(method, *args, timeout: float):
+    if 'timeout' in inspect.signature(method).parameters:
+        return method(*args, timeout=timeout)
+    return method(*args)
+
+
 STYLE_MAP = {
     '美拉德': (['vintage','casual'], ['棕','焦糖','巧克力']),
     'y2k': (['street','vintage'], ['银','粉']),
@@ -90,12 +104,13 @@ class RecommendationService:
         self.wardrobe, self.city_weather, self.llm, self.store = wardrobe, city_weather, llm, store
         self.today = today or (lambda: datetime.now(CHINA_TZ).date())
 
-    def parse(self, scene: str, style: str) -> tuple[dict, bool]:
+    def parse(self, scene: str, style: str, *, timeout: float | None = None) -> tuple[dict, bool]:
         if not scene and not style:
             return neutral_parsed(), False
         if self.llm.configured:
             try:
-                return self.llm.parse(scene, style), True
+                return (_limited_call(self.llm.parse, scene, style, timeout=timeout)
+                        if timeout is not None else self.llm.parse(scene, style)), True
             except (RuntimeError, ValueError):
                 pass
         return local_parse(scene, style), False
@@ -106,9 +121,11 @@ class RecommendationService:
         return self.parse(optional_text(body.get('sceneText'), 'sceneText'),
                           optional_text(body.get('styleText'), 'styleText'))[0]
 
-    def get_weather(self, city_id: str, day: date) -> dict:
+    def get_weather(self, city_id: str, day: date, *, timeout: float | None = None) -> dict:
+        deadline = time.monotonic() + timeout if timeout is not None else None
         try:
-            city = self.city_weather.resolve(city_id)
+            city = (_limited_call(self.city_weather.resolve, city_id, timeout=max(0.1, deadline-time.monotonic()))
+                    if deadline is not None else self.city_weather.resolve(city_id))
         except RuntimeError:
             raise BusinessError(50301, '天气城市服务暂不可用', 503) from None
         if not city:
@@ -116,13 +133,50 @@ class RecommendationService:
         if day < self.today() or day > self.today() + timedelta(days=14):
             raise BusinessError(50301, '日期超出可用预报范围', 503)
         try:
-            return self.city_weather.weather(city, day)
+            return (_limited_call(self.city_weather.weather, city, day,
+                                  timeout=max(0.1, deadline-time.monotonic()))
+                    if deadline is not None else self.city_weather.weather(city, day))
         except RuntimeError:
             raise BusinessError(50301, '天气暂不可用', 503) from None
 
-    def generate(self, user_id: str, payload: object, *, previous: dict | None = None) -> dict:
+    def generate(self, user_id: str, payload: object, *, previous: dict | None = None,
+                 idempotency_key: str | None = None) -> dict:
         request = parse_request(payload, self.today())
-        parsed, model_parsed = self.parse(request['sceneText'], request['styleText'])
+        if idempotency_key is not None:
+            if not re.fullmatch(r'[A-Za-z0-9_-]{8,100}', idempotency_key):
+                raise BusinessError(40001, '请求标识无效')
+            digest = hashlib.sha256(json.dumps({'request': request, 'previous': previous['id'] if previous else None},
+                                                ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+            existing = self.store.claim(user_id, idempotency_key, digest)
+            if existing:
+                return self.store.result(user_id, existing)
+        try:
+            return self._generate(user_id, request, previous, idempotency_key)
+        except Exception:
+            if idempotency_key is not None:
+                self.store.release(user_id, idempotency_key)
+            raise
+
+    def _generate(self, user_id: str, request: dict, previous: dict | None,
+                  idempotency_key: str | None) -> dict:
+        dest = request['destination']
+        city_id = dest['cityId'] if dest else self.wardrobe.current_city_id(user_id)
+        weather = None
+        weather_error = None
+        if city_id:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                parse_future = pool.submit(self.parse, request['sceneText'], request['styleText'],
+                                           timeout=GENERATION_STEP_SECONDS)
+                weather_future = pool.submit(self.get_weather, city_id, date.fromisoformat(request['date']),
+                                             timeout=GENERATION_STEP_SECONDS)
+                parsed, model_parsed = parse_future.result()
+                try:
+                    weather = weather_future.result()
+                except BusinessError as error:
+                    weather_error = error
+        else:
+            parsed, model_parsed = self.parse(request['sceneText'], request['styleText'],
+                                              timeout=GENERATION_STEP_SECONDS)
         warnings = []
         if (request['sceneText'] or request['styleText']) and not model_parsed:
             if self.llm.configured:
@@ -131,20 +185,14 @@ class RecommendationService:
                 warnings.append('未配置 Qwen API Key；已按可识别的常见词进行规则解析')
         if set(parsed['low_confidence_fields']) & {'scene', 'style_tags'}:
             warnings.append('部分场景或风格理解置信度低，请核对输入')
-        dest = request['destination']
         if dest and parsed['scene'] is None:
             parsed['scene'] = 'travel'
             parsed['scene_attrs']['walking'] = max(parsed['scene_attrs']['walking'], 4)
-        city_id = dest['cityId'] if dest else self.wardrobe.current_city_id(user_id)
-        weather = None
-        if city_id:
-            try:
-                weather = self.get_weather(city_id, date.fromisoformat(request['date']))
-            except BusinessError as error:
-                if error.code == 50302 and dest:
-                    raise
-                warnings.append('未获取天气，仅供参考；请检查城市、日期或稍后重试')
-        else:
+        if weather_error:
+            if weather_error.code == 50302 and dest:
+                raise weather_error
+            warnings.append('未获取天气，仅供参考；请检查城市、日期或稍后重试')
+        if not city_id:
             warnings.append('未确定当前城市，未获取天气，仅供参考；请选择城市')
         if weather and (weather.get('rainProbability') or 0) >= 60:
             warnings.append('降雨概率较高，建议携带雨具并注意鞋面防水')
@@ -159,7 +207,7 @@ class RecommendationService:
         model_status = 'rule_based'
         reason = template_reason(chosen['items'], parsed, weather)
         local_tips = []
-        if candidates and self.llm.configured:
+        if candidates and self.llm.configured and (model_parsed or not (request['sceneText'] or request['styleText'])):
             shortlist = {}
             for candidate in candidates:
                 for item in candidate['items']:
@@ -171,10 +219,11 @@ class RecommendationService:
             compact = [{'itemKeys': [{'source': i['source'], 'id': i['id']} for i in c['items']],
                         'score': c['score']} for c in model_candidates]
             context = {'parsed': parsed, 'weather': weather, 'destination': dest}
-            for _ in range(2):
+            for _ in range(1):
                 try:
                     selected, proposed_reason, proposed_tips = validate_rank(
-                        self.llm.rank(compact, list(shortlist.values()), context),
+                        _limited_call(self.llm.rank, compact, list(shortlist.values()), context,
+                                      timeout=GENERATION_STEP_SECONDS),
                         model_candidates, request['locked_items'])
                     chosen, reason, local_tips = selected, proposed_reason, proposed_tips
                     model_status = 'generated'
@@ -210,7 +259,7 @@ class RecommendationService:
         result = {'parsed': parsed, 'items': [snapshot(i) for i in chosen['items']],
                   'warnings': list(dict.fromkeys(warnings)), 'local_tips': local_tips,
                   'reason': reason, 'weather': weather, 'modelStatus': model_status}
-        result['id'] = self.store.save(user_id, result, request, chosen['score'])
+        result['id'] = self.store.save(user_id, result, request, chosen['score'], idempotency_key=idempotency_key)
         return result
 
     def detail(self, user_id: str, rec_id: str) -> dict:
@@ -223,10 +272,11 @@ class RecommendationService:
                 'modelStatus': stored['model_status'], 'sceneText': stored['scene_text'],
                 'styleText': stored['style_text'], 'createdAt': stored['created_at']}
 
-    def regenerate(self, user_id: str, rec_id: str, body: object) -> dict:
+    def regenerate(self, user_id: str, rec_id: str, body: object,
+                   idempotency_key: str | None = None) -> dict:
         previous = self.store.get(user_id, rec_id)
         if not isinstance(body, dict) or set(body) - {'locked_items'}:
             raise BusinessError(40001, '重新生成请求字段无效')
         request = dict(previous['request_json'])
         request['locked_items'] = body.get('locked_items', [])
-        return self.generate(user_id, request, previous=previous)
+        return self.generate(user_id, request, previous=previous, idempotency_key=idempotency_key)

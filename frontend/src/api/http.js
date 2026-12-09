@@ -12,8 +12,10 @@ export const invalidSession = error => error?.code === 40101 && error.status ===
 export const stale = () => new ApiError('stale', '会话或页面已切换')
 export const describeError = error => error?.requestId ? `${error.message}（请求编号 ${error.requestId}）` : error?.message || '请求暂未完成'
 
-export async function send(url, { method = 'GET', body, token, signal, binary = false, credentials = 'include' } = {}) {
-  const headers = new Headers({ Accept: binary ? 'image/*' : 'application/json' })
+export async function send(url, { method = 'GET', body, token, signal, binary = false,
+  credentials = 'include', headers: extraHeaders } = {}) {
+  const headers = new Headers(extraHeaders)
+  headers.set('Accept', binary ? 'image/*' : 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
   let payload = body
   if (body !== undefined && !(body instanceof FormData)) {

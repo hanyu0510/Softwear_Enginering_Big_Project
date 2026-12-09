@@ -1,5 +1,5 @@
 import { ApiError, query } from './http'
-import { api } from './session'
+import { api, session } from './session'
 import { fetchSavedOutfits } from './savedOutfits'
 
 const collection = '/recommendations'
@@ -10,12 +10,36 @@ export const fetchRecommendation = (id, signal) => api(path(id), { signal })
 export const fetchRecommendationHistory = (options, signal) => api(collection + query(options), { signal })
 export const fetchRecentRecommendations = signal => fetchRecommendationHistory({ page: 1, pageSize: 5 }, signal)
 export const submitRecommendationFeedback = (id, body, signal) => api(path(id) + '/feedback', { method: 'PUT', body, signal })
-export const generateRecommendation = (body, signal) => write(
-  request => api(collection, { method: 'POST', body, signal: request }), signal,
-)
-export const regenerateRecommendation = (id, locked_items, signal) => write(
-  request => api(path(id) + '/regenerate', { method: 'POST', body: { locked_items }, signal: request }), signal,
-)
+const pendingKey = 'yida.recommendation.pending'
+function requestKey(operation, body) {
+  const signature = JSON.stringify([session.user?.id, operation, body])
+  let pending
+  try { pending = JSON.parse(sessionStorage.getItem(pendingKey) || 'null') } catch { pending = null }
+  if (pending?.signature === signature && pending.key) return pending.key
+  const key = crypto.randomUUID()
+  sessionStorage.setItem(pendingKey, JSON.stringify({ signature, key }))
+  return key
+}
+function clearRequestKey(key) {
+  try {
+    if (JSON.parse(sessionStorage.getItem(pendingKey) || 'null')?.key === key) sessionStorage.removeItem(pendingKey)
+  } catch { sessionStorage.removeItem(pendingKey) }
+}
+async function keyedWrite(operation, body, signal) {
+  const key = requestKey(operation, body)
+  try {
+    const result = await write(request => api(operation, { method: 'POST', body, signal: request,
+      headers: { 'Idempotency-Key': key } }), signal)
+    clearRequestKey(key)
+    return result
+  } catch (error) {
+    if (!['uncertain', 'stale'].includes(error.kind)) clearRequestKey(key)
+    throw error
+  }
+}
+export const generateRecommendation = (body, signal) => keyedWrite(collection, body, signal)
+export const regenerateRecommendation = (id, locked_items, signal) =>
+  keyedWrite(path(id) + '/regenerate', { locked_items }, signal)
 
 export async function write(request, signal) {
   const timeout = AbortSignal.timeout(20_000)
@@ -25,7 +49,7 @@ export async function write(request, signal) {
     return result
   } catch (problem) {
     if (!signal.aborted && (timeout.aborted || ['network', 'protocol'].includes(problem.kind)
-      || [408, 502, 504].includes(problem.status))) {
+      || [408, 502, 504].includes(problem.status) || problem.code === 40902)) {
       throw new ApiError('uncertain', '暂时无法确认提交结果', problem)
     }
     throw problem

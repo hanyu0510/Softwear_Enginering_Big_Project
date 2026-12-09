@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUserId
@@ -28,9 +28,9 @@ def _service(request: Request, db: Session) -> RecommendationService:
     )
 
 
-def _call(function, *args):
+def _call(function, *args, **kwargs):
     try:
-        return function(*args)
+        return function(*args, **kwargs)
     except BusinessError as error:
         raise ApiError(error.code, error.message, error.status) from None
 
@@ -60,8 +60,10 @@ def scene_parse(body: dict, request: Request, user_id: CurrentUserId, db: DbSess
 
 
 @router.post("/recommendations", status_code=201)
-def generate(body: dict, request: Request, user_id: CurrentUserId, db: DbSession):
-    return success(request, _call(_service(request, db).generate, user_id, body))
+def generate(body: dict, request: Request, user_id: CurrentUserId, db: DbSession,
+             idempotency_key: str | None = Header(default=None, alias='Idempotency-Key')):
+    return success(request, _call(_service(request, db).generate, user_id, body,
+                                  idempotency_key=idempotency_key))
 
 
 @router.get("/recommendations")
@@ -79,8 +81,10 @@ def detail(rec_id: str, request: Request, user_id: CurrentUserId, db: DbSession)
 
 
 @router.post("/recommendations/{rec_id}/regenerate", status_code=201)
-def regenerate(rec_id: str, body: dict, request: Request, user_id: CurrentUserId, db: DbSession):
-    return success(request, _call(_service(request, db).regenerate, user_id, rec_id, body))
+def regenerate(rec_id: str, body: dict, request: Request, user_id: CurrentUserId, db: DbSession,
+               idempotency_key: str | None = Header(default=None, alias='Idempotency-Key')):
+    return success(request, _call(_service(request, db).regenerate, user_id, rec_id, body,
+                                  idempotency_key=idempotency_key))
 
 
 @router.put("/recommendations/{rec_id}/feedback")

@@ -73,11 +73,16 @@ def test_public_recommendation_uses_only_signed_in_wardrobe(tmp_path):
         today = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
         weather = client.get(f"/api/v1/weather?cityId=om_123&date={today}", headers=a)
         assert weather.status_code == 200, weather.text
-        result = client.post("/api/v1/recommendations", headers=a, json={
+        request_body = {
             "sceneText": "去公园散步", "styleText": "极简", "wardrobeScope": "owned",
-            "destination": {"cityId": "om_123"}, "travelDate": today})
+            "destination": {"cityId": "om_123"}, "travelDate": today}
+        retry_headers = {**a, "Idempotency-Key": "public_retry_example_123"}
+        result = client.post("/api/v1/recommendations", headers=retry_headers, json=request_body)
         assert result.status_code == 201, result.text
         data = result.json()["data"]
+        replay = client.post("/api/v1/recommendations", headers=retry_headers, json=request_body)
+        assert replay.status_code == 201, replay.text
+        assert replay.json()["data"] == data
         assert {item["id"] for item in data["items"]} == item_ids
         assert data["weather"]["source"] == "Open-Meteo"
         assert data["modelStatus"] == "rule_based"

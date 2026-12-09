@@ -106,13 +106,15 @@ class LiveCityWeather:
             cities.append(city)
         return cities
 
-    def resolve(self, city_id: str) -> dict | None:
+    def resolve(self, city_id: str, *, timeout: float | None = None) -> dict | None:
         if city_id in self.cities:
             return self.cities[city_id]
         if not city_id.startswith('om_') or not city_id[3:].isdigit():
             return None
         result = fetch_json('https://geocoding-api.open-meteo.com/v1/get?' + urlencode(
-            {'id': city_id[3:], 'language': 'zh'}), timeout=self.timeout)
+            {'id': city_id[3:], 'language': 'zh'}),
+            timeout=min(self.timeout, timeout) if timeout is not None else self.timeout,
+            attempts=1 if timeout is not None else 2)
         if not result.get('id'):
             return None
         city = {'cityId': city_id, 'cityName': result['name'],
@@ -121,7 +123,7 @@ class LiveCityWeather:
         self.cities[city_id] = city
         return city
 
-    def weather(self, city: dict, day: date) -> dict:
+    def weather(self, city: dict, day: date, *, timeout: float | None = None) -> dict:
         key = (city['cityId'], day.isoformat(), 'open-meteo')
         cached = self.cache.get(key)
         if cached and cached[0] > time.monotonic():
@@ -130,7 +132,8 @@ class LiveCityWeather:
             'latitude': city['lat'], 'longitude': city['lng'],
             'daily': 'temperature_2m_min,temperature_2m_max,precipitation_probability_max,weather_code',
             'timezone': 'auto', 'forecast_days': 16,
-        }), timeout=self.timeout)
+        }), timeout=min(self.timeout, timeout) if timeout is not None else self.timeout,
+            attempts=1 if timeout is not None else 2)
         daily = result.get('daily') or {}
         dates = daily.get('time') or []
         if day.isoformat() not in dates or not daily.get('temperature_2m_min') or not daily.get('temperature_2m_max'):
@@ -204,7 +207,7 @@ class LLMProvider:
     def configured(self) -> bool:
         return bool(self.key and self.base and self.model)
 
-    def _json(self, system: str, data: dict) -> dict:
+    def _json(self, system: str, data: dict, *, timeout: float | None = None) -> dict:
         if not self.configured:
             raise RuntimeError('模型未配置')
         started = time.monotonic()
@@ -218,7 +221,8 @@ class LLMProvider:
                 payload['enable_thinking'] = False
             result = fetch_json(self.base + '/chat/completions', payload=payload,
                 headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'},
-                timeout=self.timeout, attempts=1)
+                timeout=min(self.timeout, timeout) if timeout is not None else self.timeout,
+                attempts=1)
             output = json.loads(result['choices'][0]['message']['content'])
             LOG.info('llm task success elapsed_ms=%d tokens=%s', int((time.monotonic()-started)*1000),
                      result.get('usage', {}).get('total_tokens'))
@@ -227,10 +231,10 @@ class LLMProvider:
             LOG.warning('llm task failed elapsed_ms=%d type=%s', int((time.monotonic()-started)*1000), type(error).__name__)
             raise RuntimeError('模型输出不可用') from error
 
-    def parse(self, scene: str, style: str) -> dict:
+    def parse(self, scene: str, style: str, *, timeout: float | None = None) -> dict:
         from .prompts import SCENE_PROMPT
         try:
-            parsed = self._json(SCENE_PROMPT, {'sceneText': scene, 'styleText': style})
+            parsed = self._json(SCENE_PROMPT, {'sceneText': scene, 'styleText': style}, timeout=timeout)
             if isinstance(parsed, dict):
                 parsed.setdefault('style_note', '')
                 low_confidence = parsed.get('low_confidence_fields')
@@ -241,8 +245,10 @@ class LLMProvider:
         except BusinessError as error:
             raise ValueError('模型输出结构无效') from error
 
-    def rank(self, candidates: list[dict], items: list[dict], context: dict) -> dict:
+    def rank(self, candidates: list[dict], items: list[dict], context: dict,
+             *, timeout: float | None = None) -> dict:
         from .prompts import RANK_PROMPT
         safe_items = [{k: item.get(k) for k in ('id','source','name','category','color','warmth','style','occasion')}
                       for item in items]
-        return self._json(RANK_PROMPT, {'candidates': candidates, 'items': safe_items, 'context': context})
+        return self._json(RANK_PROMPT, {'candidates': candidates, 'items': safe_items, 'context': context},
+                          timeout=timeout)
