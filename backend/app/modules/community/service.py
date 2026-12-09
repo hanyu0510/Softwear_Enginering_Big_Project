@@ -31,6 +31,80 @@ _TAG_RE = re.compile(r"^[\w\u4e00-\u9fa5·\-]{1,%d}$" % MAX_TAG_LEN)
 
 
 # --------------------------------------------------------------------------- #
+# 通知：和业务写入放在同一个事务里，event_key 保证幂等
+# --------------------------------------------------------------------------- #
+def _notification_kind_allowed(conn, kind: str) -> bool:
+    """看通知表的 CHECK 约束放不放行这种 kind。
+
+    正式库 database.py 里是 CHECK(type IN ('like','comment','follow'))；
+    直接 INSERT bookmark/reply 会抛 IntegrityError，把整个收藏/回复事务回滚成 500。
+    这里先读建表 SQL 判断，不放行就跳过通知，保证业务本身不受影响。
+    """
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='notifications'"
+    ).fetchone()
+    ddl = row[0] if row and row[0] else ""
+    match = re.search(r"CHECK\s*\(\s*type\s+IN\s*\(([^)]*)\)", ddl, re.I)
+    if not match:
+        return True  # 没有类型约束（本地演示库），放行
+    allowed = set(re.findall(r"'([^']+)'", match.group(1)))
+    return kind in allowed
+
+
+def _notify(conn, *, receiver_id, sender_id, kind, target_type, target_id,
+            event_key: str, now: str) -> bool:
+    """给对方写一条通知。自己操作自己不通知；相同 event_key 不会重复写。
+
+    正式工程优先走账号模块的 create_notification（backend/docs/INTEGRATION.md §5）。
+    账号侧白名单还没放开 bookmark/reply、或本地 stdlib devserver 没有账号模块时，
+    按同样语义直写 notifications，event_key 仍是幂等键。
+    若通知表的 CHECK 约束也不放行该 kind，静默跳过通知——绝不让收藏/回复业务报错。
+    调用方不在此提交事务。
+    """
+    if not receiver_id or receiver_id == sender_id:
+        return False
+    try:
+        from app.modules.account.service import create_notification
+        try:
+            epoch = datetime.fromisoformat(now).timestamp()
+        except (TypeError, ValueError):
+            epoch = datetime.now().timestamp()
+        return bool(create_notification(
+            conn, receiver_id=receiver_id, sender_id=sender_id, kind=kind,
+            target_type=target_type, target_id=target_id,
+            event_key=event_key, now=epoch,
+        ))
+    except (ImportError, ValueError):
+        pass
+
+    if not _notification_kind_allowed(conn, kind):
+        return False
+
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(notifications)")}
+    if not cols:
+        return False
+    try:
+        if "event_key" in cols:
+            cur = conn.execute(
+                "INSERT INTO notifications"
+                " (id,user_id,type,from_user_id,target_type,target_id,is_read,created_at,event_key)"
+                " VALUES (?,?,?,?,?,?,0,?,?) ON CONFLICT(event_key) DO NOTHING",
+                (f"n_{event_key}", receiver_id, kind, sender_id, target_type, target_id,
+                 now, event_key),
+            )
+        else:
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO notifications"
+                " (id,user_id,type,from_user_id,target_type,target_id,is_read,created_at)"
+                " VALUES (?,?,?,?,?,?,0,?)",
+                (f"n_{event_key}", receiver_id, kind, sender_id, target_type, target_id, now),
+            )
+        return bool(cur.rowcount)
+    except sqlite3.IntegrityError:
+        return False
+
+
+# --------------------------------------------------------------------------- #
 # 入参
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
@@ -276,7 +350,7 @@ def set_like(conn: sqlite3.Connection, viewer_id: str | None, post_id: str, like
         raise unauthorized("登录后才能点赞")
 
     post = conn.execute(
-        "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
+        "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
     ).fetchone()
     if post is None:
         raise not_found("帖子不存在或已被删除")
@@ -291,6 +365,12 @@ def set_like(conn: sqlite3.Connection, viewer_id: str | None, post_id: str, like
             )
             if cur.rowcount == 1:  # 只有真的新增了才动计数，重复点赞不重复加
                 conn.execute("UPDATE posts SET like_count = like_count + 1 WHERE id = ?", (post_id,))
+                _notify(
+                    conn, receiver_id=post["user_id"], sender_id=viewer_id,
+                    kind="like", target_type="post", target_id=post_id,
+                    event_key=f"like:{viewer_id}:{post_id}:{secrets.token_hex(4)}",
+                    now=now,
+                )
         else:
             cur = conn.execute(
                 "DELETE FROM likes WHERE user_id = ? AND post_id = ?", (viewer_id, post_id)
@@ -325,7 +405,7 @@ def set_bookmark(conn: sqlite3.Connection, viewer_id: str | None,
         raise unauthorized("登录后才能收藏")
 
     post = conn.execute(
-        "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
+        "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
     ).fetchone()
     if post is None:
         raise not_found("帖子不存在或已被删除")
@@ -334,11 +414,18 @@ def set_bookmark(conn: sqlite3.Connection, viewer_id: str | None,
     try:
         conn.execute("BEGIN IMMEDIATE")
         if bookmarked:
-            conn.execute(
+            cur = conn.execute(
                 "INSERT OR IGNORE INTO favorites"
                 " (user_id, target_type, target_id, created_at) VALUES (?, 'post', ?, ?)",
                 (viewer_id, post_id, now),
             )
+            if cur.rowcount == 1:  # 重复收藏不重复通知
+                _notify(
+                    conn, receiver_id=post["user_id"], sender_id=viewer_id,
+                    kind="bookmark", target_type="post", target_id=post_id,
+                    event_key=f"bookmark:{viewer_id}:{post_id}:{secrets.token_hex(4)}",
+                    now=now,
+                )
         else:
             conn.execute(
                 "DELETE FROM favorites"
@@ -511,10 +598,11 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
             raise not_found("帖子不存在或已被删除")
         if parent_id:
             parent = conn.execute(
-                "SELECT id FROM comments WHERE id = ? AND post_id = ? AND status = 'normal'", (parent_id, post_id)
+                "SELECT id, user_id FROM comments"
+                " WHERE id = ? AND post_id = ? AND status = 'normal'", (parent_id, post_id)
             ).fetchone()
             if parent is None:
-                raise bad_request("parent_id 不是这条帖子下的评论")
+                raise bad_request("parent_id 不是这条帖子下的可见评论（可能已被下架）")
         conn.execute(
             "INSERT INTO comments (id, post_id, user_id, text, parent_id, created_at)"
             " VALUES (?,?,?,?,?,?)",
@@ -522,13 +610,18 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
         )
         # 冗余计数同事务维护
         conn.execute("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?", (post_id,))
-        # 写通知：评论别人的帖子才通知，自己评论自己不打扰
-        if post["user_id"] != viewer:
-            conn.execute(
-                "INSERT INTO notifications"
-                " (id, user_id, type, from_user_id, target_type, target_id, is_read, created_at)"
-                " VALUES (?, ?, 'comment', ?, 'post', ?, 0, ?)",
-                (f"n_{cid}", post["user_id"], viewer, post_id, now),
+        # 顶层评论通知帖子作者；回复通知被回复的人，两者互不覆盖
+        if parent_id:
+            _notify(
+                conn, receiver_id=parent["user_id"], sender_id=viewer,
+                kind="reply", target_type="post", target_id=post_id,
+                event_key=f"reply:{cid}", now=now,
+            )
+        else:
+            _notify(
+                conn, receiver_id=post["user_id"], sender_id=viewer,
+                kind="comment", target_type="post", target_id=post_id,
+                event_key=f"comment:{cid}", now=now,
             )
         conn.execute("COMMIT")
     except Exception:
