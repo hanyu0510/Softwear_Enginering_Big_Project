@@ -1,9 +1,20 @@
 import { api, session } from './session'
-import { query } from './http'
+import { ApiError, query } from './http'
 
 export const itemPath = id => '/items/' + encodeURIComponent(id)
+export const fetchItem = (id, signal) => api(itemPath(id), { signal })
+export const replaceItemImage = (id, imageFileId, signal) =>
+  api(itemPath(id) + '/replace-image', { method: 'POST', body: { imageFileId }, signal })
 export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
 export const fetchWardrobeInsights = signal => api('/wardrobe/insights', { signal })
+
+export async function uploadItemImage(file, signal) {
+  const body = new FormData()
+  body.append('file', file)
+  const result = await api('/uploads/image', { method: 'POST', body, signal })
+  if (!result?.fileId) throw new ApiError('protocol', '未收到照片上传编号')
+  return result
+}
 
 export async function ownsItem(item, signal) {
   // Only the owner can read non-public or unconfirmed items.
