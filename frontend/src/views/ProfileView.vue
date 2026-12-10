@@ -9,6 +9,7 @@ import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppImage from '../components/AppImage.vue'
 import AppSheet from '../components/AppSheet.vue'
+import ProfileInteractionStats from '../components/ProfileInteractionStats.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 
 const router = useRouter()
@@ -38,12 +39,21 @@ async function exit() {
     <StatusPanel v-if="!session.user" class="profile-summary" title="暂未读取个人资料" retry :message="session.detailsError" @retry="loadIdentity" />
     <section v-else class="profile-card profile-summary" aria-label="个人资料">
       <div class="identity"><AppImage v-if="session.user.avatar_url" class="avatar large" :path="session.user.avatar_url" :alt="session.user.nickname" eager /><span v-else class="avatar-default"><AppIcon name="user" /></span>
-        <div><h2 class="title">{{ session.user.nickname }}</h2><p class="body-small muted wrap">{{ session.user.email }}</p></div>
+        <div class="identity-copy"><h2 class="title">{{ session.user.nickname }}</h2><p class="body-small muted">{{ session.user.email }}</p></div>
       </div>
       <div class="profile-stats">
         <RouterLink to="/profile/following" class="text-button"><strong>{{ session.user.following_count }}</strong>关注</RouterLink>
         <RouterLink to="/profile/followers" class="text-button"><strong>{{ session.user.follower_count }}</strong>粉丝</RouterLink>
       </div>
+      <div class="profile-bio">
+        <div class="profile-bio-heading">
+          <h3 class="section-title">个人简介</h3>
+          <RouterLink to="/profile/account" class="text-button profile-edit"><AppIcon name="edit" />编辑资料</RouterLink>
+        </div>
+        <p v-if="session.user.bio" class="body-small profile-bio-text">{{ session.user.bio }}</p>
+        <p v-else class="body-small muted">还没有填写简介。</p>
+      </div>
+      <ProfileInteractionStats />
     </section>
     <div class="profile-tools">
     <section class="section"><h2 class="section-title">社区记录</h2><div class="profile-shortcuts">
@@ -72,3 +82,13 @@ async function exit() {
     </AppSheet>
   </section>
 </template>
+
+<style scoped>
+.identity-copy { min-width: 0; overflow-wrap: anywhere; }
+.profile-bio { display: grid; gap: 2px; padding-bottom: 6px; }
+.profile-bio-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 8px; }
+.profile-edit { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding-inline: 10px; border-radius: var(--radius); }
+.profile-edit:hover { background: var(--paper); }
+.profile-edit .icon { width: 15px; height: 15px; }
+.profile-bio-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

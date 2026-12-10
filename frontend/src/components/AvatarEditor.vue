@@ -12,6 +12,7 @@ import AppImage from './AppImage.vue'
 defineProps({ disabled: Boolean })
 const busy = defineModel('busy', { type: Boolean, default: false })
 const preview = ref('')
+const uploadInput = ref()
 const fileId = ref('')
 const stage = ref('')
 const error = ref('')
@@ -93,9 +94,12 @@ async function save() {
         :path="session.user?.avatar_url" :alt="preview ? '新头像预览' : '当前头像'" eager />
       <span v-else class="avatar-default"><AppIcon name="user" /></span>
       <div class="field">
-        <label for="account-avatar-image">{{ preview ? '换一张图片' : '选择头像图片' }}</label>
-        <input id="account-avatar-image" type="file" class="control" accept="image/jpeg,image/png,image/webp"
-          :disabled="busy || disabled" aria-describedby="account-avatar-hint" @change="choose">
+        <input id="account-avatar-image" ref="uploadInput" type="file" accept="image/jpeg,image/png,image/webp"
+          :disabled="busy || disabled" hidden @change="choose">
+        <div>
+          <AppButton variant="secondary" :disabled="busy || disabled" aria-describedby="account-avatar-hint"
+            @click="uploadInput?.click()"><AppIcon name="image" />{{ preview ? '换一张图片' : '更换头像' }}</AppButton>
+        </div>
         <p id="account-avatar-hint" class="meta">JPEG、PNG 或 WebP，原图不超过 30 MB。</p>
       </div>
     </div>
