@@ -18,11 +18,16 @@ export function itemBack(route) {
   return wardrobeBack(route)
 }
 
-export function savedOutfitsBack(route, page = route.query.outfitPage) {
+export function savedOutfitsBack(route, page = route.query.outfitPage, scene = route.query.outfitScene) {
   const query = wardrobeQuery(route.query)
   const number = typeof page === 'string' || typeof page === 'number' ? Number(page) : 1
   if (Number.isSafeInteger(number) && number > 1) query.outfitPage = String(number)
+  if (typeof scene === 'string' && scene) query.outfitScene = scene
   return { path: '/wardrobe/outfits', query }
+}
+
+export function savedOutfitLocation(route, id = route.params.id) {
+  return { path: '/wardrobe/outfits/' + encodeURIComponent(id), query: savedOutfitsBack(route).query }
 }
 
 export function returnToList(router, target) {

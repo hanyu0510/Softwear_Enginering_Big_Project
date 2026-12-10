@@ -3,6 +3,7 @@ import { ApiError, query } from './http'
 
 export const itemPath = id => '/items/' + encodeURIComponent(id)
 export const fetchItem = (id, signal) => api(itemPath(id), { signal })
+export const fetchWardrobeItems = (filters, signal) => api('/items' + query(filters), { signal })
 export const replaceItemImage = (id, imageFileId, signal) =>
   api(itemPath(id) + '/replace-image', { method: 'POST', body: { imageFileId }, signal })
 export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
