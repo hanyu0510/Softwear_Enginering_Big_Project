@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at  TEXT NOT NULL
 );
 
--- 文档 3.8 / 2.9：type = like | comment | follow
+-- 文档 3.8 / 2.9：type = like | comment | follow | bookmark | reply
 CREATE TABLE IF NOT EXISTS notifications (
   id          TEXT PRIMARY KEY,
   user_id     TEXT NOT NULL REFERENCES users(id),  -- 接收人

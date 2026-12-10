@@ -97,6 +97,18 @@ create_notification(
 函数不自行提交事务，不给自己发通知，相同event_key不会重复写入。
 通知目标被删后的跳转由前端调用目标详情时显示不可用，账号模块不冒充社区判断目标是否存在。
 
+### 5.1 收藏与回复通知类型（2026-12-09）
+
+账号支持 `like/comment/follow/bookmark/reply` 五种类型，统一字典由 `/dict` 返回（bookmark=收藏、reply=回复）。社区当前 set_bookmark 与 add_comment 已调用同一个账号通知函数：收藏通知帖子作者，回复通知被回复评论作者，顶层评论仍用 comment 通知帖子作者。
+
+两类新通知均沿用 target_type=post、target_id=所属帖子ID，复用 GET /notifications、unreadCount、PUT /notifications/:id/read。自己操作自己不通知，同一 event_key 不重复写，调用方持有事务。重复收藏不通知；取消不撤回历史通知，取消后重收藏为新事件。
+
+Database 初始化时会扩展旧 notifications.type IN (...) 约束，保留行、已读状态、时间、event_key、附加列、显式索引和触发器；无类型 CHECK 的公共表不重建。迁移失败事务回滚，重复启动不反复迁移。不要删库处理类型不兼容。
+
+独立社区演示库若没有 event_key 列，账号通知函数明确抛出 ValueError，由社区现有 _notify 兼容分支接管；正式公共应用会在启动时补齐该列，不在事件事务内临时改表。
+
+此前社区兼容跳过的事件不补发，只对升级后新发生的真实收藏/回复生成新通知。前端现有通知页按字典取名称，刷新应用取得新字典后统一联调。参考结构见 docs/schema.sql，测试见 tests/test_account_notification_types.py。
+
 ## 6. 推荐读取偏好
 
 ```python

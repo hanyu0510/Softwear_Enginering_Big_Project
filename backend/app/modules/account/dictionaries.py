@@ -4,6 +4,11 @@ def pairs(mapping):
 
 STYLES = {"minimal":"极简", "street":"街头", "sweet":"甜美", "formal":"正式", "casual":"休闲", "vintage":"复古", "sporty":"运动"}
 
+NOTIFICATION_TYPES = {
+    "like": "点赞", "comment": "评论", "follow": "新粉丝",
+    "bookmark": "收藏", "reply": "回复",
+}
+
 
 def dictionary_data(color_names):
     return {
@@ -15,7 +20,7 @@ def dictionary_data(color_names):
         "verifyStatuses": pairs({"recognizing":"识别中", "pending":"待确认", "confirmed":"已确认", "failed":"识别失败"}),
         "warmthLevels": [{"value": i, "label": str(i)} for i in range(1,6)],
         "visibilities": pairs({"private":"私密", "public":"公开"}),
-        "notificationTypes": pairs({"like":"点赞", "comment":"评论", "follow":"新粉丝"}),
+        "notificationTypes": pairs(NOTIFICATION_TYPES),
         "reportTargetTypes": pairs({"post":"帖子", "comment":"评论", "item":"单品"}),
         "itemSources": pairs({"owned":"自有", "wish":"心愿"}),
     }

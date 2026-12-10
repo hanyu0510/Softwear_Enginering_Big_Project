@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS ix_follows_followee ON follows(followee_id);
 CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
-    type TEXT NOT NULL CHECK(type IN ('like','comment','follow')),
+    type TEXT NOT NULL CHECK(type IN ('like','comment','follow','bookmark','reply')),
     from_user_id TEXT NOT NULL REFERENCES users(id),
     target_type TEXT NOT NULL,
     target_id TEXT NOT NULL,

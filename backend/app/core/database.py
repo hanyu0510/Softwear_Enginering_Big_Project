@@ -1,6 +1,9 @@
 from contextlib import contextmanager
 from pathlib import Path
+import re
 import sqlite3
+
+from app.modules.account.dictionaries import NOTIFICATION_TYPES
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -36,7 +39,7 @@ CREATE INDEX IF NOT EXISTS ix_follows_followee ON follows(followee_id);
 CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
-    type TEXT NOT NULL CHECK(type IN ('like','comment','follow')),
+    type TEXT NOT NULL CHECK(type IN ('like','comment','follow','bookmark','reply')),
     from_user_id TEXT NOT NULL REFERENCES users(id),
     target_type TEXT NOT NULL,
     target_id TEXT NOT NULL,
@@ -80,8 +83,59 @@ class Database:
         if "event_key" not in {row["name"] for row in conn.execute("PRAGMA table_info(notifications)")}:
             conn.execute("ALTER TABLE notifications ADD COLUMN event_key TEXT")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_notifications_event_key ON notifications(event_key)")
+        Database._upgrade_notification_types(conn)
         conn.execute("UPDATE users SET following_count=(SELECT COUNT(*) FROM follows WHERE follower_id=users.id), "
                      "follower_count=(SELECT COUNT(*) FROM follows WHERE followee_id=users.id)")
+
+    @staticmethod
+    def _upgrade_notification_types(conn):
+        """仅扩展旧 type IN 约束；整表复制在一个事务内，失败回滚。
+
+        不修改 sqlite_master、不删除历史数据。无类型 CHECK 的公共表直接保留。
+        创建临时新表再替换原表，避免 RENAME 旧表改写其他表对它的外键。
+        """
+        pattern = re.compile(r"CHECK\s*\(\s*type\s+IN\s*\(([^)]*)\)\s*\)", re.I)
+
+        def definition():
+            row = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='notifications'").fetchone()
+            ddl = row[0] if row else ""
+            match = pattern.search(ddl or "")
+            allowed = set(re.findall(r"'([^']+)'", match[1])) if match else set()
+            return ddl, match, [kind for kind in NOTIFICATION_TYPES if kind not in allowed]
+
+        _, match, missing = definition()
+        if match is None or not missing:
+            return
+        if conn.in_transaction:
+            raise RuntimeError("通知类型升级需要在启动阶段的独立事务中执行")
+        foreign_keys = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+        conn.execute("PRAGMA foreign_keys=OFF")
+        try:
+            with transaction(conn):
+                # 获取写锁后重新检查，兼容多个启动进程先后升级。
+                ddl, match, missing = definition()
+                if match is None or not missing:
+                    return
+                values = match[1].rstrip() + "," + ",".join("'" + kind + "'" for kind in missing)
+                ddl = ddl[:match.start()] + "CHECK(type IN (" + values + "))" + ddl[match.end():]
+                ddl, replaced = re.subn(
+                    r'^(CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?)(?:"notifications"|`notifications`|\[notifications\]|notifications)(?=\s*\()',
+                    r'\1"notifications__type_upgrade"', ddl, count=1, flags=re.I)
+                if replaced != 1:
+                    raise RuntimeError("无法识别旧通知表结构，已保留原表")
+                objects = conn.execute(
+                    "SELECT sql FROM sqlite_master WHERE tbl_name='notifications' "
+                    "AND type IN ('index','trigger') AND sql IS NOT NULL").fetchall()
+                columns = [row[1] for row in conn.execute("PRAGMA table_info(notifications)")]
+                quoted = ",".join('"' + name.replace('"', '""') + '"' for name in columns)
+                conn.execute(ddl)
+                conn.execute(f'INSERT INTO notifications__type_upgrade ({quoted}) SELECT {quoted} FROM notifications')
+                conn.execute("DROP TABLE notifications")
+                conn.execute("ALTER TABLE notifications__type_upgrade RENAME TO notifications")
+                for obj in objects:
+                    conn.execute(obj[0])
+        finally:
+            conn.execute("PRAGMA foreign_keys=" + str(int(foreign_keys)))
 
     @contextmanager
     def connection(self):
