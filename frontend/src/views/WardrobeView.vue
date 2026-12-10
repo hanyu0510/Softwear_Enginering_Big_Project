@@ -1,16 +1,19 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api, loadIdentity, session } from '../api/session'
 import { query } from '../api/http'
 import { labelFor, searchWardrobe } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
-import { savedOutfitsBack, wardrobeFilters, wardrobeQuery } from '../router/wardrobe'
+import { useWardrobeSelection } from '../composables/useWardrobeSelection'
+import { notify } from '../composables/useFeedback'
+import { imageSearchLocation, savedOutfitsBack, wardrobeFilters, wardrobeQuery } from '../router/wardrobe'
 import AppIcon from '../components/AppIcon.vue'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
 import AppSheet from '../components/AppSheet.vue'
 import StatusPanel from '../components/StatusPanel.vue'
+import WardrobeBatchSheet from '../components/WardrobeBatchSheet.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -31,6 +34,9 @@ const page = computed(() => {
 const pageSize = 8
 const text = ref('')
 const showFilters = ref(false)
+const batch = ref(false)
+const editBatch = ref(false)
+const { selected, ids, limit, selectionNotice, add, toggle, clear } = useWardrobeSelection()
 const draft = reactive({ season: '', color: '' })
 const { data, error, busy, run, cancel } = useRequest((signal, options, term) => term
   ? searchWardrobe({ query: term, page: options.page, pageSize: options.pageSize }, signal)
@@ -106,6 +112,15 @@ function applyFilters() {
   update({ ...draft, color: draft.color.trim() })
   showFilters.value = false
 }
+function toggleBatch() {
+  batch.value = !batch.value
+  if (!batch.value) clear()
+}
+function batchSaved(count) {
+  clear()
+  notify(`已更新 ${count} 件衣物`)
+  load()
+}
 const retry = () => { totalCount(); load() }
 </script>
 
@@ -136,6 +151,10 @@ const retry = () => { totalCount(); load() }
         <AppButton type="submit" variant="secondary">搜索</AppButton>
         <AppButton v-if="!natural" variant="secondary" @click="openFilters"><AppIcon name="filter" />筛选{{ filters.season || filters.color ? ' · 已选' : '' }}</AppButton>
       </form>
+      <div class="actions wardrobe-tools">
+        <RouterLink :to="imageSearchLocation(route)" class="button secondary"><AppIcon name="image" />以图搜衣</RouterLink>
+        <AppButton v-if="!batch" variant="secondary" @click="toggleBatch"><AppIcon name="grid" />批量管理</AppButton>
+      </div>
     </div>
     <div v-if="natural && naturalTerm" class="wardrobe-filter-bar spread">
       <h2 class="section-title">自然语言搜索结果</h2>
@@ -153,19 +172,36 @@ const retry = () => { totalCount(); load() }
       </button>
       <button class="text-button" type="button" @click="clearFilters">清空全部</button>
     </div>
+    <section v-if="batch" class="batch-toolbar" aria-label="批量衣物选择">
+      <div class="batch-count">
+        <p class="body-small" aria-live="polite"><strong>已选择 {{ ids.length }} 件衣物</strong></p>
+        <p class="meta">每批最多 {{ limit }} 件，翻页或筛选时保留选择。</p>
+      </div>
+      <div class="actions batch-actions">
+        <button class="text-button" type="button" :disabled="busy || !!error || !data?.list.length"
+          @click="add(data.list.map(item => item.id))">全选当前页</button>
+        <button class="text-button" type="button" :disabled="!ids.length" @click="clear">清空选择</button>
+        <button class="text-button" type="button" @click="toggleBatch">退出管理</button>
+        <AppButton :disabled="!ids.length" @click="editBatch = true">编辑所选</AppButton>
+      </div>
+      <p v-if="selectionNotice" class="meta" role="status">{{ selectionNotice }}</p>
+    </section>
     <StatusPanel v-if="busy" loading title="正在读取衣橱" />
     <StatusPanel v-else-if="error" error retry title="衣橱加载失败" :message="error" @retry="retry" />
     <template v-else-if="data?.list.length">
       <div class="wardrobe-grid">
-        <article v-for="item in data.list" :key="item.id" class="item-card">
-          <RouterLink :to="withContext('/wardrobe/items/' + item.id)">
-            <AppImage class="item-image" :path="item.thumb_url" :alt="item.name" />
+        <article v-for="item in data.list" :key="item.id" class="item-card" :class="{ 'batch-selected': batch && selected.has(item.id) }">
+          <component :is="batch ? 'button' : RouterLink"
+            v-bind="batch ? { type: 'button', class: 'batch-card', 'aria-pressed': selected.has(item.id), 'aria-label': item.name } : { to: withContext('/wardrobe/items/' + item.id) }"
+            @click="batch && toggle(item.id)">
+            <AppImage class="item-image" :path="item.thumb_url" :alt="batch ? '' : item.name" />
+            <span v-if="batch" class="batch-marker" aria-hidden="true"><AppIcon v-if="selected.has(item.id)" name="check" /></span>
             <div class="item-card-copy">
               <h2>{{ item.name }}</h2><p class="meta">{{ labelFor('categories', item.category) }}</p>
               <span v-if="item.verify_status !== 'confirmed'" class="tag warning">{{ labelFor('verifyStatuses', item.verify_status) }}</span>
               <p v-if="natural && matchSummary(item)" class="meta wrap">匹配 · {{ matchSummary(item) }}</p>
             </div>
-          </RouterLink>
+          </component>
         </article>
       </div>
       <div v-if="data.total > pageSize || page > 1" class="spread section" aria-label="衣橱分页">
@@ -189,5 +225,24 @@ const retry = () => { totalCount(); load() }
         <AppButton type="submit" class="full">应用筛选</AppButton>
       </form>
     </AppSheet>
+    <WardrobeBatchSheet v-model="editBatch" :item-ids="ids" @saved="batchSaved" />
   </section>
 </template>
+
+<style scoped>
+.wardrobe-tools { margin-top: 8px; }
+.batch-toolbar { position: sticky; top: var(--top); z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 12px 0; padding: 8px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.batch-toolbar > [role="status"] { flex-basis: 100%; }
+.batch-toolbar .text-button:disabled { opacity: .55; }
+.batch-card { display: block; position: relative; width: 100%; padding: 0; border: 0; background: transparent; text-align: start; }
+.batch-card:focus-visible { outline-offset: -3px; }
+.batch-selected { box-shadow: 0 0 0 2px var(--brand); }
+.batch-marker { display: grid; place-items: center; position: absolute; inset: 8px 8px auto auto; width: 25px; height: 25px; border: 1px solid var(--control); border-radius: 50%; background: var(--white); }
+.batch-selected .batch-marker { background: var(--brand-pressed); color: var(--white); border-color: var(--brand-pressed); }
+.batch-marker .icon { width: 16px; height: 16px; }
+@media (max-width: 560px) {
+  .batch-actions { width: 100%; justify-content: space-between; gap: 0 3px; }
+  .batch-actions .text-button { padding-inline: 2px; font-size: .8125rem; }
+  .batch-actions .brand-button { padding-inline: 8px; font-size: .8125rem; }
+}
+</style>

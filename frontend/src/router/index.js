@@ -36,6 +36,7 @@ const router = createRouter({
     { path: '/wardrobe/outfits/:id/edit', component: () => import('../views/SavedOutfitEditorView.vue'), meta: { private: true, title: '编辑穿搭', back: savedOutfitLocation, returnScroll: true } },
     { path: '/wardrobe/outfits/:id', component: () => import('../views/SavedOutfitView.vue'), meta: { private: true, title: '穿搭详情', back: savedOutfitsBack, returnScroll: true } },
     { path: '/wardrobe/new', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '添加衣物', back: wardrobeBack, returnScroll: true } },
+    { path: '/wardrobe/image-search', component: () => import('../views/WardrobeImageSearchView.vue'), meta: { private: true, title: '以图搜衣', back: wardrobeBack, returnScroll: true } },
     { path: '/wardrobe/items/:id', component: () => import('../views/ItemView.vue'), meta: { private: true, title: '衣物详情', back: itemBack, returnScroll: true } },
     { path: '/wardrobe/items/:id/edit', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '编辑衣物', back: route => ({ path: '/wardrobe/items/' + route.params.id, query: itemQuery(route.query) }) } },
     { path: '/wardrobe/recognition/:id', component: () => import('../views/ItemFormView.vue'), meta: { private: true, title: '确认识图建议', back: wardrobeBack } },

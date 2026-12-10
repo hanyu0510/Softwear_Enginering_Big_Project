@@ -9,11 +9,23 @@ export function wardrobeQuery(values) {
 
 export const wardrobeBack = route => ({ path: '/wardrobe', query: wardrobeQuery(route.query) })
 
+export function imageSearchLocation(route, reference = {}) {
+  return { path: '/wardrobe/image-search', query: { ...wardrobeQuery(route.query), ...reference } }
+}
+
 export function itemQuery(values) {
+  if (values.from === 'image-search') {
+    const { referenceItem, referenceImage } = values
+    return { ...wardrobeQuery(values), from: 'image-search', referenceItem, referenceImage }
+  }
   return { ...wardrobeQuery(values), ...(values.from === 'insights' && { from: 'insights' }) }
 }
 
 export function itemBack(route) {
+  if (route.query.from === 'image-search') {
+    const { referenceItem, referenceImage } = route.query
+    return imageSearchLocation(route, { referenceItem, referenceImage })
+  }
   if (route.query.from === 'insights') return { path: '/wardrobe/insights', query: wardrobeQuery(route.query) }
   return wardrobeBack(route)
 }

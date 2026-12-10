@@ -6,7 +6,7 @@ import { describeError } from '../api/http'
 import { fetchItem, itemPath, labelFor, ownsItem } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
-import { itemBack, itemQuery, returnToList } from '../router/wardrobe'
+import { imageSearchLocation, itemBack, itemQuery, returnToList } from '../router/wardrobe'
 import { itemWarmthLabel } from '../itemWarmth'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
@@ -104,6 +104,9 @@ async function remove() {
         <RouterLink v-if="item.verify_status === 'pending'" class="button primary" :to="itemLink('/wardrobe/recognition/' + id)">确认识图建议</RouterLink>
         <RouterLink v-else :to="itemLink('/wardrobe/items/' + id + '/edit')" class="button primary"><AppIcon name="edit" />编辑衣物</RouterLink>
         <AppButton v-if="item.verify_status === 'confirmed'" variant="secondary" :disabled="pending || removing" @click="showPhoto = true"><AppIcon name="image" />更换照片</AppButton>
+        <RouterLink v-if="item.image_url || item.thumb_url" :to="imageSearchLocation(route, { referenceItem: id })" class="button secondary">
+          <AppIcon name="search" />找相似
+        </RouterLink>
         <button class="button secondary item-favorite" type="button" :disabled="pending || removing" :aria-pressed="item.is_favorite"
           aria-label="收藏衣物" @click="favorite">
           <AppIcon name="heart" />{{ item.is_favorite ? '已收藏' : '收藏' }}
