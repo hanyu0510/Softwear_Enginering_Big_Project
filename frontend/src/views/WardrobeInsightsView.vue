@@ -1,15 +1,17 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchWardrobeInsights, labelFor } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
-import { wardrobeQuery } from '../router/wardrobe'
+import { insightItemLocation, insightsLocation, wardrobeQuery } from '../router/wardrobe'
 import AppImage from '../components/AppImage.vue'
 import StatusPanel from '../components/StatusPanel.vue'
+import WardrobeAuditPanel from '../components/WardrobeAuditPanel.vue'
 
 const route = useRoute()
-const { data, busy, error, run } = useRequest(fetchWardrobeInsights)
-run()
+const { data, busy, error, run, cancel } = useRequest(fetchWardrobeInsights)
+const organizing = computed(() => typeof route.query.audit === 'string')
+watch(organizing, value => value ? cancel() : run(), { immediate: true })
 
 const colorGroups = {
   white: ['白色', '#faf6eb'], black: ['黑色', '#383431'], gray: ['灰色', '#96918d'],
@@ -29,19 +31,21 @@ const usage = computed(() => [
   { title: '尚未加入已保存穿搭', items: data.value.unusedItemList, empty: '所有已确认衣物都参与了已保存穿搭。' },
 ])
 
-function detail(item) {
-  return { path: '/wardrobe/items/' + encodeURIComponent(item.id), query: { ...wardrobeQuery(route.query), from: 'insights' } }
-}
 </script>
 
 <template>
   <section class="screen insights-screen">
     <header class="page-lead">
       <h1 class="display">衣橱体检</h1>
-      <p class="body-small muted">统计你已确认的衣物，以及它们在已保存穿搭中的参与情况。</p>
+      <p class="body-small muted">{{ organizing ? '查看检查结果，逐类整理你的衣橱。' : '统计你已确认的衣物，以及它们在已保存穿搭中的参与情况。' }}</p>
     </header>
-    <StatusPanel v-if="busy" loading title="正在读取衣橱统计" />
-    <StatusPanel v-else-if="error" error retry title="衣橱体检加载失败" :message="error" @retry="run" />
+    <nav class="insights-switch" aria-label="衣橱体检区域">
+      <RouterLink :to="insightsLocation(route.query)" :aria-current="!organizing ? 'page' : undefined" exact-active-class="">衣橱概览</RouterLink>
+      <RouterLink :to="insightsLocation(route.query, 'duplicates')" :aria-current="organizing ? 'page' : undefined" exact-active-class="">待整理</RouterLink>
+    </nav>
+    <WardrobeAuditPanel v-if="organizing" />
+    <StatusPanel v-else-if="busy" loading title="正在读取衣橱统计" />
+    <StatusPanel v-else-if="error" error retry title="衣橱统计加载失败" :message="error" @retry="run" />
     <template v-else-if="data">
       <dl class="insights-totals" aria-label="衣橱概况">
         <div><dt>已确认衣物</dt><dd>{{ data.summary.totalItems }}<small> 件</small></dd></div>
@@ -81,7 +85,7 @@ function detail(item) {
               <h3 class="body-small">{{ group.title }}</h3>
               <ul v-if="group.items.length" class="insight-items">
                 <li v-for="item in group.items" :key="item.id">
-                  <RouterLink :to="detail(item)">
+                  <RouterLink :to="insightItemLocation(route.query, item.id)">
                     <AppImage :path="item.thumb_url || item.image_url" />
                     <span class="wrap">{{ item.name }}<small v-if="group.top" class="meta">参与 {{ item.usageCount }} 套</small></span>
                   </RouterLink>
@@ -99,6 +103,9 @@ function detail(item) {
 </template>
 
 <style scoped>
+.insights-switch { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.insights-switch a { display: grid; place-items: center; min-height: var(--touch); padding: 0 16px; color: var(--muted); border-bottom: 2px solid transparent; }
+.insights-switch a[aria-current="page"] { border-color: var(--brand); color: var(--brand-pressed); font-weight: 650; }
 .insights-totals, .insights-distributions, .insights-usage-groups { display: grid; gap: 12px; }
 .insights-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .insights-totals div, .insights-panel { padding: clamp(12px, 2vw, 22px); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); }

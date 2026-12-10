@@ -18,7 +18,21 @@ export function itemQuery(values) {
     const { referenceItem, referenceImage } = values
     return { ...wardrobeQuery(values), from: 'image-search', referenceItem, referenceImage }
   }
-  return { ...wardrobeQuery(values), ...(values.from === 'insights' && { from: 'insights' }) }
+  if (values.from === 'insights') return { ...insightsLocation(values, values.audit).query, from: 'insights' }
+  return wardrobeQuery(values)
+}
+
+export function insightsLocation(values, audit) {
+  const query = wardrobeQuery(values)
+  if (typeof audit === 'string' && audit) query.audit = audit
+  return { path: '/wardrobe/insights', query }
+}
+
+export function insightItemLocation(values, id, edit = false) {
+  return {
+    path: '/wardrobe/items/' + encodeURIComponent(id) + (edit ? '/edit' : ''),
+    query: { ...insightsLocation(values, values.audit).query, from: 'insights' },
+  }
 }
 
 export function itemBack(route) {
@@ -26,7 +40,7 @@ export function itemBack(route) {
     const { referenceItem, referenceImage } = route.query
     return imageSearchLocation(route, { referenceItem, referenceImage })
   }
-  if (route.query.from === 'insights') return { path: '/wardrobe/insights', query: wardrobeQuery(route.query) }
+  if (route.query.from === 'insights') return insightsLocation(route.query, route.query.audit)
   return wardrobeBack(route)
 }
 

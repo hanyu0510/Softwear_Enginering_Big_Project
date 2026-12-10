@@ -11,6 +11,13 @@ export const replaceItemImage = (id, imageFileId, signal) =>
   api(itemPath(id) + '/replace-image', { method: 'POST', body: { imageFileId }, signal })
 export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
 export const fetchWardrobeInsights = signal => api('/wardrobe/insights', { signal })
+export const fetchWardrobeAudit = signal => api('/wardrobe/audit', { signal })
+export const ignoreWardrobeDuplicate = (leftItemId, rightItemId) =>
+  api('/wardrobe/duplicates/ignore', { method: 'POST', body: { leftItemId, rightItemId } })
+export const mergeWardrobeDuplicate = (keepItemId, removeItemId) =>
+  api('/wardrobe/duplicates/merge', { method: 'POST', body: { keepItemId, removeItemId } })
+export const cleanupWardrobeUploads = fileIds =>
+  api('/wardrobe/orphans/cleanup', { method: 'POST', body: { fileIds } })
 
 export async function uploadItemImage(file, signal) {
   const body = new FormData()

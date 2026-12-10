@@ -346,6 +346,10 @@ textarea.control { min-height: 78px; resize: vertical; }
 .sheet-options { list-style: none; padding: 0; margin: 8px 0 0; }
 .sheet-options li + li { border-top: 1px solid var(--line); }
 .sheet-options button { display: block; width: 100%; min-height: 44px; text-align: left; background: transparent; border: 0; padding: 5px 2px; }
+@media (max-width: 599px) {
+  .audit-confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .audit-confirm-actions > .button { width: 100%; min-width: 0; }
+}
 .toast { position: fixed; left: 50%; bottom: calc(16px + var(--safe-bottom)); z-index: 10; pointer-events: none; transform: translateX(-50%); background: var(--ink); color: var(--white); padding: 9px 13px; border-radius: 6px; max-width: min(92vw, 440px); font-size: .875rem; text-align: center; }
 .toast:empty { display: none; }
 .has-tabs .toast { bottom: calc(var(--bottom) + var(--safe-bottom) + 12px); }
