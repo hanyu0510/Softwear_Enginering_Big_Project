@@ -130,9 +130,9 @@ const retry = () => { totalCount(); load() }
     <header class="wardrobe-banner compact-banner">
       <div><h1 class="display">我的衣橱</h1><p class="body-small muted" v-if="inventory">{{ inventory.total }} 件衣物</p></div>
       <div class="actions wardrobe-banner-actions">
+        <RouterLink :to="withContext('/wardrobe/new')" class="button primary"><AppIcon name="plus" />添加衣物</RouterLink>
         <RouterLink :to="savedOutfitsBack(route)" class="button secondary">已保存穿搭</RouterLink>
         <RouterLink :to="withContext('/wardrobe/insights')" class="button secondary">衣橱体检</RouterLink>
-        <RouterLink :to="withContext('/wardrobe/new')" class="button primary"><AppIcon name="plus" />添加衣物</RouterLink>
       </div>
     </header>
     <WardrobeSectionNav />
@@ -232,6 +232,10 @@ const retry = () => { totalCount(); load() }
 </template>
 
 <style scoped>
+@media (max-width: 400px) {
+  .wardrobe-banner-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wardrobe-banner-actions .primary { grid-column: 1 / -1; }
+}
 .wardrobe-tools { margin-top: 8px; }
 .batch-toolbar { position: sticky; top: var(--top); z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 12px 0; padding: 8px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
 .batch-toolbar > [role="status"] { flex-basis: 100%; }

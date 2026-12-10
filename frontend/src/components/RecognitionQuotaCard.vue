@@ -26,7 +26,7 @@ const labels = {
       <div><dt>每日额度</dt><dd>{{ state === 'unknown' ? '—' : (quota?.dailyLimit ?? '—') }}</dd></div>
       <div><dt>今日剩余</dt><dd>{{ state === 'unknown' ? '—' : (quota?.remainingToday ?? '—') }}</dd></div>
     </dl>
-    <p v-if="state === 'unavailable'" class="meta">剩余额度不会启用识图服务，仍可手动添加衣物。</p>
+    <p v-if="state === 'unavailable'" class="meta">你仍可手动添加衣物。</p>
     <p v-else-if="state === 'mock'" class="meta">演示结果仅用于检查操作流程。</p>
     <p v-else class="meta">额度以服务端记录的识图调用次数为准，一张图里的候选衣物不会依件计数。</p>
   </section>

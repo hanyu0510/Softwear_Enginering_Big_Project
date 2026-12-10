@@ -27,7 +27,7 @@ const notificationKinds = {
   like: { icon: 'heart', text: '赞了你的帖子' },
   bookmark: { icon: 'bookmark', text: '收藏了你的帖子' },
   comment: { icon: 'comment', text: '评论了你的帖子' },
-  reply: { icon: 'next', text: '回复了你的评论' },
+  reply: { icon: 'reply', text: '回复了你的评论' },
   follow: { icon: 'user', text: '关注了你' },
 }
 let active = true
@@ -124,4 +124,8 @@ async function mark(row, event) {
 .notification-icon { display: grid; place-items: center; height: 34px; width: 34px; border-radius: 50%; color: var(--brand-pressed); background: var(--oat); }
 .notification-sender { display: flex; align-items: center; flex-wrap: wrap; column-gap: 7px; margin: 5px 0; }
 .notification-sender a { color: var(--brand-pressed); font-weight: 600; min-height: var(--touch); }
+@media (max-width: 420px) {
+  .notification-copy, .notification-actions { flex-basis: 100%; }
+  .notification-actions > .button { flex: 1 1 auto; }
+}
 </style>

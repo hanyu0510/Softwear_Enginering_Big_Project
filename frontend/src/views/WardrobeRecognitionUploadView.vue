@@ -120,12 +120,14 @@ async function start() {
     <div class="recognition-upload">
       <section class="recognition-photo stack" aria-label="衣物照片">
         <AppImage v-if="hasPhoto" class="recognition-preview" :preview="preview" :path="entry?.upload?.url" alt="本次衣物照片" eager />
-        <input id="recognition-photo" type="file" class="file-input" accept="image/jpeg,image/png,image/webp" :disabled="busy" @change="choose">
-        <label for="recognition-photo" :class="hasPhoto ? 'button secondary' : 'upload-drop'" :aria-disabled="busy">
-          <span v-if="hasPhoto">重新选择图片</span>
-          <span v-else><AppIcon name="image" /><strong>选择衣物图片</strong><br><small class="meta">JPEG / PNG / WebP · 大图自动压缩</small></span>
-        </label>
-        <AppButton v-if="hasPhoto && !locked" variant="secondary" :disabled="busy" @click="clear">取消选择</AppButton>
+        <div :class="{ 'recognition-photo-actions': hasPhoto }">
+          <input id="recognition-photo" type="file" class="file-input" accept="image/jpeg,image/png,image/webp" :disabled="busy" @change="choose">
+          <label for="recognition-photo" :class="hasPhoto ? 'button secondary' : 'upload-drop'" :aria-disabled="busy">
+            <span v-if="hasPhoto">重新选择图片</span>
+            <span v-else><AppIcon name="image" /><strong>选择衣物图片</strong><br><small class="meta">JPEG / PNG / WebP · 大图自动压缩</small></span>
+          </label>
+          <AppButton v-if="hasPhoto && !locked" variant="secondary" :disabled="busy" @click="clear">取消选择</AppButton>
+        </div>
         <p v-if="locked" class="meta">如选择另一张照片，原请求可能仍在服务端处理。</p>
         <p v-if="invalidImage" class="notice is-error wrap" role="alert">{{ invalidImage }}</p>
       </section>
@@ -165,7 +167,9 @@ async function start() {
 <style scoped>
 .recognition-upload { display: grid; gap: 16px; align-items: start; }
 .recognition-photo { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--paper); }
-.recognition-photo .upload-drop { min-height: 190px; }
+.recognition-photo .upload-drop { min-height: clamp(120px, 24vw, 165px); }
+.recognition-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.recognition-photo-actions .button { flex: 1 1 110px; }
 .recognition-preview { height: clamp(220px, 42vw, 470px); }
 .recognition-preview :deep(img) { object-fit: contain; }
 .recognition-alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

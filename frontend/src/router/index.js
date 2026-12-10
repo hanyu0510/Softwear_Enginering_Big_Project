@@ -21,7 +21,10 @@ const router = createRouter({
     { path: '/login', component: () => import('../views/LoginView.vue'), meta: { account: true } },
     { path: '/admin', redirect: '/admin/reports' },
     { path: '/admin/login', component: () => import('../views/AdminLoginView.vue'), meta: { admin: true } },
-    { path: '/admin/reports', component: () => import('../views/AdminReviewView.vue'), meta: { admin: true, adminOnly: true } },
+    ...['reports', 'actions', 'accounts', 'settings'].map(adminSection => ({
+      path: '/admin/' + adminSection, component: () => import('../views/AdminReviewView.vue'),
+      meta: { admin: true, adminOnly: true, adminSection },
+    })),
     { path: '/register', component: () => import('../views/RegisterView.vue'), meta: { account: true } },
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue'), meta: { account: true } },
     ...tabs.map(({ path, label, component }) => ({ path, component, meta: { showTabBar: true, private: true, title: label } })),

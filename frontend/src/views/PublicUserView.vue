@@ -66,7 +66,10 @@ function go(number) {
       </header>
       <section class="section stack" aria-labelledby="public-works">
         <h2 id="public-works" class="section-title">公开作品</h2>
-        <StatusPanel v-if="!own && !supportedAuthor" title="作品暂不可读取" message="当前作品接口不接受此账号的作者标识，公开资料和关注仍可使用。" />
+        <StatusPanel v-if="!own && !supportedAuthor" title="暂时无法加载该用户的作品"
+          message="目前无法展示作品列表。你仍可查看公开资料和关注此用户。">
+          <RouterLink :to="publicUserBack(route)" class="button secondary">返回原页面</RouterLink>
+        </StatusPanel>
         <StatusPanel v-else-if="works.busy.value" loading title="正在读取公开作品" />
         <StatusPanel v-else-if="works.error.value" error retry title="作品加载失败" :message="works.error.value" @retry="works.run(page)" />
         <StatusPanel v-else-if="!worksData?.list.length" title="暂无公开作品" />

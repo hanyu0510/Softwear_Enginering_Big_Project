@@ -47,8 +47,15 @@ export async function ownsItem(item, signal) {
   }
 }
 
+const colorGroupLabels = new Map([
+  ['white', '白色'], ['black', '黑色'], ['gray', '灰色'], ['beige', '米色'],
+  ['brown', '棕色'], ['blue', '蓝色'], ['red', '红色'], ['pink', '粉色'],
+  ['green', '绿色'], ['yellow', '黄色'], ['purple', '紫色'],
+])
+
 export function labelFor(key, value) {
-  return session.dictionary?.[key]?.find(entry => entry.value === value)?.label || value || '未设置'
+  const label = session.dictionary?.[key]?.find(entry => entry.value === value)?.label
+  return label || (key === 'colors' && colorGroupLabels.get(value)) || value || '未设置'
 }
 
 export async function prepareImage(file) {

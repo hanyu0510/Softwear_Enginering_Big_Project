@@ -173,10 +173,12 @@ function touchEnd(event) {
 <style scoped>
 .community-type { max-width: 75px; flex: none; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px; }
 .desktop-search.with-type { grid-template-columns: auto auto minmax(0, 1fr) auto; }
-.community-tag { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.community-tag { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .community-tag .control { flex: 0 1 15rem; width: min(100%, 15rem); min-width: 0; }
 .community-people { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); }
 @media (max-width: 539px) {
+  .feed-toolbar .underline-nav { column-gap: 7px; }
+  .community-tag .control { flex: 1 1 125px; }
   .feed-toolbar-search { flex-wrap: wrap; gap: .25rem; }
   .feed-toolbar-search .community-search-summary { flex-basis: 100%; }
   .feed-toolbar-search .community-tools { margin-left: auto; }

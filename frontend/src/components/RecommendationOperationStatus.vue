@@ -41,9 +41,12 @@ const details = computed(() => {
 </script>
 
 <template>
-  <section class="recommend-operation" :aria-busy="waiting || undefined">
+  <RouterLink v-if="operation.status === 'success' && resultLink" :to="resultLink" class="button secondary" @click="$emit('view', operation)">
+    {{ operation.originId ? '查看重新推荐的搭配' : '查看上次推荐' }}
+  </RouterLink>
+  <section v-else-if="operation.status !== 'success'" class="recommend-operation" :aria-busy="waiting || undefined">
     <div class="recommend-operation-heading">
-      <span class="recommend-operation-icon" aria-hidden="true"><AppIcon :name="operation.status === 'success' ? 'check' : 'hanger'" /></span>
+      <span class="recommend-operation-icon" aria-hidden="true"><AppIcon name="hanger" /></span>
       <div :role="operation.status === 'failed' || operation.status === 'conflict' ? 'alert' : 'status'">
         <h3 class="section-title">{{ title }} <span v-if="waiting" class="spinner" aria-hidden="true" /></h3>
         <p v-if="message" class="body-small muted wrap">{{ message }}</p>
@@ -64,9 +67,6 @@ const details = computed(() => {
     </dl>
     <p v-if="restriction" class="body-small muted wrap">{{ restriction }}</p>
     <AppButton v-else-if="recovering" variant="secondary" :disabled="recoveryBusy" @click="$emit('recover', operation.key)">恢复推荐结果</AppButton>
-    <RouterLink v-if="operation.status === 'success' && resultLink" :to="resultLink" class="button secondary" @click="$emit('view', operation)">
-      查看推荐结果
-    </RouterLink>
   </section>
 </template>
 

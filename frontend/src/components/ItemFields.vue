@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { session } from '../api/session'
+import { labelFor } from '../api/wardrobe'
 import { itemWarmthLabel } from '../itemWarmth'
 import ItemExtraFields from './ItemExtraFields.vue'
 import TagPicker from './TagPicker.vue'
@@ -38,7 +39,7 @@ const customPrimaryColor = computed(() => {
         <input v-if="colorText" id="item-color" v-model="fields.color" class="control" maxlength="32" placeholder="可选，输入主要颜色">
         <select v-else id="item-color" v-model="fields.color" class="control">
           <option value="">未设置</option>
-          <option v-if="customPrimaryColor" :value="customPrimaryColor">{{ customPrimaryColor }}</option>
+          <option v-if="customPrimaryColor" :value="customPrimaryColor">{{ labelFor('colors', customPrimaryColor) }}</option>
           <option v-for="entry in session.dictionary.colors" :key="entry.value" :value="entry.value">{{ entry.label }}</option>
         </select>
       </div>
