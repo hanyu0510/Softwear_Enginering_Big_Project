@@ -1,0 +1,55 @@
+<script setup>
+import { computed } from 'vue'
+import AppButton from './AppButton.vue'
+import AppIcon from './AppIcon.vue'
+
+const props = defineProps({
+  city: Object, date: String, forecast: Object, busy: Boolean, disabled: Boolean,
+  status: String, problem: String, unavailable: String,
+})
+defineEmits(['fetch'])
+const weatherIcon = computed(() => ({ 晴: 'sun', 雨: 'cloud-rain', 雪: 'snowflake' })[props.forecast?.condition] || 'cloud')
+const temperature = value => value == null ? '—' : value + '°C'
+</script>
+
+<template>
+  <section class="recommend-weather" aria-labelledby="recommend-weather-heading" :aria-busy="busy || undefined">
+    <div class="forecast-heading">
+      <span class="forecast-icon"><AppIcon :name="weatherIcon" /></span>
+      <div>
+        <h3 id="recommend-weather-heading" class="section-title">{{ forecast?.cityName || city?.cityName || '当地天气' }}</h3>
+        <p class="meta">{{ forecast?.date || date || '待选日期' }}</p>
+      </div>
+      <div class="forecast-caption">
+        <strong>{{ forecast?.condition || '—' }}</strong>
+        <p class="meta" role="status">{{ status }}</p>
+      </div>
+    </div>
+    <dl class="forecast-metrics">
+      <div><dt>最低气温</dt><dd>{{ temperature(forecast?.temperatureMinC) }}</dd></div>
+      <div><dt>最高气温</dt><dd>{{ temperature(forecast?.temperatureMaxC) }}</dd></div>
+      <div><dt>降水概率</dt><dd>{{ forecast?.rainProbability == null ? '—' : forecast.rainProbability + '%' }}</dd></div>
+    </dl>
+    <div class="forecast-actions">
+      <AppButton variant="secondary" :disabled="disabled || !!unavailable" :busy="busy"
+        :aria-describedby="unavailable || problem ? 'recommend-weather-availability' : undefined" @click="$emit('fetch')">
+        {{ forecast || problem ? '重新获取天气' : '获取天气' }}
+      </AppButton>
+      <p v-if="unavailable || problem" id="recommend-weather-availability" class="meta wrap">{{ unavailable || problem }}</p>
+      <p v-else-if="forecast?.source" class="meta">{{ forecast.source === 'MOCK_TEST_ONLY' ? '模拟天气' : forecast.source }}</p>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.recommend-weather { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.forecast-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.forecast-heading h3 { overflow-wrap: anywhere; }
+.forecast-icon { display: grid; place-items: center; width: 38px; aspect-ratio: 1; border-radius: 50%; color: var(--brand-pressed); background: var(--oat); }
+.forecast-caption { text-align: right; }
+.forecast-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0; padding-block: 9px; border-block: 1px solid var(--line); text-align: center; }
+.forecast-metrics dt { color: var(--muted); font-size: .75rem; }
+.forecast-metrics dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.forecast-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.forecast-actions p { flex: 1 1 9rem; }
+</style>

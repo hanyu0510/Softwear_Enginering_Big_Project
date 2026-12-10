@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { ApiError, describeError, invalidSession, send, stale } from './http'
+import { clearRecommendationRequestStorage } from './recommendationRequestStorage'
 
 const key = 'yida.access'
 const prefix = '/api/v1'
@@ -19,6 +20,7 @@ function storeToken(token) {
 }
 
 function clearIdentity() {
+  clearRecommendationRequestStorage()
   session.viewerVersion++
   storeToken('')
   session.user = session.dictionary = session.config = null
