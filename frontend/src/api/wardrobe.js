@@ -19,6 +19,13 @@ export const mergeWardrobeDuplicate = (keepItemId, removeItemId) =>
 export const cleanupWardrobeUploads = fileIds =>
   api('/wardrobe/orphans/cleanup', { method: 'POST', body: { fileIds } })
 
+const wishPath = id => '/wish-items/' + encodeURIComponent(id)
+export const fetchWishlist = signal => api('/wish-items', { signal })
+export const addWishlistItem = sourceItemId =>
+  api('/wish-items', { method: 'POST', body: { source_item_id: sourceItemId } })
+export const removeWishlistItem = id => api(wishPath(id), { method: 'DELETE' })
+export const copyWishlistItem = id => api(wishPath(id) + '/copy-to-wardrobe', { method: 'POST' })
+
 export async function uploadItemImage(file, signal) {
   const body = new FormData()
   body.append('file', file)

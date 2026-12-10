@@ -31,6 +31,7 @@ const router = createRouter({
     { path: '/outfit/history', component: () => import('../views/RecommendationHistoryView.vue'), meta: { private: true, title: '推荐历史', back: '/outfit' } },
     { path: '/outfit/results/:id', component: () => import('../views/OutfitResultView.vue'), meta: { private: true, title: '推荐结果', back: recommendationBack, returnScroll: true } },
     { path: '/wardrobe/insights', component: () => import('../views/WardrobeInsightsView.vue'), meta: { private: true, title: '衣橱体检', back: wardrobeBack, returnScroll: true } },
+    { path: '/wardrobe/wishlist', component: () => import('../views/WardrobeWishlistView.vue'), meta: { private: true, title: '心愿衣橱', showTabBar: true } },
     { path: '/wardrobe/outfits', component: () => import('../views/SavedOutfitsView.vue'), meta: { private: true, title: '已保存穿搭', back: wardrobeBack, returnScroll: true } },
     { path: '/wardrobe/outfits/new', component: () => import('../views/SavedOutfitEditorView.vue'), meta: { private: true, title: '创建穿搭', back: savedOutfitsBack, returnScroll: true } },
     { path: '/wardrobe/outfits/:id/edit', component: () => import('../views/SavedOutfitEditorView.vue'), meta: { private: true, title: '编辑穿搭', back: savedOutfitLocation, returnScroll: true } },

@@ -56,7 +56,8 @@ function previous(event) {
       <RouterView v-else :key="(route.meta.admin ? 'admin' : session.viewerVersion) + ':' + route.path" />
     </main>
     <nav v-if="route.meta.showTabBar" class="tab-bar" aria-label="主要导航">
-      <RouterLink v-for="tab in tabs" :key="tab.path" :to="tab.path" class="tab" :aria-current="route.path === tab.path ? 'page' : undefined">
+      <RouterLink v-for="tab in tabs" :key="tab.path" :to="tab.path" class="tab"
+        :aria-current="route.path === tab.path || tab.path === '/wardrobe' && route.path === '/wardrobe/wishlist' ? 'page' : undefined">
         <AppIcon :name="tab.icon" /><span>{{ tab.label }}</span>
       </RouterLink>
     </nav>

@@ -14,6 +14,7 @@ import AppImage from '../components/AppImage.vue'
 import AppSheet from '../components/AppSheet.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 import WardrobeBatchSheet from '../components/WardrobeBatchSheet.vue'
+import WardrobeSectionNav from '../components/WardrobeSectionNav.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -134,6 +135,7 @@ const retry = () => { totalCount(); load() }
         <RouterLink :to="withContext('/wardrobe/new')" class="button primary"><AppIcon name="plus" />添加衣物</RouterLink>
       </div>
     </header>
+    <WardrobeSectionNav />
     <div class="wardrobe-modes actions" role="group" aria-label="衣橱搜索模式">
       <button class="text-button" type="button" :aria-pressed="!natural" @click="changeMode(false)">普通搜索</button>
       <button class="text-button" type="button" :aria-pressed="natural" @click="changeMode(true)">自然语言搜索</button>

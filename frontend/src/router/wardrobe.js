@@ -9,6 +9,15 @@ export function wardrobeQuery(values) {
 
 export const wardrobeBack = route => ({ path: '/wardrobe', query: wardrobeQuery(route.query) })
 
+export const wishlistLocation = values => ({ path: '/wardrobe/wishlist', query: wardrobeQuery(values) })
+
+export function wishlistItemLocation(values, id) {
+  return {
+    path: '/wardrobe/items/' + encodeURIComponent(id),
+    query: { ...wardrobeQuery(values), from: 'wishlist' },
+  }
+}
+
 export function imageSearchLocation(route, reference = {}) {
   return { path: '/wardrobe/image-search', query: { ...wardrobeQuery(route.query), ...reference } }
 }
@@ -19,6 +28,7 @@ export function itemQuery(values) {
     return { ...wardrobeQuery(values), from: 'image-search', referenceItem, referenceImage }
   }
   if (values.from === 'insights') return { ...insightsLocation(values, values.audit).query, from: 'insights' }
+  if (values.from === 'wishlist') return { ...wardrobeQuery(values), from: 'wishlist' }
   return wardrobeQuery(values)
 }
 
@@ -41,6 +51,7 @@ export function itemBack(route) {
     return imageSearchLocation(route, { referenceItem, referenceImage })
   }
   if (route.query.from === 'insights') return insightsLocation(route.query, route.query.audit)
+  if (route.query.from === 'wishlist') return wishlistLocation(route.query)
   return wardrobeBack(route)
 }
 

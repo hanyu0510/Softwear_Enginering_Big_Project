@@ -13,6 +13,7 @@ import AppImage from '../components/AppImage.vue'
 import AppIcon from '../components/AppIcon.vue'
 import ItemColorLabel from '../components/ItemColorLabel.vue'
 import ItemPhotoSheet from '../components/ItemPhotoSheet.vue'
+import ItemWishlistAction from '../components/ItemWishlistAction.vue'
 import RemoveDialog from '../components/RemoveDialog.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 
@@ -22,6 +23,7 @@ const id = route.params.id
 const { data: item, busy, error, failure, run } = useRequest(signal => fetchItem(id, signal))
 const { data: owner, error: permissionError, run: checkOwner } = useRequest(ownsItemRequest)
 const missing = computed(() => failure.value?.status === 404)
+const backLabel = computed(() => ({ insights: '返回衣橱体检', wishlist: '返回心愿衣橱' })[route.query.from] || '返回衣橱')
 const pending = ref(false)
 const removing = ref(false)
 const showRemoval = ref(false)
@@ -84,7 +86,7 @@ async function remove() {
   <section v-if="busy || error" class="screen screen-form">
     <StatusPanel v-if="busy" loading title="正在读取衣物" />
     <StatusPanel v-else-if="missing" title="衣物已不存在或不可查看" :message="error">
-      <RouterLink :to="itemBack(route)" class="button secondary">{{ route.query.from === 'insights' ? '返回衣橱体检' : '返回衣橱' }}</RouterLink>
+      <RouterLink :to="itemBack(route)" class="button secondary">{{ backLabel }}</RouterLink>
     </StatusPanel>
     <StatusPanel v-else error retry title="无法读取衣物" :message="error" @retry="run" />
   </section>
@@ -113,6 +115,7 @@ async function remove() {
         </button>
         <AppButton variant="danger" :disabled="pending || removing" @click="showRemoval = true">删除衣物</AppButton>
       </div>
+      <ItemWishlistAction v-else-if="owner === false && item.visibility === 'public' && item.verify_status === 'confirmed'" :item-id="id" />
       <p v-else-if="permissionError" class="notice is-error section wrap" role="alert">
         {{ permissionError }} <button class="text-button" @click="checkOwner(item)">重试权限检查</button>
       </p>
