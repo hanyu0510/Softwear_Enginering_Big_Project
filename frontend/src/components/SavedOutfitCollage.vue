@@ -5,12 +5,13 @@ import AppImage from './AppImage.vue'
 defineProps({
   items: { type: Array, required: true },
   cover: Boolean,
+  label: { type: String, default: '穿搭拼贴，按照保存顺序' },
 })
 </script>
 
 <template>
   <ol v-if="items.length || cover" class="outfit-preview" :class="{ 'preview-cover': cover }"
-    :data-count="items.length" aria-label="穿搭拼贴，按照保存顺序">
+    :data-count="items.length" :aria-label="label">
     <li v-for="(item, index) in items" :key="item.itemId" class="outfit-preview-tile">
       <AppImage v-if="item.available && item.current" class="preview-image"
         :path="cover ? (item.current.thumb_url || item.current.image_url) : (item.current.image_url || item.current.thumb_url)"

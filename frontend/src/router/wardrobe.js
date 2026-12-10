@@ -1,3 +1,6 @@
+import { pageNumber } from './profile'
+import { historyResultQuery } from './recommendation'
+
 export const wardrobeFilters = ['category', 'keyword', 'season', 'color']
 
 export function wardrobeQuery(values) {
@@ -29,6 +32,9 @@ export function itemQuery(values) {
   }
   if (values.from === 'insights') return { ...insightsLocation(values, values.audit).query, from: 'insights' }
   if (values.from === 'wishlist') return { ...wardrobeQuery(values), from: 'wishlist' }
+  if (values.from === 'recommendation' && typeof values.recommendationId === 'string' && values.recommendationId) {
+    return { from: 'recommendation', recommendationId: values.recommendationId, historyPage: values.historyPage }
+  }
   return wardrobeQuery(values)
 }
 
@@ -52,6 +58,12 @@ export function itemBack(route) {
   }
   if (route.query.from === 'insights') return insightsLocation(route.query, route.query.audit)
   if (route.query.from === 'wishlist') return wishlistLocation(route.query)
+  if (route.query.from === 'recommendation' && typeof route.query.recommendationId === 'string' && route.query.recommendationId) {
+    return {
+      path: '/outfit/results/' + encodeURIComponent(route.query.recommendationId),
+      query: route.query.historyPage ? historyResultQuery(pageNumber(route.query.historyPage)) : {},
+    }
+  }
   return wardrobeBack(route)
 }
 

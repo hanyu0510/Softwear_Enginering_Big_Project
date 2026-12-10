@@ -23,7 +23,7 @@ const id = route.params.id
 const { data: item, busy, error, failure, run } = useRequest(signal => fetchItem(id, signal))
 const { data: owner, error: permissionError, run: checkOwner } = useRequest(ownsItemRequest)
 const missing = computed(() => failure.value?.status === 404)
-const backLabel = computed(() => ({ insights: '返回衣橱体检', wishlist: '返回心愿衣橱' })[route.query.from] || '返回衣橱')
+const backLabel = computed(() => ({ insights: '返回衣橱体检', wishlist: '返回心愿衣橱', recommendation: '返回推荐结果' })[route.query.from] || '返回衣橱')
 const pending = ref(false)
 const removing = ref(false)
 const showRemoval = ref(false)

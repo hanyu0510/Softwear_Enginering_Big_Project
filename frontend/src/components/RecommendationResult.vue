@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchRecommendation, fetchRecommendationInventory, findSavedRecommendation, write } from '../api/recommendation'
 import { saveOutfit } from '../api/savedOutfits'
 import { session } from '../api/session'
-import { labelFor } from '../api/wardrobe'
+import { fetchWishlist, labelFor } from '../api/wardrobe'
 import { adjustRecommendation, recommendationDraft } from '../composables/useRecommendationDraft'
 import {
   hasMatchingRecommendationRequest, isRecommendationBusy, isRecommendationUnresolved, knownRecommendationConditions,
@@ -13,23 +13,24 @@ import {
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
 import { pageNumber } from '../router/profile'
-import { historyResultQuery, recommendationBack } from '../router/recommendation'
-import { recommendationItemKey, recommendationLockLimit, recommendationSourceLabel } from '../recommendationConditions'
+import { historyResultQuery, recommendationBack, recommendationItemLocation } from '../router/recommendation'
+import { recommendationCreatedAt, recommendationItemKey, recommendationLockLimit, recommendationModeLabel, recommendationPreviewItems, recommendationSourceLabel } from '../recommendationConditions'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
-import AppImage from './AppImage.vue'
 import AppSheet from './AppSheet.vue'
 import RecommendationParsed from './RecommendationParsed.vue'
 import RecommendationOperationStatus from './RecommendationOperationStatus.vue'
 import RecommendationFeedback from './RecommendationFeedback.vue'
+import RecommendationWeatherCard from './RecommendationWeatherCard.vue'
+import SavedOutfitCollage from './SavedOutfitCollage.vue'
 import StatusPanel from './StatusPanel.vue'
-import WeatherLine from './WeatherLine.vue'
 
 const route = useRoute()
 const id = route.params.id
 const router = useRouter()
 const detail = useRequest(signal => fetchRecommendation(id, signal))
 const inventory = useRequest((signal, items) => fetchRecommendationInventory(items, signal))
+const wishes = useRequest(fetchWishlist)
 const saved = useRequest(signal => findSavedRecommendation(id, signal))
 const audit = useRequest(async signal => {
   const result = await fetchRecommendation(id, signal)
@@ -41,6 +42,8 @@ const regenerationAudit = useRequest(signal => fetchRecommendation(id, signal))
 const result = detail.data
 const items = computed(() => result.value?.items || [])
 const containsWish = computed(() => items.value.some(item => item.source === 'wish'))
+const collageItems = computed(() => recommendationPreviewItems(items.value))
+const wishById = computed(() => new Map(wishes.data.value?.list.map(wish => [wish.id, wish]) || []))
 const savedOutfit = saved.data
 const showSave = ref(false)
 const checking = ref(false)
@@ -59,8 +62,16 @@ let active = true
 onScopeDispose(() => { active = false })
 
 function itemName(item) { return item.name || '未命名单品' }
-function category(item) { return inventory.data.value?.byId.get(item.id)?.category }
-const neutral = computed(() => items.value.some(item => !category(item)) || ![3, 4, 5].includes(items.value.length))
+function category(item) {
+  if (item.source === 'owned') return inventory.data.value?.byId.get(item.id)?.category
+  return wishById.value.get(item.id)?.snapshot?.category
+}
+function itemLocation(item) {
+  if (item.available !== true) return null
+  if (item.source === 'owned') return recommendationItemLocation(route, item.id)
+  const wish = wishById.value.get(item.id)
+  return wish?.available && wish.source_item_id ? recommendationItemLocation(route, wish.source_item_id) : null
+}
 const accessibleId = computed(() => detail.failure.value?.status !== 404)
 const hasConfirmed = computed(() => inventory.data.value?.hasConfirmed)
 const emptyTitle = computed(() => hasConfirmed.value === false ? '还没有可用衣物'
@@ -72,17 +83,24 @@ const missingCityNotice = line => line.startsWith('未确定当前城市')
 const failedWeatherNotice = line => line.startsWith('未获取天气')
 const unavailableWeatherNotice = line => line.startsWith('天气暂不可用') || line.startsWith('天气服务暂不可用')
 const weatherProblem = computed(() => {
-  if (warnings.value.some(missingCityNotice)) return '本次搭配未参考城市天气。'
+  if (warnings.value.some(missingCityNotice)) return ''
   if (warnings.value.some(failedWeatherNotice)) return '本次未能获取天气，搭配仅供参考。'
   if (warnings.value.some(unavailableWeatherNotice)) return '本次天气暂不可用。'
   return '本次没有可显示的天气信息。'
+})
+const weatherStatus = computed(() => {
+  if (result.value?.weather) return '本次天气记录'
+  if (warnings.value.some(missingCityNotice)) return '未参考天气'
+  if (warnings.value.some(failedWeatherNotice)) return '获取失败'
+  return '天气暂不可用'
 })
 // Weather notices are shown together so the result does not repeat the same status.
 const notes = computed(() => [...new Set(warnings.value
   .filter(line => !missingCityNotice(line) && !failedWeatherNotice(line) && !unavailableWeatherNotice(line))
   .filter(line => items.value.length || hasConfirmed.value === false || line !== '当前衣橱没有已确认且可用的单品')
   .map(line => /Qwen|API Key/i.test(line) ? '本次根据可识别的场景和风格词提供搭配建议。' : line))])
-const mode = computed(() => ({ rule_based: '规则推荐', generated: '智能推荐' })[result.value?.modelStatus] || '推荐模式未提供')
+const mode = computed(() => recommendationModeLabel(result.value?.modelStatus))
+const created = computed(() => recommendationCreatedAt(result.value?.createdAt))
 
 function planFor(entries, owned) {
   const included = []
@@ -112,7 +130,10 @@ const cannotSave = computed(() => {
 
 async function load() {
   const value = await detail.run()
-  if (value) await Promise.all([inventory.run(value.items), saved.run()])
+  if (!value) return
+  const reads = [inventory.run(value.items), saved.run()]
+  if (value.items.some(item => item.source === 'wish' && item.available === true)) reads.push(wishes.run())
+  await Promise.all(reads)
 }
 load()
 
@@ -288,9 +309,12 @@ async function recoverRegeneration(key) {
 <template>
   <section class="screen recommendation-result-screen">
     <header class="page-lead result-lead">
-      <h1 class="display">今日搭配建议</h1>
+      <h1 class="display">搭配建议</h1>
       <p v-if="result && !detail.error.value" class="body-small muted wrap">{{ [result.sceneText, result.styleText].filter(Boolean).join(' · ') }}</p>
-      <p v-if="result && !detail.error.value" class="tag">{{ mode }}</p>
+      <div v-if="result && !detail.error.value" class="result-context">
+        <span v-if="mode" class="tag">{{ mode }}</span>
+        <time v-if="created" class="meta" :datetime="result.createdAt">{{ created }}</time>
+      </div>
     </header>
     <StatusPanel v-if="detail.busy.value" loading title="正在读取推荐结果" />
     <StatusPanel v-else-if="detail.error.value && !accessibleId" title="推荐结果不存在或不可访问">
@@ -300,25 +324,22 @@ async function recoverRegeneration(key) {
     <div v-else-if="result" class="result-layout">
       <div class="stack">
         <template v-if="items.length">
-          <div class="outfit-collage" :class="neutral ? 'collage-neutral' : 'pieces-' + items.length" aria-label="搭配拼贴">
-            <figure v-for="(item, index) in items" :key="index" class="collage-tile" :class="'collage-' + index">
-              <AppImage v-if="item.available !== false" :path="item.imageUrl" :alt="itemName(item)" eager />
-              <div v-else class="image-frame"><span class="image-placeholder"><AppIcon name="hanger" /></span></div>
-              <figcaption class="collage-label"><span>{{ itemName(item) }}</span>
-                <span v-if="item.available === false" class="tag warning">已失效</span>
-                <span v-else-if="item.source === 'wish'" class="tag">来自心愿</span>
-              </figcaption>
-            </figure>
-          </div>
-          <section>
-            <h2 class="section-title">搭配单品</h2>
+          <SavedOutfitCollage class="result-collage" :items="collageItems" label="搭配拼贴，按照推荐顺序" />
+          <section class="result-pieces" aria-labelledby="result-pieces-heading">
+            <div class="spread"><h2 id="result-pieces-heading" class="section-title">搭配单品</h2><span class="meta">{{ items.length }} 件</span></div>
             <ol class="recommend-items">
               <li v-for="(item, index) in items" :key="index">
-                <span class="wrap">{{ itemName(item) }}</span>
-                <span v-if="item.available === false" class="meta">历史记录 · 衣物已失效</span>
-                <span v-else class="meta">{{ recommendationSourceLabel(item.source) }}<template v-if="category(item)"> · {{ labelFor('categories', category(item)) }}</template></span>
+                <span class="piece-index" aria-hidden="true">{{ index + 1 }}</span>
+                <div class="piece-info">
+                  <span class="wrap">{{ itemName(item) }}</span>
+                  <p class="meta">{{ recommendationSourceLabel(item.source) }}<template v-if="category(item)"> · {{ labelFor('categories', category(item)) }}</template></p>
+                </div>
+                <span v-if="item.available === false" class="tag warning">已失效</span>
+                <RouterLink v-else-if="itemLocation(item)" :to="itemLocation(item)" class="text-button piece-link"
+                  :aria-label="'查看 ' + itemName(item) + ' 的详情'">查看详情 <AppIcon name="next" /></RouterLink>
               </li>
             </ol>
+            <p v-if="wishes.error.value" class="meta" role="status">暂时无法核对心愿单品详情。<button type="button" class="text-button" @click="wishes.run()">重试</button></p>
           </section>
         </template>
         <StatusPanel v-else :loading="inventory.busy.value" :title="inventory.busy.value ? '正在核对衣橱' : emptyTitle" :message="inventory.busy.value ? '' : emptyMessage">
@@ -327,16 +348,8 @@ async function recoverRegeneration(key) {
         <StatusPanel v-if="inventory.error.value" error retry title="衣橱暂未核对" :message="inventory.error.value" @retry="inventory.run(items)" />
       </div>
       <div class="result-meta">
-        <RecommendationParsed v-if="result.parsed" :parsed="result.parsed" />
-        <section v-if="items.length && result.reason" class="result-reason"><h2 class="section-title">为什么这样搭</h2><p class="wrap">{{ result.reason }}</p></section>
-        <section><h2 class="section-title">天气</h2><WeatherLine :weather="result.weather" :problem="weatherProblem" /></section>
-        <section v-if="notes.length" aria-label="推荐提示"><h2 class="section-title">推荐提示</h2>
-          <ul class="result-notes"><li v-for="(line, index) in notes" :key="index">{{ line }}</li></ul>
-        </section>
-        <section v-if="result.local_tips?.length" aria-label="当地穿搭提示"><h2 class="section-title">当地穿搭提示</h2>
-          <ul class="result-notes"><li v-for="(line, index) in result.local_tips" :key="index">{{ line }}</li></ul>
-        </section>
-        <div class="stack">
+        <section v-if="result.reason" class="result-reason"><h2 class="section-title">为什么这样搭</h2><p class="wrap">{{ result.reason }}</p></section>
+        <div class="stack result-actions">
           <RouterLink v-if="savedOutfit" :to="'/wardrobe/outfits/' + encodeURIComponent(savedOutfit.id)" class="button primary">查看已保存穿搭</RouterLink>
           <template v-else-if="items.length">
             <p v-if="saved.error.value" class="notice is-error wrap" role="alert">{{ saved.error.value }} <button type="button" class="text-button" @click="saved.run()">重新核对套装</button></p>
@@ -354,9 +367,19 @@ async function recoverRegeneration(key) {
           <RecommendationOperationStatus v-for="operation in operations" :key="operation.key" :operation="operation"
             :result-link="regenerationLink(operation)" :recovery-busy="checking || checkingRegeneration || regenerationBusy"
             @recover="recoverRegeneration" @view="rememberRegeneration" />
-          <AppButton v-if="items.length" variant="secondary" :disabled="checking || checkingRegeneration || regenerationBusy" @click="openRegenerate">重新推荐</AppButton>
-          <RouterLink to="/outfit" class="button secondary" @click="adjust">返回调整输入</RouterLink>
+          <div class="result-alternatives" :class="{ 'single-action': !items.length }">
+            <AppButton v-if="items.length" variant="secondary" :disabled="checking || checkingRegeneration || regenerationBusy" @click="openRegenerate">重新推荐</AppButton>
+            <RouterLink to="/outfit" class="button secondary" @click="adjust">返回调整输入</RouterLink>
+          </div>
         </div>
+        <RecommendationParsed v-if="result.parsed" :parsed="result.parsed" />
+        <RecommendationWeatherCard read-only :forecast="result.weather" :status="weatherStatus" :problem="result.weather ? '' : weatherProblem" />
+        <section v-if="notes.length" aria-label="推荐提示"><h2 class="section-title">推荐提示</h2>
+          <ul class="result-notes"><li v-for="(line, index) in notes" :key="index">{{ line }}</li></ul>
+        </section>
+        <section v-if="result.local_tips?.length" aria-label="当地穿搭提示"><h2 class="section-title">当地穿搭提示</h2>
+          <ul class="result-notes"><li v-for="(line, index) in result.local_tips" :key="index">{{ line }}</li></ul>
+        </section>
         <RecommendationFeedback :id="id" />
       </div>
     </div>
@@ -411,3 +434,18 @@ async function recoverRegeneration(key) {
     </AppSheet>
   </section>
 </template>
+
+<style scoped>
+.result-context { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 9px; }
+.result-collage { width: 100%; }
+.result-reason { padding-top: 0; border-top: 0; }
+.result-reason p { white-space: pre-line; }
+.result-pieces .recommend-items li { display: grid; grid-template-columns: 1.625rem minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.piece-index { display: grid; place-items: center; width: 25px; aspect-ratio: 1; border-radius: 50%; background: var(--oat); color: var(--brand-pressed); font-size: .75rem; }
+.piece-info p { margin-top: 2px; }
+.piece-link { display: inline-flex; align-items: center; gap: 2px; padding-inline: 4px; white-space: nowrap; }
+.piece-link .icon { width: 15px; height: 15px; }
+.result-actions { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.result-alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.result-alternatives.single-action { grid-template-columns: minmax(0, 1fr); }
+</style>

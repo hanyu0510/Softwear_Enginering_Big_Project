@@ -6,8 +6,9 @@ import { labelFor } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { pageNumber, pageQuery } from '../router/profile'
 import { historyResultQuery } from '../router/recommendation'
+import { recommendationCreatedAt, recommendationModeLabel, recommendationPreviewItems } from '../recommendationConditions'
 import AppButton from '../components/AppButton.vue'
-import AppImage from '../components/AppImage.vue'
+import SavedOutfitCollage from '../components/SavedOutfitCollage.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 
 const route = useRoute()
@@ -15,7 +16,6 @@ const router = useRouter()
 const page = computed(() => pageNumber(route.query.page))
 const pageSize = 8
 const { data, busy, error, run } = useRequest((signal, page) => fetchRecommendationHistory({ page, pageSize }, signal))
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 // Browser back can restore scroll before the list has finished loading and laid out.
 let savedScroll = history.state?.current === route.fullPath && history.state?.forward?.startsWith('/outfit/results/')
   ? history.state.scroll
@@ -28,11 +28,14 @@ function resultLink(entry) {
 function summary(entry) {
   return entry.sceneText?.trim() || (entry.parsed?.scene && labelFor('occasions', entry.parsed.scene)) || '穿搭推荐'
 }
-function dateText(value) {
-  const timestamp = Date.parse(value)
-  return Number.isFinite(timestamp) ? dateFormat.format(timestamp) : '生成时间未提供'
-}
-function covers(entry) { return entry.items.filter(item => item.available === true && item.imageUrl).slice(0, 3) }
+const entries = computed(() => (data.value?.list || []).map(entry => ({
+  ...entry,
+  cover: recommendationPreviewItems(entry.items.slice(0, 3)),
+  created: recommendationCreatedAt(entry.createdAt),
+  mode: recommendationModeLabel(entry.modelStatus),
+  wish: entry.items.some(item => item.source === 'wish'),
+  unavailable: entry.items.filter(item => item.available === false).length,
+})))
 
 async function load() {
   const requestedPage = page.value
@@ -66,20 +69,20 @@ watch(page, load, { immediate: true })
     </StatusPanel>
     <template v-else-if="data">
       <ul class="history-list">
-        <li v-for="entry in data.list" :key="entry.id">
+        <li v-for="entry in entries" :key="entry.id">
           <article>
             <RouterLink :to="resultLink(entry)" class="history-card">
-              <div v-if="covers(entry).length" class="history-covers">
-                <AppImage v-for="(item, index) in covers(entry)" :key="index" :path="item.imageUrl" />
-              </div>
+              <SavedOutfitCollage class="history-cover" :items="entry.cover" cover aria-hidden="true" />
               <div class="history-copy">
-                <time class="meta" :datetime="entry.createdAt">{{ dateText(entry.createdAt) }}</time>
+                <time v-if="entry.created" class="meta" :datetime="entry.createdAt">{{ entry.created }}</time>
                 <h2 class="section-title wrap">{{ summary(entry) }}</h2>
                 <p v-if="entry.styleText" class="body-small wrap">{{ entry.styleText }}</p>
-                <p v-if="entry.items.length" class="meta wrap">
-                  {{ entry.items.map(item => (item.name || '未命名单品') + (item.available === false ? '（已失效）' : '')).join('、') }}
-                </p>
-                <p v-else class="meta">这次未生成搭配单品。</p>
+                <div class="history-tags">
+                  <span v-if="entry.mode" class="tag">{{ entry.mode }}</span>
+                  <span class="meta">{{ entry.items.length ? entry.items.length + ' 件单品' : '未生成单品' }}</span>
+                  <span v-if="entry.wish" class="meta">含心愿衣物</span>
+                  <span v-if="entry.unavailable" class="tag warning">{{ entry.unavailable }} 件已失效</span>
+                </div>
               </div>
             </RouterLink>
           </article>
@@ -95,12 +98,17 @@ watch(page, load, { immediate: true })
 </template>
 
 <style scoped>
-.history-list { list-style: none; margin: 0; display: grid; gap: 14px; }
-.history-card { display: grid; align-content: start; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); height: 100%; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.history-list article { height: 100%; }
+.history-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); height: 100%; overflow: hidden; }
 .history-card:hover { border-color: var(--control); }
-.history-covers { display: flex; background: var(--oat); height: clamp(96px, 15vw, 160px); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: hidden; }
-.history-covers :deep(.image-frame) { flex: 1; min-width: 0; height: 100%; border-radius: 0; }
-.history-copy { padding: 14px 16px 16px; display: grid; align-content: start; gap: 4px; min-width: 0; }
+.history-cover { width: 100%; min-width: 0; height: 100%; min-height: 135px; max-height: 160px; padding: 5px; }
+.history-copy { padding: 12px 14px; display: grid; align-content: center; gap: 4px; min-width: 0; }
+.history-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-top: 4px; }
+.history-copy h2 { font-size: .96rem; }
+@media (max-width: 420px) {
+  .history-copy { padding-inline: 9px; }
+}
 @media (min-width: 650px) {
   .history-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

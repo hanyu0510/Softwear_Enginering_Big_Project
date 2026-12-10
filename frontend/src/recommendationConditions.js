@@ -5,6 +5,20 @@ const chinaCalendar = new Intl.DateTimeFormat('en-CA', {
 export const recommendationLockLimit = 5
 export const recommendationItemKey = item => item.source + ':' + item.id
 export const recommendationSourceLabel = source => ({ owned: '我的衣橱', wish: '心愿衣橱' })[source] || '来源未提供'
+export const recommendationModeLabel = status => ({ rule_based: '规则推荐', generated: '智能推荐' })[status]
+
+const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
+export function recommendationCreatedAt(value) {
+  const timestamp = Date.parse(value)
+  return Number.isFinite(timestamp) ? dateFormat.format(timestamp) : ''
+}
+
+export function recommendationPreviewItems(items) {
+  return items.map(item => ({
+    itemId: recommendationItemKey(item), available: item.available === true,
+    current: { image_url: item.imageUrl, name: item.name },
+  }))
+}
 
 export function recommendationDateRange(now = new Date()) {
   const parts = Object.fromEntries(chinaCalendar.formatToParts(now).map(({ type, value }) => [type, value]))

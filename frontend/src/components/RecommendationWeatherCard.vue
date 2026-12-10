@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   city: Object, date: String, forecast: Object, busy: Boolean, disabled: Boolean,
-  status: String, problem: String, unavailable: String,
+  status: String, problem: String, unavailable: String, readOnly: Boolean,
 })
 defineEmits(['fetch'])
 const weatherIcon = computed(() => ({ 晴: 'sun', 雨: 'cloud-rain', 雪: 'snowflake' })[props.forecast?.condition] || 'cloud')
@@ -17,8 +17,8 @@ const temperature = value => value == null ? '—' : value + '°C'
     <div class="forecast-heading">
       <span class="forecast-icon"><AppIcon :name="weatherIcon" /></span>
       <div>
-        <h3 id="recommend-weather-heading" class="section-title">{{ forecast?.cityName || city?.cityName || '当地天气' }}</h3>
-        <p class="meta">{{ forecast?.date || date || '待选日期' }}</p>
+        <h3 id="recommend-weather-heading" class="section-title">{{ forecast?.cityName || city?.cityName || (readOnly ? '本次天气' : '当地天气') }}</h3>
+        <p class="meta">{{ forecast?.date || date || (readOnly ? '天气日期未提供' : '待选日期') }}</p>
       </div>
       <div class="forecast-caption">
         <strong>{{ forecast?.condition || '—' }}</strong>
@@ -30,8 +30,8 @@ const temperature = value => value == null ? '—' : value + '°C'
       <div><dt>最高气温</dt><dd>{{ temperature(forecast?.temperatureMaxC) }}</dd></div>
       <div><dt>降水概率</dt><dd>{{ forecast?.rainProbability == null ? '—' : forecast.rainProbability + '%' }}</dd></div>
     </dl>
-    <div class="forecast-actions">
-      <AppButton variant="secondary" :disabled="disabled || !!unavailable" :busy="busy"
+    <div v-if="!readOnly || problem || forecast?.source" class="forecast-actions">
+      <AppButton v-if="!readOnly" variant="secondary" :disabled="disabled || !!unavailable" :busy="busy"
         :aria-describedby="unavailable || problem ? 'recommend-weather-availability' : undefined" @click="$emit('fetch')">
         {{ forecast || problem ? '重新获取天气' : '获取天气' }}
       </AppButton>
