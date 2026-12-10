@@ -1,9 +1,38 @@
 import { api, session } from './session'
-import { query } from './http'
+import { ApiError, query } from './http'
 
 export const itemPath = id => '/items/' + encodeURIComponent(id)
+export const fetchItem = (id, signal) => api(itemPath(id), { signal })
+export const fetchWardrobeItems = (filters, signal) => api('/items' + query(filters), { signal })
+export const patchWardrobeItems = (items, signal) => api('/items/batch', { method: 'PATCH', body: { items }, signal })
+export const searchWardrobeByImage = (reference, signal) =>
+  api('/wardrobe/search/image', { method: 'POST', body: { ...reference, limit: 20 }, signal })
+export const replaceItemImage = (id, imageFileId, signal) =>
+  api(itemPath(id) + '/replace-image', { method: 'POST', body: { imageFileId }, signal })
 export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
 export const fetchWardrobeInsights = signal => api('/wardrobe/insights', { signal })
+export const fetchWardrobeAudit = signal => api('/wardrobe/audit', { signal })
+export const ignoreWardrobeDuplicate = (leftItemId, rightItemId) =>
+  api('/wardrobe/duplicates/ignore', { method: 'POST', body: { leftItemId, rightItemId } })
+export const mergeWardrobeDuplicate = (keepItemId, removeItemId) =>
+  api('/wardrobe/duplicates/merge', { method: 'POST', body: { keepItemId, removeItemId } })
+export const cleanupWardrobeUploads = fileIds =>
+  api('/wardrobe/orphans/cleanup', { method: 'POST', body: { fileIds } })
+
+const wishPath = id => '/wish-items/' + encodeURIComponent(id)
+export const fetchWishlist = signal => api('/wish-items', { signal })
+export const addWishlistItem = sourceItemId =>
+  api('/wish-items', { method: 'POST', body: { source_item_id: sourceItemId } })
+export const removeWishlistItem = id => api(wishPath(id), { method: 'DELETE' })
+export const copyWishlistItem = id => api(wishPath(id) + '/copy-to-wardrobe', { method: 'POST' })
+
+export async function uploadItemImage(file, signal) {
+  const body = new FormData()
+  body.append('file', file)
+  const result = await api('/uploads/image', { method: 'POST', body, signal })
+  if (!result?.fileId) throw new ApiError('protocol', '未收到照片上传编号')
+  return result
+}
 
 export async function ownsItem(item, signal) {
   // Only the owner can read non-public or unconfirmed items.
@@ -18,8 +47,15 @@ export async function ownsItem(item, signal) {
   }
 }
 
+const colorGroupLabels = new Map([
+  ['white', '白色'], ['black', '黑色'], ['gray', '灰色'], ['beige', '米色'],
+  ['brown', '棕色'], ['blue', '蓝色'], ['red', '红色'], ['pink', '粉色'],
+  ['green', '绿色'], ['yellow', '黄色'], ['purple', '紫色'],
+])
+
 export function labelFor(key, value) {
-  return session.dictionary?.[key]?.find(entry => entry.value === value)?.label || value || '未设置'
+  const label = session.dictionary?.[key]?.find(entry => entry.value === value)?.label
+  return label || (key === 'colors' && colorGroupLabels.get(value)) || value || '未设置'
 }
 
 export async function prepareImage(file) {

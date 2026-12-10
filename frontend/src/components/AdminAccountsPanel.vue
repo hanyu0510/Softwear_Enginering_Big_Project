@@ -43,27 +43,35 @@ const newPassword = ref('')
 const confirmPassword = ref('')
 const createError = ref('')
 const creating = ref(false)
+const creatingPreview = ref(false)
 
 function openCreate() {
   newUsername.value = newPassword.value = confirmPassword.value = createError.value = ''
   newRole.value = 'admin'
+  creatingPreview.value = false
   createSheet.value = true
 }
 
-async function submitCreate() {
-  if (creating.value) return
+function reviewCreate() {
   const username = newUsername.value.trim()
   if (!username) { createError.value = '请输入管理员用户名。'; return }
-  if (newPassword.value.length < 8) { createError.value = '初始密码至少需要 8 位字符。'; return }
+  if (Array.from(newPassword.value).length < 8) { createError.value = '初始密码至少需要 8 位字符。'; return }
   if (newPassword.value !== confirmPassword.value) { createError.value = '两次输入的密码不一致。'; return }
+  createError.value = ''
+  creatingPreview.value = true
+}
+
+async function submitCreate() {
+  if (creating.value || !creatingPreview.value) return
   creating.value = true
   createError.value = ''
   try {
-    await createAdmin(username, newPassword.value, newRole.value)
+    const created = await createAdmin(newUsername.value.trim(), newPassword.value, newRole.value)
     createSheet.value = false
-    notify(`${roleLabels[newRole.value]} ${username} 已创建`)
+    if (created?.username) notify(`${roleLabels[created.role] || '管理员'} ${created.username} 已创建`)
     await load()
   } catch (problem) {
+    creatingPreview.value = false
     if (adminSession.token) createError.value = describeError(problem)
   } finally {
     creating.value = false
@@ -73,18 +81,39 @@ async function submitCreate() {
 // 启用/停用管理员
 const togglingId = ref('')
 const actionError = ref('')
+const statusSheet = ref(false)
+const selectedAccount = ref(null)
+const nextStatus = ref('')
 
-async function toggleStatus(row) {
+watch(createSheet, open => {
+  if (!open) newPassword.value = confirmPassword.value = ''
+})
+
+function reviewStatus(row) {
   if (togglingId.value || row.isCurrent) return
-  const nextStatus = row.status === 'active' ? 'disabled' : 'active'
+  selectedAccount.value = row
+  nextStatus.value = row.status === 'active' ? 'disabled' : 'active'
+  actionError.value = ''
+  statusSheet.value = true
+}
+
+async function toggleStatus() {
+  const row = selectedAccount.value
+  if (!statusSheet.value || !row) return
+  if (togglingId.value || row.isCurrent) return
   togglingId.value = row.id
   actionError.value = ''
   try {
-    await updateAdminStatus(row.id, nextStatus)
-    notify(nextStatus === 'disabled' ? `已停用管理员 ${row.username}` : `已启用管理员 ${row.username}`)
+    const result = await updateAdminStatus(row.id, nextStatus.value)
+    statusSheet.value = false
+    if (result?.status === nextStatus.value) notify(result.status === 'disabled' ? `已停用管理员 ${row.username}` : `已启用管理员 ${row.username}`)
     await load()
   } catch (problem) {
     if (adminSession.token) actionError.value = describeError(problem)
+    if (['network', 'protocol'].includes(problem.kind) || problem.status >= 500) {
+      statusSheet.value = false
+      await load()
+    }
   } finally {
     togglingId.value = ''
   }
@@ -122,7 +151,7 @@ function when(value) {
       </button>
     </div>
 
-    <p v-if="actionError" class="notice is-error wrap accounts-notice" role="alert">{{ actionError }}</p>
+    <p v-if="actionError && !statusSheet" class="notice is-error wrap accounts-notice" role="alert">{{ actionError }}</p>
 
     <StatusPanel v-if="busy" loading title="正在读取管理员列表" />
     <StatusPanel v-else-if="error" error title="管理员列表加载失败" :message="error" retry @retry="load" />
@@ -150,7 +179,7 @@ function when(value) {
             variant="secondary"
             :busy="togglingId === row.id"
             :disabled="Boolean(togglingId)"
-            @click="toggleStatus(row)"
+            @click="reviewStatus(row)"
           >
             {{ row.status === 'active' ? '停用账号' : '启用账号' }}
           </AppButton>
@@ -164,8 +193,9 @@ function when(value) {
     </template>
 
     <AppSheet v-model="createSheet" title="新增管理员" :locked="creating">
-      <form class="stack" @submit.prevent="submitCreate">
+      <form class="stack" @submit.prevent="creatingPreview ? submitCreate() : reviewCreate()">
         <p class="body-small muted">普通管理员仅可审核举报和查看操作日志；超级管理员还可管理所有管理员账号。</p>
+        <template v-if="!creatingPreview">
         <div class="field">
           <label for="new-admin-username">管理员用户名</label>
           <input id="new-admin-username" v-model="newUsername" class="control" required maxlength="64" :disabled="creating" placeholder="例如 reviewer_2">
@@ -185,9 +215,27 @@ function when(value) {
           <label for="new-admin-password-confirm">确认密码</label>
           <input id="new-admin-password-confirm" v-model="confirmPassword" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="creating" placeholder="再次输入初始密码">
         </div>
+        </template>
+        <p v-else class="notice wrap">创建「{{ newUsername.trim() }}」并授予{{ roleLabels[newRole] }}权限？</p>
         <p v-if="createError" class="notice is-error wrap" role="alert">{{ createError }}</p>
-        <AppButton type="submit" class="full" :busy="creating">确认创建</AppButton>
+        <div class="admin-account-confirm">
+          <AppButton v-if="creatingPreview" variant="secondary" :disabled="creating" @click="creatingPreview = false">返回修改</AppButton>
+          <AppButton type="submit" :busy="creating">{{ creatingPreview ? '确认创建' : '下一步' }}</AppButton>
+        </div>
       </form>
+    </AppSheet>
+    <AppSheet v-model="statusSheet" :title="nextStatus === 'disabled' ? '停用管理员' : '启用管理员'" :locked="!!togglingId">
+      <div v-if="selectedAccount" class="stack">
+        <p class="wrap"><strong>{{ selectedAccount.username }}</strong> · {{ roleLabels[selectedAccount.role] }}</p>
+        <p class="body-small">{{ nextStatus === 'disabled' ? '停用后，该账号无法继续登录或使用管理端。' : '启用后，该账号可重新登录，并按原角色使用管理端。' }}</p>
+        <p v-if="actionError" class="notice is-error wrap" role="alert">{{ actionError }}</p>
+        <div class="admin-account-confirm">
+          <AppButton variant="secondary" :disabled="!!togglingId" @click="statusSheet = false">取消</AppButton>
+          <AppButton :variant="nextStatus === 'disabled' ? 'danger' : 'primary'" :busy="!!togglingId" @click="toggleStatus">
+            {{ nextStatus === 'disabled' ? '确认停用' : '确认启用' }}
+          </AppButton>
+        </div>
+      </div>
     </AppSheet>
   </div>
 </template>
@@ -210,10 +258,12 @@ function when(value) {
 .tag.is-disabled { opacity: .65; }
 .tag.is-super { background: var(--brand-pressed); color: var(--white); }
 .tag.is-current { background: var(--brand); color: var(--white); }
+.admin-account-confirm { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 600px) {
   .admin-toolbar > .field { flex: 1 1 120px; }
   .accounts-actions { flex: 1 1 100%; }
   .admin-row { display: grid; gap: 8px; padding: 16px; }
   .admin-row .button { justify-self: end; }
+  .admin-account-confirm > .button { flex: 1 1 110px; }
 }
 </style>

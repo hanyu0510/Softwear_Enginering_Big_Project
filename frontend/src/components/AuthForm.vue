@@ -2,6 +2,7 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { login, register, resetPassword, session } from '../api/session'
+import { courseEnabled } from '../api/capabilities'
 import { describeError } from '../api/http'
 import { validEmail } from '../api/validation'
 import { notify } from '../composables/useFeedback'
@@ -34,6 +35,7 @@ const fields = computed(() => [
 ])
 
 async function submit() {
+  if (props.mode === 'reset' && !courseEnabled) return
   const email = data.email.trim().toLowerCase()
   const nickname = data.nickname.trim()
   message.value = ''

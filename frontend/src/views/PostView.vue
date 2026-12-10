@@ -2,12 +2,12 @@
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { session } from '../api/session'
-import { addComment, fetchComments, fetchPost, postPath, removeComment, removePost } from '../api/community'
+import { addComment, fetchComments, fetchPost, postPath, postWriteUncertain, removeComment, removePost } from '../api/community'
 import { describeError } from '../api/http'
 import { courseEnabled } from '../api/capabilities'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
-import { postBack, postQuery } from '../router/community'
+import { postBack, postQuery, publicUserLocation } from '../router/community'
 import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppImage from '../components/AppImage.vue'
@@ -44,6 +44,9 @@ const commentToRemove = ref(null)
 const showCommentRemoval = ref(false)
 const removingComment = ref(false)
 const commentDeleteError = ref('')
+const discussion = ref()
+const commentUnknown = ref(false)
+const commentChecked = ref(false)
 let active = true
 const gallery = computed(() => post.value?.images?.length ? post.value.images.map(image => image.url) : post.value?.image_urls || [])
 watch(showRemoval, open => { if (!open) deleteError.value = '' })
@@ -54,7 +57,12 @@ watch(showCommentRemoval, open => {
   }
 })
 onScopeDispose(() => { active = false })
-refresh()
+refresh().then(async () => {
+  if (!active || route.query.discussion !== '1' || !post.value) return
+  await nextTick()
+  discussion.value?.scrollIntoView({ block: 'start' })
+  discussion.value?.focus({ preventScroll: true })
+})
 async function loadComments(page = commentsPage.value) {
   commentsPage.value = page
   const result = await readComments(page)
@@ -130,7 +138,7 @@ async function deleteComment() {
   } finally { removingComment.value = false }
 }
 async function comment() {
-  if (sending.value || replyUnavailable.value) return
+  if (sending.value || replyUnavailable.value || commentUnknown.value) return
   const content = text.value.trim()
   if (!content) { failure.value = '请先填写评论内容'; focusComment(); return }
   const parent = replyTarget.value
@@ -148,7 +156,10 @@ async function comment() {
   } catch (error) {
     if (!active || error.kind === 'stale') return
     failure.value = describeError(error)
-    if (error.status === 404) await refresh()
+    if (postWriteUncertain(error)) {
+      commentUnknown.value = true
+      commentChecked.value = false
+    } else if (error.status === 404) await refresh()
     else if (parent && error.status === 400) {
       replyUnavailable.value = true
       await refresh()
@@ -158,6 +169,20 @@ async function comment() {
     sending.value = false
     if (posted && active) { await nextTick(); focusComment() }
   }
+}
+async function checkComment() {
+  const result = await loadComments()
+  if (result?.hasMore) commentChecked.value = !!(await loadComments(Math.ceil(result.total / commentsPageSize)))
+  else commentChecked.value = !!result
+}
+function clearCommentUnknown(retry) {
+  if (!retry) {
+    text.value = ''
+    cancelReply()
+  }
+  commentUnknown.value = false
+  commentChecked.value = false
+  failure.value = ''
 }
 </script>
 
@@ -176,8 +201,17 @@ async function comment() {
         <div v-if="gallery.length > 1" class="gallery-controls"><button class="icon-button" type="button" aria-label="上一张图片" @click="turn(-1)"><AppIcon name="back" /></button><span class="meta">{{ current + 1 }} / {{ gallery.length }}</span><button class="icon-button" type="button" aria-label="下一张图片" @click="turn(1)"><AppIcon name="next" /></button></div>
       </div>
       <div class="detail-text">
-        <div class="byline"><AppImage class="avatar medium" :path="post.author?.avatar_url" /><div><strong class="body-small">{{ post.author?.nickname }}</strong><p v-if="courseEnabled && post.id.startsWith('course_')" class="meta">课程样本帖子</p></div></div>
-        <h1 class="display wrap">{{ post.title }}</h1><p class="post-body wrap">{{ post.text }}</p><div v-if="post.tags?.length" class="actions"><span v-for="tag in post.tags" :key="tag" class="tag">{{ tag }}</span></div>
+        <div class="byline"><AppImage class="avatar medium" :path="post.author?.avatar_url" /><div>
+          <RouterLink v-if="post.author?.id && !courseEnabled" :to="publicUserLocation(post.author.id, route)" class="body-small text-button">{{ post.author.nickname }}</RouterLink>
+          <strong v-else class="body-small">{{ post.author?.nickname }}</strong><p v-if="courseEnabled && post.id.startsWith('course_')" class="meta">课程样本帖子</p>
+        </div></div>
+        <h1 class="display wrap">{{ post.title }}</h1><p class="post-body wrap">{{ post.text }}</p>
+        <div v-if="post.tags?.length" class="actions"><RouterLink v-for="tag in post.tags" :key="tag" class="tag" :to="{ path: '/home', query: { tag } }">#{{ tag }}</RouterLink></div>
+        <div v-if="post.outfit_id" class="post-outfit-link">
+          <RouterLink v-if="owner" :to="'/wardrobe/outfits/' + encodeURIComponent(post.outfit_id)" class="button secondary">查看关联的已保存穿搭</RouterLink>
+          <span v-else class="tag">关联已保存穿搭</span>
+          <p v-if="!owner" class="meta">穿搭详情目前仅向作者开放，可查看帖子中的照片和说明。</p>
+        </div>
         <div class="actions post-tools" role="group" aria-label="帖子操作">
           <template v-if="owner">
             <RouterLink class="button secondary" :to="{ path: base + '/edit', query: postQuery(route.query) }">编辑帖子</RouterLink>
@@ -188,13 +222,14 @@ async function comment() {
       </div>
     </div>
     <section class="section border-section">
-      <h2 class="section-title">评论 {{ commentCount }}</h2>
+      <h2 ref="discussion" class="section-title post-discussion" tabindex="-1">评论 {{ commentCount }}</h2>
       <StatusPanel v-if="loadingComments && !comments || commentsError" :loading="loadingComments" :error="!!commentsError" :retry="!!commentsError" :message="commentsError" @retry="loadComments()" />
       <ul v-else-if="comments?.list.length" class="comment-list">
         <li v-for="entry in comments.list" :key="entry.id">
           <div class="byline">
             <AppImage class="avatar" :path="entry.author?.avatar_url" />
-            <strong class="body-small">{{ entry.author?.nickname }}</strong>
+            <RouterLink v-if="entry.author?.id && !courseEnabled" :to="publicUserLocation(entry.author.id, route)" class="body-small text-button">{{ entry.author.nickname }}</RouterLink>
+            <strong v-else class="body-small">{{ entry.author?.nickname }}</strong>
             <span v-if="courseEnabled && entry.id.startsWith('course_note_')" class="tag">课程样本评论</span>
           </div>
           <p v-if="entry.reply_to" class="meta comment-reply">
@@ -203,7 +238,7 @@ async function comment() {
           <p v-else-if="entry.parent_id" class="meta comment-reply">原评论已不可用</p>
           <p>{{ entry.text }}</p>
           <div class="actions comment-tools">
-            <button type="button" class="text-button" :disabled="sending" @click="selectReply(entry)">回复</button>
+            <button type="button" class="text-button" :disabled="sending || commentUnknown" @click="selectReply(entry)">回复</button>
             <button type="button" class="text-button" @click="openReport('comment', entry.id)">举报评论</button>
             <button v-if="ownComment(entry)" type="button" class="text-button comment-delete" :disabled="removingComment" @click="confirmCommentRemoval(entry)">删除评论</button>
           </div>
@@ -216,12 +251,20 @@ async function comment() {
         <AppButton variant="secondary" :disabled="loadingComments || sending || !comments.hasMore" @click="loadComments(comments.page + 1)">下一页</AppButton>
       </nav>
       <form class="comment-form" @submit.prevent="comment">
+        <div v-if="commentUnknown" class="notice stack">
+          <p>暂时无法确认是否已发送。原文已保留，请先核对最新评论，避免重复发送。</p>
+          <div class="actions">
+            <AppButton variant="secondary" :busy="loadingComments" @click="checkComment">核对最新评论</AppButton>
+            <AppButton v-if="commentChecked" variant="secondary" @click="clearCommentUnknown(false)">已找到，清除草稿</AppButton>
+            <AppButton v-if="commentChecked" variant="secondary" @click="clearCommentUnknown(true)">未找到，继续编辑</AppButton>
+          </div>
+        </div>
         <div v-if="replyTarget" class="spread comment-reply-target">
           <p class="meta wrap" role="status">{{ replyUnavailable ? '原评论已不可回复。可取消回复，保留输入的文字。' : '正在回复 ' + (replyTarget.nickname || '此条评论') }}</p>
-          <button class="text-button" type="button" :disabled="sending" @click="cancelReply">取消回复</button>
+          <button class="text-button" type="button" :disabled="sending || commentUnknown" @click="cancelReply">取消回复</button>
         </div>
-        <label for="comment-text" class="field-label body-small">{{ replyTarget ? '回复内容' : '发表你的评论' }}</label><input id="comment-text" ref="input" v-model="text" class="control" placeholder="分享你喜欢的搭配细节" maxlength="500" :disabled="sending">
-        <AppButton type="submit" :busy="sending" :disabled="replyUnavailable">发送</AppButton><p v-if="failure" class="form-error wrap" role="alert">{{ failure }}</p>
+        <label for="comment-text" class="field-label body-small">{{ replyTarget ? '回复内容' : '发表你的评论' }}</label><input id="comment-text" ref="input" v-model="text" class="control" placeholder="分享你喜欢的搭配细节" maxlength="500" :disabled="sending || commentUnknown">
+        <AppButton type="submit" :busy="sending" :disabled="replyUnavailable || commentUnknown">发送</AppButton><p v-if="failure" class="form-error wrap" role="alert">{{ failure }}</p>
       </form>
     </section>
     <footer class="post-dock"><div class="post-dock-inner"><PostActions :post="{...post, comment_count:commentCount}" detail @update="patch => post = {...post,...patch}" @comment="focusComment" @unavailable="refresh" /></div></footer>
@@ -234,3 +277,9 @@ async function comment() {
     <ReportDialog v-model="report" @unavailable="reportUnavailable" />
   </article>
 </template>
+
+<style scoped>
+.post-discussion { scroll-margin-top: calc(var(--top, 56px) + 12px); }
+.post-outfit-link { margin-top: 8px; }
+.post-outfit-link .meta { margin-top: 4px; }
+</style>

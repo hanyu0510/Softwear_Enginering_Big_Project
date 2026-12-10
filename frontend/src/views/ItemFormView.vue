@@ -4,52 +4,92 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { api, loadIdentity, session } from '../api/session'
 import { describeError } from '../api/http'
 import { courseEnabled } from '../api/capabilities'
-import { itemPath, prepareImage } from '../api/wardrobe'
+import { fetchItem, itemPath, prepareImage, uploadItemImage } from '../api/wardrobe'
+import { confirmRecognizedItem, findRecognizedItem, recognitionResponseUnknown, retryGarmentRecognition } from '../api/wardrobeRecognition'
 import { useRequest } from '../composables/useRequest'
+import { recognitionDraft, rememberRecognitionDraft } from '../composables/recognitionDraft'
+import { useRecognitionQuota } from '../composables/useRecognitionQuota'
 import { notify } from '../composables/useFeedback'
-import { itemQuery, wardrobeQuery } from '../router/wardrobe'
+import { itemBack, itemQuery, wardrobeIntakeLocation, wardrobeQuery } from '../router/wardrobe'
+import { createItemFields, itemFieldLabel, itemFieldValues } from '../itemFields'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppSheet from '../components/AppSheet.vue'
+import ItemFields from '../components/ItemFields.vue'
+import RecognitionQuotaCard from '../components/RecognitionQuotaCard.vue'
 import StatusPanel from '../components/StatusPanel.vue'
-import TagPicker from '../components/TagPicker.vue'
 
 const route = useRoute()
 const router = useRouter()
 const id = route.params.id
 const recognition = route.path.startsWith('/wardrobe/recognition/')
 const newItem = !id
+const confirmationKey = recognition ? 'item-confirm:' + id : ''
+const viewer = session.user?.id
+const failedSource = newItem && typeof route.query.failedItem === 'string' ? route.query.failedItem : ''
+const importedMode = newItem && ['single', 'batch'].includes(route.query.photoDraft) ? route.query.photoDraft : ''
+const quota = recognition && !courseEnabled ? useRecognitionQuota() : null
 const stage = ref(newItem ? 'upload' : 'fields')
 const preview = ref('')
 const selected = shallowRef()
 const uploaded = shallowRef()
 const original = shallowRef()
-const colorText = computed(() => !session.dictionary?.colors?.length)
-const fields = reactive({ name: '', category: '', color: '', warmth: '', visibility: '', season: [], style: [], occasion: [] })
+const fields = reactive(createItemFields())
 const busy = ref(false)
 const action = ref('')
 const message = ref('')
-const badName = ref(false)
-const badCategory = ref(false)
+const checkedFields = ref(false)
+const badName = computed(() => checkedFields.value && !fields.name.trim())
+const badCategory = computed(() => checkedFields.value && !fields.category)
 const recognizeFailed = ref(false)
 const fieldChanged = ref(false)
 const ask = ref(false)
+const writeUnknown = ref(!!(recognition && recognitionDraft(confirmationKey)))
+const linkedPhoto = ref(false)
 let resolveNavigation
 let active = true
-const { busy: loading, error: loadError, run: requestItem } = useRequest(signal => api(itemPath(id), { signal }))
-const title = computed(() => recognition ? '确认识图建议' : newItem ? '添加衣物' : '编辑衣物')
+let savedFields
+const { busy: loading, error: loadError, run: requestItem } = useRequest(signal => fetchItem(id || failedSource, signal))
+const title = computed(() => recognition ? '确认识图建议' : newItem ? (courseEnabled ? '添加衣物' : '手动添加') : '编辑衣物')
+const recognitionStatus = computed(() => recognition ? original.value?.verify_status : '')
+const confirmedLocation = computed(() => ({ path: '/wardrobe/items/' + encodeURIComponent(id), query: itemQuery(route.query) }))
 
 function setFields(item = {}) {
-  for (const key of Object.keys(fields)) fields[key] = item[key] ?? (Array.isArray(fields[key]) ? [] : '')
-  fields.visibility ||= 'private'
+  Object.assign(fields, createItemFields(item))
+  savedFields = itemFieldValues(fields)
 }
 async function load() {
   const item = await requestItem()
-  if (item) { original.value = item; setFields(item) }
+  if (!item) return
+  if (failedSource) {
+    if (item.verify_status !== 'failed') {
+      message.value = '这件衣物的状态已变化，请选择新的照片。'
+      return
+    }
+    linkedPhoto.value = true
+    uploaded.value = { fileId: item.imageFileId, url: item.image_url }
+    stage.value = 'fields'
+    return
+  }
+  original.value = item
+  if (recognition && item.verify_status === 'confirmed') {
+    writeUnknown.value = false
+    rememberRecognitionDraft(confirmationKey, null, viewer)
+  }
+  if (!fieldChanged.value) setFields(item)
 }
-if (id) load()
-else setFields()
+if (id || failedSource) load()
+else {
+  const handoff = importedMode && recognitionDraft(importedMode)
+  if (handoff && ['preview', 'failed'].includes(handoff.status)) {
+    selected.value = handoff.file
+    uploaded.value = handoff.upload
+    if (selected.value) preview.value = URL.createObjectURL(selected.value)
+    if (selected.value || uploaded.value) stage.value = 'fields'
+  }
+  setFields()
+}
 
 function releasePreview() {
   if (preview.value) URL.revokeObjectURL(preview.value)
@@ -82,6 +122,8 @@ async function choose(event) {
     releasePreview()
     selected.value = image
     uploaded.value = null
+    linkedPhoto.value = false
+    writeUnknown.value = false
     preview.value = URL.createObjectURL(image)
   } catch (error) { message.value = describeError(error) }
   finally { busy.value = false; action.value = '' }
@@ -89,9 +131,7 @@ async function choose(event) {
 async function upload() {
   if (uploaded.value) return uploaded.value
   if (!selected.value) throw new Error('请选择衣物照片')
-  const body = new FormData()
-  body.append('file', selected.value)
-  uploaded.value = await api('/uploads/image', { method: 'POST', body })
+  uploaded.value = await uploadItemImage(selected.value)
   return uploaded.value
 }
 
@@ -112,10 +152,50 @@ async function analyze() {
   } finally { busy.value = false; action.value = '' }
 }
 
+async function showSaved(item) {
+  fieldChanged.value = false
+  if (recognition) rememberRecognitionDraft(confirmationKey, null, viewer)
+  if (importedMode) rememberRecognitionDraft(importedMode, null, viewer)
+  if (failedSource && recognitionDraft('single')?.resultId === failedSource) rememberRecognitionDraft('single', null, viewer)
+  notify(recognition ? '已确认并保存衣物' : '衣物已保存')
+  await router.replace({ path: '/wardrobe/items/' + encodeURIComponent(item.id), query: itemQuery(route.query) })
+}
+
+async function readSaveResult() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const item = recognition ? await fetchItem(id) : await findRecognizedItem(uploaded.value.fileId)
+    if (!active) return
+    if (item?.verify_status === 'confirmed') await showSaved(item)
+    else message.value = '暂时未读到已确认的衣物。可以继续核对，或返回衣橱查看。'
+  } catch (error) {
+    if (active && error.kind !== 'stale') message.value = describeError(error)
+  } finally { busy.value = false }
+}
+
+async function retryRecognition() {
+  if (busy.value || recognitionStatus.value !== 'failed' || !quota?.canRecognize.value) return
+  busy.value = true
+  action.value = 'recognize'
+  message.value = ''
+  try {
+    await retryGarmentRecognition(id)
+    await load()
+  } catch (error) {
+    if (!active || error.kind === 'stale') return
+    await load()
+    if (recognitionStatus.value !== 'pending') message.value = describeError(error)
+  } finally {
+    busy.value = false
+    action.value = ''
+    if (active) quota.run()
+  }
+}
+
 async function save() {
-  if (busy.value || !session.dictionary) return
-  badName.value = !fields.name.trim()
-  badCategory.value = !fields.category
+  if (busy.value || writeUnknown.value || !session.dictionary || recognition && recognitionStatus.value !== 'pending') return
+  checkedFields.value = true
   if (badName.value || badCategory.value) {
     document.getElementById(badName.value ? 'item-name' : 'item-category')?.focus()
     return
@@ -123,23 +203,41 @@ async function save() {
   busy.value = true
   action.value = 'save'
   message.value = ''
+  let finalWrite = false
+  let confirmAccepted = false
   try {
-    const values = { ...fields, name: fields.name.trim(), color: fields.color.trim() || null, warmth: fields.warmth === '' ? null : Number(fields.warmth) }
+    const values = itemFieldValues(fields)
     let result
     if (newItem) {
       const { fileId } = await upload()
+      finalWrite = true
       result = await api('/items', { method: 'POST', body: { ...values, imageFileId: fileId } })
     } else {
-      const changes = Object.fromEntries(Object.entries(values).filter(([key,value]) => JSON.stringify(original.value[key] ?? null) !== JSON.stringify(value)))
+      const changes = Object.fromEntries(Object.entries(values)
+        .filter(([key, value]) => JSON.stringify(savedFields[key]) !== JSON.stringify(value)))
       result = Object.keys(changes).length ? await api(itemPath(id), { method: 'PATCH', body: changes }) : original.value
-      if (recognition) result = await api(itemPath(id) + '/confirm', { method: 'POST' })
+      savedFields = values
+      if (recognition) {
+        finalWrite = true
+        rememberRecognitionDraft(confirmationKey, { confirming: true }, viewer)
+        await confirmRecognizedItem(id)
+        confirmAccepted = true
+        result = await fetchItem(id)
+        if (result.verify_status !== 'confirmed') {
+          writeUnknown.value = true
+          message.value = '还未读到已确认状态，请核对入库结果。'
+          return
+        }
+      }
     }
-    if (active) {
-      fieldChanged.value = false
-      notify(recognition ? '已确认并保存衣物' : '衣物已保存')
-      await router.replace({ path: '/wardrobe/items/' + result.id, query: itemQuery(route.query) })
+    if (active) await showSaved(result)
+  } catch (error) {
+    if (active && error.kind !== 'stale') {
+      writeUnknown.value = confirmAccepted || finalWrite && (recognitionResponseUnknown(error) || recognition && error.status === 409)
+      if (recognition && !writeUnknown.value) rememberRecognitionDraft(confirmationKey, null, viewer)
+      message.value = describeError(error)
     }
-  } catch (error) { if (error.kind !== 'stale') message.value = describeError(error) }
+  }
   finally { busy.value = false; action.value = '' }
 }
 </script>
@@ -152,22 +250,40 @@ async function save() {
     <StatusPanel v-if="loading" loading />
     <StatusPanel v-else-if="loadError" error retry :message="loadError" @retry="load" />
     <template v-else>
-      <p v-if="recognition && original" class="notice is-warning">
-        <AppIcon name="info" /><span><template v-if="courseEnabled">识图流程演示 · 模拟建议。</template>当前状态为待确认，请核对属性后保存。<template v-if="original.low_confidence_fields?.length"> 需核对 {{ original.low_confidence_fields.map(key => ({category:'分类',color:'颜色',warmth:'保暖度',season:'季节',style:'风格',occasion:'场合',material:'材质',pattern:'图案'})[key] || key).join('、') }}。</template></span>
+      <p v-if="recognitionStatus === 'pending'" class="notice is-warning">
+        <AppIcon name="info" /><span><template v-if="courseEnabled">识图流程演示 · 模拟建议。</template>当前状态为待确认，请核对属性后加入衣橱。<template v-if="original.low_confidence_fields?.length"> 需核对 {{ original.low_confidence_fields.map(itemFieldLabel).join('、') }}。</template></span>
       </p>
       <div class="item-form-layout">
       <div v-if="newItem" class="upload-block item-form-media">
-        <AppImage v-if="preview" class="upload-preview" :preview="preview" alt="衣物预览" />
+        <AppImage v-if="preview || uploaded" class="upload-preview" :preview="preview" :path="uploaded?.url" alt="衣物预览" />
         <input id="garment-photo" type="file" class="file-input" accept="image/jpeg,image/png,image/webp" :disabled="busy" @change="choose">
-        <label for="garment-photo" :class="preview ? 'button secondary' : 'upload-drop'">
-          <span v-if="preview">重新选择图片</span><span v-else><AppIcon name="image" /><strong>选择衣物图片</strong><br><small class="meta">JPEG / PNG / WebP · 大图自动压缩</small></span>
+        <label for="garment-photo" :class="preview || uploaded ? 'button secondary' : 'upload-drop'">
+          <span v-if="preview || uploaded">重新选择图片</span><span v-else><AppIcon name="image" /><strong>选择衣物图片</strong><br><small class="meta">JPEG / PNG / WebP · 大图自动压缩</small></span>
         </label>
         <p v-if="action === 'preparing'" class="body-small muted" role="status">正在处理照片</p>
       </div>
       <AppImage v-else-if="original" class="upload-preview item-form-media" :path="original.image_url || original.thumb_url" :alt="original.name" eager />
       <div class="item-form-fields">
       <p v-if="message" class="notice is-error section" role="alert">{{ recognizeFailed ? '识图失败，可继续手动录入。' : '' }} {{ message }}</p>
-      <section v-if="newItem && stage === 'upload'" class="section">
+      <p v-if="linkedPhoto" class="notice body-small">手动保存会使用原照片，并替代本次识图失败记录。</p>
+      <div v-if="writeUnknown" class="notice stack">
+        <p>暂时无法确认是否已加入衣橱，请先核对结果。</p>
+        <AppButton variant="secondary" :busy="busy" @click="readSaveResult">核对入库结果</AppButton>
+      </div>
+      <div v-if="recognition && recognitionStatus !== 'pending'" class="stack">
+        <template v-if="recognitionStatus === 'failed'">
+          <StatusPanel v-if="action === 'recognize'" loading title="正在重新识图" />
+          <p v-else class="body-small muted">可使用原照片重新识图，也可以手动完善信息。</p>
+          <RecognitionQuotaCard v-if="quota" :quota="quota.data.value" :state="quota.state.value" @refresh="quota.run" />
+          <AppButton v-if="quota" :busy="action === 'recognize'" :disabled="!quota.canRecognize.value || busy" @click="retryRecognition">重新识图</AppButton>
+          <RouterLink v-if="!busy" :to="wardrobeIntakeLocation(route, '/manual', { failedItem: id })" class="button secondary">手动完善信息</RouterLink>
+        </template>
+        <StatusPanel v-else-if="recognitionStatus === 'recognizing'" title="识图结果尚未确认" message="该衣物仍标记为识别中，可重新读取状态。" retry @retry="load" />
+        <RouterLink v-else-if="recognitionStatus === 'confirmed'" :to="confirmedLocation" class="button primary">查看已确认衣物</RouterLink>
+        <RouterLink v-if="recognitionStatus === 'recognizing'" :to="wardrobeIntakeLocation(route, '/manual')" class="button secondary">另选照片手动添加</RouterLink>
+        <RouterLink :to="itemBack(route)" class="button secondary">{{ route.query.from === 'insights' ? '返回衣橱体检' : '返回衣橱' }}</RouterLink>
+      </div>
+      <section v-else-if="newItem && stage === 'upload'" class="section">
         <h2 class="section-title">{{ courseEnabled ? '选择录入方式' : '衣物信息' }}</h2>
         <div class="upload-choices" :class="{ 'upload-manual': !courseEnabled }">
           <AppButton variant="secondary" :disabled="!selected || busy" @click="stage = 'fields'; message = ''"><AppIcon name="edit" /><span><strong>手动填写</strong><small>自选分类和属性</small></span></AppButton>
@@ -176,17 +292,8 @@ async function save() {
       </section>
       <StatusPanel v-else-if="!session.dictionary" retry title="衣物字典暂不可用" :message="session.detailsError" @retry="loadIdentity" />
       <form v-else class="stack section border-section" novalidate @submit.prevent="save" @input="fieldChanged = true" @change="fieldChanged = true">
-        <div class="field"><label for="item-name">衣物名称</label><input id="item-name" v-model="fields.name" class="control" maxlength="120" required :aria-invalid="badName" aria-describedby="item-name-error" @input="badName = false"><p v-if="badName" id="item-name-error" class="form-error">请输入衣物名称</p></div>
-        <div class="fields-pair">
-          <div class="field"><label for="item-category">分类</label><select id="item-category" v-model="fields.category" class="control" required :aria-invalid="badCategory" aria-describedby="item-category-error" @change="badCategory = false"><option value="">选择分类</option><option v-for="entry in session.dictionary.categories" :key="entry.value" :value="entry.value">{{ entry.label }}</option></select><p v-if="badCategory" id="item-category-error" class="form-error">请选择分类</p></div>
-          <div class="field"><label for="item-color">衣物颜色</label><input v-if="colorText" id="item-color" v-model="fields.color" class="control" maxlength="32" placeholder="可选，输入颜色文字"><select v-else id="item-color" v-model="fields.color" class="control"><option value="">未设置</option><option v-for="entry in session.dictionary.colors" :key="entry.value" :value="entry.value">{{ entry.label }}</option></select></div>
-          <div class="field"><label for="item-warmth">保暖度</label><select id="item-warmth" v-model="fields.warmth" class="control"><option value="">未设置</option><option v-for="entry in session.dictionary.warmthLevels" :key="entry.value" :value="entry.value">{{ entry.label }}</option></select></div>
-          <div class="field"><label for="item-visibility">可见性</label><select id="item-visibility" v-model="fields.visibility" class="control"><option v-for="entry in session.dictionary.visibilities" :key="entry.value" :value="entry.value">{{ entry.label }}</option></select></div>
-        </div>
-        <TagPicker v-model="fields.season" label="季节" :entries="session.dictionary.seasons" @update:model-value="fieldChanged = true" />
-        <TagPicker v-model="fields.occasion" label="场合" :entries="session.dictionary.occasions" @update:model-value="fieldChanged = true" />
-        <TagPicker v-model="fields.style" label="风格" :entries="session.dictionary.styles" @update:model-value="fieldChanged = true" />
-        <AppButton type="submit" class="full" :busy="action === 'save'" :disabled="busy">{{ recognition ? '确认并保存' : newItem ? '保存到衣橱' : '保存修改' }}</AppButton>
+        <ItemFields :model-value="fields" :disabled="busy || writeUnknown" :bad-name="badName" :bad-category="badCategory" @change="fieldChanged = true" />
+        <AppButton type="submit" class="full" :busy="action === 'save'" :disabled="busy || writeUnknown">{{ recognition ? '确认加入衣橱' : newItem ? '保存到衣橱' : '保存修改' }}</AppButton>
       </form>
       </div>
       </div>

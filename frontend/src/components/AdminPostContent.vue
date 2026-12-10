@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { getReportedImage, getReportedPost } from '../api/admin'
-import { localImage } from '../api/capabilities'
 import { useRequest } from '../composables/useRequest'
 import AppIcon from './AppIcon.vue'
 import StatusPanel from './StatusPanel.vue'
@@ -13,17 +12,14 @@ const current = computed(() => post.value?.images[index.value])
 const attempt = ref(0)
 const source = ref('')
 const imageError = ref(false)
+const imageMessage = ref('')
 
 watch(() => props.reportId, () => { index.value = 0; run() }, { immediate: true })
 watch([current, attempt], async ([image], _, cleanup) => {
   source.value = ''
   imageError.value = false
+  imageMessage.value = ''
   if (!image) return
-  if (image.publicPath) {
-    source.value = localImage(image.publicPath)
-    imageError.value = !source.value
-    return
-  }
   const controller = new AbortController()
   let objectUrl
   cleanup(() => {
@@ -35,8 +31,12 @@ watch([current, attempt], async ([image], _, cleanup) => {
     if (controller.signal.aborted) return
     objectUrl = URL.createObjectURL(blob)
     source.value = objectUrl
-  } catch {
-    if (!controller.signal.aborted) imageError.value = true
+  } catch (problem) {
+    if (controller.signal.aborted || problem.kind === 'stale') return
+    imageError.value = true
+    imageMessage.value = problem.status === 404
+      ? '原图不存在，或未纳入受保护的举报附件。'
+      : problem.status === 403 ? '当前账号无法读取这张举报图片。' : '读取图片时遇到问题，可以重试。'
   }
 })
 </script>
@@ -51,7 +51,7 @@ watch([current, attempt], async ([image], _, cleanup) => {
     <StatusPanel v-else-if="error" error title="原帖暂不可用" :message="error" retry @retry="run()" />
     <template v-else-if="current">
       <figure class="review-photo">
-        <StatusPanel v-if="imageError" error title="这张图片暂不可用" retry @retry="attempt++" />
+        <StatusPanel v-if="imageError" error title="这张图片暂不可用" :message="imageMessage" retry @retry="attempt++" />
         <img v-else-if="source" :src="source" :alt="'帖子配图 ' + (index + 1)" @error="imageError = true">
         <span v-else class="meta" role="status">正在读取图片</span>
       </figure>

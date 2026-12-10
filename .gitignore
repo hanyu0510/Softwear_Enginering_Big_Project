@@ -8,4 +8,6 @@ __pycache__/
 !.env.example
 /backend/data/
 /backend/recommendation/data/
+/analysis/
+/.playwright-cli/
 .DS_Store

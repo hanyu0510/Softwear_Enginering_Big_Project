@@ -31,7 +31,7 @@ async function request(path, options) {
     return data
   } catch (error) {
     if (adminSession.token !== token) throw stale()
-    const lacksAdminRole = error.code === 40301 && !options.method
+    const lacksAdminRole = error.code === 40301
     if (invalidSession(error) || lacksAdminRole) clearSession(true)
     throw error
   }
