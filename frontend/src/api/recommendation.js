@@ -26,7 +26,8 @@ export async function write(request, signal) {
     return result
   } catch (problem) {
     if (!signal.aborted && (timeout.aborted || ['network', 'protocol'].includes(problem.kind)
-      || [408, 502, 504].includes(problem.status) || problem.code === 40902)) {
+      || [408, 502, 504].includes(problem.status) || problem.code === 40902
+      || problem.status >= 500 && (!problem.code || problem.code === 50001))) {
       throw new ApiError('uncertain', '暂时无法确认提交结果', problem)
     }
     throw problem

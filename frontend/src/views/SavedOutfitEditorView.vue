@@ -34,6 +34,7 @@ const checking = ref(false)
 const saveError = ref('')
 const needsRefresh = ref(false)
 const resultUnknown = ref(false)
+let submittedEdit
 const asking = ref(false)
 let answerNavigation
 let leavingAfterSave = false
@@ -66,6 +67,7 @@ const originalIds = computed(() => original.value?.items.map(piece => piece.item
 const normalizedName = computed(() => name.value.trim())
 const nameLength = computed(() => Array.from(normalizedName.value).length)
 const busy = computed(() => saving.value || checking.value)
+const editingLocked = computed(() => busy.value || resultUnknown.value)
 const nameChanged = computed(() => normalizedName.value !== (original.value?.name?.trim() || ''))
 const scenesChanged = computed(() => {
   const before = original.value?.sceneTags || []
@@ -120,7 +122,7 @@ function openPicker(itemId = '') {
 watch(pickerOpen, open => { if (!open && !desktop.value) replacing.value = '' })
 
 function selectItem(item) {
-  if (busy.value || item.verify_status !== 'confirmed') return
+  if (editingLocked.value || item.verify_status !== 'confirmed') return
   const selected = selectedIds.value.includes(item.id)
   const piece = { itemId: item.id, current: item, snapshot: { name: item.name }, available: true }
   if (replacing.value) {
@@ -180,6 +182,41 @@ function payload() {
   }
 }
 
+async function openSavedOutfit(savedId, message) {
+  leavingAfterSave = true
+  notify(message)
+  await returnToList(router, savedOutfitLocation(route, savedId))
+}
+
+function matchesSubmittedEdit(outfit, edit) {
+  if ('name' in edit && outfit.name !== edit.name) return false
+  if ('sceneTags' in edit && (edit.sceneTags.length !== outfit.sceneTags.length ||
+    edit.sceneTags.some(scene => !outfit.sceneTags.includes(scene)))) return false
+  if (!('itemIds' in edit)) return true
+  const actual = [...outfit.items].sort((a, b) => a.position - b.position)
+  return actual.length === edit.itemIds.length && actual.every((piece, index) => piece.itemId === edit.itemIds[index])
+}
+
+async function verifySavedEdit() {
+  if (!id || !resultUnknown.value || !submittedEdit || busy.value) return
+  checking.value = true
+  saveError.value = ''
+  try {
+    const outfit = await fetchSavedOutfit(id, lifetime.signal)
+    if (lifetime.signal.aborted) return
+    if (matchesSubmittedEdit(outfit, submittedEdit)) {
+      await openSavedOutfit(outfit.id, '已核对穿搭修改')
+    } else {
+      resultUnknown.value = false
+      saveError.value = '当前已保存的穿搭与本次修改不一致。你的编辑仍在这里，可以核对后再次保存。'
+    }
+  } catch (problem) {
+    if (!lifetime.signal.aborted && problem.kind !== 'stale') {
+      saveError.value = '暂时无法读取已保存的穿搭。请稍后重新核对。'
+    }
+  } finally { checking.value = false }
+}
+
 async function save() {
   if (!canSave.value) return
   saving.value = true
@@ -187,13 +224,15 @@ async function save() {
   needsRefresh.value = false
   const timeout = AbortSignal.timeout(20_000)
   const signal = AbortSignal.any([lifetime.signal, timeout])
+  const changes = payload()
   let saved
   try {
-    saved = id ? await updateSavedOutfit(id, payload(), signal) : await saveOutfit(payload(), signal)
+    saved = id ? await updateSavedOutfit(id, changes, signal) : await saveOutfit(changes, signal)
     if (!saved?.id) throw new ApiError('protocol', '未收到保存后的穿搭编号')
   } catch (problem) {
     if (lifetime.signal.aborted) return
     if (timeout.aborted || ['network', 'protocol'].includes(problem.kind) || problem.status >= 500 || problem.status === 408) {
+      submittedEdit = id ? changes : undefined
       resultUnknown.value = true
     } else if (problem.kind !== 'stale') {
       saveError.value = describeError(problem)
@@ -202,9 +241,7 @@ async function save() {
     return
   } finally { saving.value = false }
   if (lifetime.signal.aborted) return
-  leavingAfterSave = true
-  notify(id ? '穿搭已更新' : '穿搭已创建')
-  await returnToList(router, savedOutfitLocation(route, saved.id))
+  await openSavedOutfit(saved.id, id ? '穿搭已更新' : '穿搭已创建')
 }
 </script>
 
@@ -225,7 +262,7 @@ async function save() {
           <span class="wrap" role="status">正在替换「{{ replacementName }}」</span>
           <button type="button" class="text-button" @click="replacing = ''">取消替换</button>
         </div>
-        <SavedOutfitPicker ref="picker" :selected-ids="selectedIds" :replacing="replacing" :disabled="busy" @select="selectItem" />
+        <SavedOutfitPicker ref="picker" :selected-ids="selectedIds" :replacing="replacing" :disabled="editingLocked" @select="selectItem" />
       </aside>
 
       <form class="editor-panel editor-main" novalidate @submit.prevent="save">
@@ -235,12 +272,12 @@ async function save() {
             <span class="tag" aria-live="polite">已选 {{ pieces.length }} / 8 件</span>
           </div>
           <SavedOutfitCollage :items="pieces" />
-          <button v-if="!desktop" ref="addTrigger" type="button" class="button secondary full editor-add" :disabled="busy"
+          <button v-if="!desktop" ref="addTrigger" type="button" class="button secondary full editor-add" :disabled="editingLocked"
             @click="openPicker()"><AppIcon name="plus" />{{ pieces.length ? '选衣物' : '添加衣物' }}</button>
           <p v-if="pieces.length >= 8" class="body-small muted editor-add">已选满 8 件。可移除一件，或替换指定衣物。</p>
         </section>
 
-        <fieldset class="editor-fields" :disabled="busy" aria-label="穿搭信息">
+        <fieldset class="editor-fields" :disabled="editingLocked" aria-label="穿搭信息">
           <div class="field">
             <label for="outfit-name">穿搭名称</label>
             <input id="outfit-name" v-model="name" class="control" placeholder="例如：周末城市散步"
@@ -255,13 +292,15 @@ async function save() {
             <h2 id="order-heading" class="section-title">已选衣物</h2>
             <p class="meta">{{ desktop ? '拖动手柄或用上下箭头排序。' : '用上下箭头调整顺序。' }}</p>
           </div>
-          <SavedOutfitOrder :items="pieces" :disabled="busy" @move="moveItem" @replace="openPicker" @remove="removeItem" />
+          <SavedOutfitOrder :items="pieces" :disabled="editingLocked" @move="moveItem" @replace="openPicker" @remove="removeItem" />
         </section>
 
         <div class="editor-footer">
           <div v-if="resultUnknown" class="notice is-warning editor-feedback" role="alert">
-            <p>暂时无法确认保存结果。草稿仍在此页，请先到已保存穿搭核对，再决定是否重试。</p>
-            <div class="actions">
+            <p>{{ id ? '暂时无法确认保存结果。可读取已保存的穿搭，核对这次修改。'
+              : '暂时无法确认保存结果。草稿仍在此页，请先到已保存穿搭核对，再决定是否重试。' }}</p>
+            <AppButton v-if="id" variant="secondary" :busy="checking" @click="verifySavedEdit">核对已保存的穿搭</AppButton>
+            <div v-else class="actions">
               <RouterLink :to="listLocation" target="_blank" rel="noopener" class="button secondary">在新标签页核对</RouterLink>
               <button type="button" class="text-button" @click="resultUnknown = false">我已核对，允许重试</button>
             </div>
@@ -282,7 +321,7 @@ async function save() {
           <span class="wrap" role="status">正在替换「{{ replacementName }}」</span>
           <button type="button" class="text-button" @click="pickerOpen = false">取消替换</button>
         </div>
-        <SavedOutfitPicker :active="pickerOpen" :selected-ids="selectedIds" :replacing="replacing" :disabled="busy" @select="selectItem" />
+        <SavedOutfitPicker :active="pickerOpen" :selected-ids="selectedIds" :replacing="replacing" :disabled="editingLocked" @select="selectItem" />
       </div>
       <div class="picker-footer">
         <span class="tag" aria-live="polite">已选 {{ pieces.length }} / 8 件</span>

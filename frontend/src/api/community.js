@@ -11,7 +11,7 @@ export const fetchComments = (id, options, signal) => api(postPath(id) + '/comme
 export const addComment = (id, body) => api(postPath(id) + '/comments', { method: 'POST', body })
 export const removeComment = id => api('/comments/' + encodeURIComponent(id), { method: 'DELETE' })
 export const postWriteUncertain = problem => ['network', 'protocol'].includes(problem.kind) ||
-  [408, 502, 504].includes(problem.status) || (problem.status >= 500 && !problem.code)
+  problem.status === 408 || problem.status >= 500
 
 export function uploadPostImage(file, signal) {
   const body = new FormData()
