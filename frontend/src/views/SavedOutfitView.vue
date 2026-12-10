@@ -62,6 +62,7 @@ async function remove() {
       <RouterLink class="button primary" :to="{ ...savedOutfitLocation(route), path: savedOutfitLocation(route).path + '/edit' }">
         <AppIcon name="edit" />编辑穿搭
       </RouterLink>
+      <RouterLink class="button secondary" :to="{ path: '/posts/new', query: { outfit: id } }">分享到社区</RouterLink>
     </header>
     <h2 class="section-title">搭配单品</h2>
     <ol class="wardrobe-grid saved-outfit-items" aria-label="搭配顺序">

@@ -3,7 +3,7 @@ import { adminSession } from '../api/admin'
 import { restoreSession, session } from '../api/session'
 import { itemBack, itemQuery, savedOutfitLocation, savedOutfitsBack, wardrobeBack, wardrobeIntakeLocation } from './wardrobe'
 import { recommendationBack } from './recommendation'
-import { communityBack, postBack, postLocation } from './community'
+import { communityBack, postBack, postLocation, publicUserBack } from './community'
 import { profilePostTitles } from './profile'
 
 export const tabs = [
@@ -26,6 +26,7 @@ const router = createRouter({
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue'), meta: { account: true } },
     ...tabs.map(({ path, label, component }) => ({ path, component, meta: { showTabBar: true, private: true, title: label } })),
     { path: '/posts/new', component: () => import('../views/PostComposeView.vue'), meta: { private: true, title: '发布穿搭', back: communityBack, returnScroll: true } },
+    { path: '/users/:id', component: () => import('../views/PublicUserView.vue'), meta: { private: true, title: '公开主页', back: publicUserBack, returnScroll: true } },
     { path: '/posts/:id', component: () => import('../views/PostView.vue'), meta: { private: true, title: '帖子详情', back: postBack, returnScroll: true } },
     { path: '/posts/:id/edit', component: () => import('../views/PostComposeView.vue'), meta: { private: true, title: '编辑帖子', back: route => postLocation(route.params.id, route.query) } },
     { path: '/outfit/history', component: () => import('../views/RecommendationHistoryView.vue'), meta: { private: true, title: '推荐历史', back: '/outfit' } },
@@ -51,6 +52,10 @@ const router = createRouter({
       meta: { private: true, title, section, back: '/profile', returnScroll: true },
     })),
     { path: '/profile/notifications', component: () => import('../views/NotificationsView.vue'), meta: { private: true, title: '消息通知', back: '/profile', returnScroll: true } },
+    ...['following', 'followers'].map(section => ({
+      path: '/profile/' + section, component: () => import('../views/ProfileConnectionsView.vue'),
+      meta: { private: true, title: section === 'following' ? '关注' : '粉丝', back: '/profile', returnScroll: true },
+    })),
     { path: '/profile/:section', component: () => import('../views/ProfileSectionView.vue'), meta: { private: true, title: '个人记录', back: '/profile' } },
     { path: '/:pathMatch(.*)*', redirect: '/home' },
   ],

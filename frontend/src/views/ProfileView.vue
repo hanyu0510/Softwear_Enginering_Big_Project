@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { loadIdentity, logout, session } from '../api/session'
 import { describeError } from '../api/http'
 import { fetchNotifications } from '../api/profile'
@@ -11,8 +11,10 @@ import AppImage from '../components/AppImage.vue'
 import AppSheet from '../components/AppSheet.vue'
 import ProfileInteractionStats from '../components/ProfileInteractionStats.vue'
 import StatusPanel from '../components/StatusPanel.vue'
+import { publicUserLocation } from '../router/community'
 
 const router = useRouter()
+const route = useRoute()
 const ask = ref(false)
 const busy = ref(false)
 const message = ref('')
@@ -44,6 +46,7 @@ async function exit() {
       <div class="profile-stats">
         <RouterLink to="/profile/following" class="text-button"><strong>{{ session.user.following_count }}</strong>关注</RouterLink>
         <RouterLink to="/profile/followers" class="text-button"><strong>{{ session.user.follower_count }}</strong>粉丝</RouterLink>
+        <RouterLink :to="publicUserLocation(session.user.id, route)" class="text-button">公开主页</RouterLink>
       </div>
       <div class="profile-bio">
         <div class="profile-bio-heading">
