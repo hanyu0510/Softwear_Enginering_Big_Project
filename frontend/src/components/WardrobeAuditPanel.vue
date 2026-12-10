@@ -7,7 +7,7 @@ import {
   mergeWardrobeDuplicate,
 } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
-import { insightItemLocation, insightsLocation } from '../router/wardrobe'
+import { insightItemLocation, insightsLocation, recognitionItemLocation, wardrobeIntakeLocation } from '../router/wardrobe'
 import { canCleanupUpload, canMergeDuplicate } from '../wardrobeAuditAvailability'
 import AppButton from './AppButton.vue'
 import AppImage from './AppImage.vue'
@@ -29,6 +29,7 @@ const route = useRoute()
 const router = useRouter()
 const { data, busy, error, run } = useRequest(fetchWardrobeAudit)
 const section = computed(() => sections.find(entry => entry.key === route.query.audit) || sections[0])
+const recognitionContext = computed(() => ({ query: { ...route.query, from: 'insights' } }))
 const rows = computed(() => data.value?.[section.value.field] ?? [])
 const hasIssues = computed(() => sections.some(entry => data.value[entry.field].length))
 const checkedAt = computed(() => new Intl.DateTimeFormat('zh-CN', {
@@ -220,7 +221,7 @@ async function cleanup(fileIds) {
         <WardrobeOrphanUploads v-else-if="section.key === 'uploads'" v-model="cleanupOpen" :files="rows"
           :busy="pending === 'cleanup'" :unavailable="unavailable" :error="dialogError" @confirm="cleanup" />
         <template v-else>
-          <p v-if="section.key === 'recognition'" class="notice body-small">这里显示服务端检查到的识图状态。重新识图和异常恢复将在 AI 智能录入开放后接入。</p>
+          <p v-if="section.key === 'recognition'" class="body-small muted">识图失败时可重新识图或手动补充，识别超时可重新读取衣物状态。</p>
           <p v-if="section.key === 'images'" class="body-small muted">已确认的衣物可在详情页更换照片。</p>
           <ul class="audit-items">
             <li v-for="entry in rows" :key="entry.item.id">
@@ -229,7 +230,16 @@ async function cleanup(fileIds) {
                 <p class="body-small wrap">{{ entry.item.name }}</p>
                 <p class="meta wrap">{{ rowNote(entry) }}</p>
               </div>
-              <RouterLink v-if="section.key === 'attributes' && entry.item.verify_status !== 'pending'"
+              <div v-if="section.key === 'recognition'" class="audit-recognition-links">
+                <RouterLink :to="insightItemLocation(route.query, entry.item.id)" class="audit-link">查看衣物</RouterLink>
+                <RouterLink :to="recognitionItemLocation(recognitionContext, entry.item.id)" class="audit-link">
+                  {{ entry.item.verify_status === 'failed' ? '重新识图' : '核对识图状态' }}
+                </RouterLink>
+                <RouterLink v-if="entry.item.verify_status === 'failed'"
+                  :to="wardrobeIntakeLocation(recognitionContext, '/manual', { failedItem: entry.item.id })"
+                  class="audit-link">手动完善</RouterLink>
+              </div>
+              <RouterLink v-else-if="section.key === 'attributes' && entry.item.verify_status !== 'pending'"
                 :to="insightItemLocation(route.query, entry.item.id, true)" class="audit-link"
                 :aria-label="'补充属性 ' + entry.item.name">补充属性</RouterLink>
               <RouterLink v-else :to="insightItemLocation(route.query, entry.item.id)" class="audit-link"
@@ -262,6 +272,11 @@ async function cleanup(fileIds) {
 .audit-items li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
 .audit-items .image-frame { height: 56px; }
 .audit-link { display: inline-flex; align-items: center; min-height: var(--touch); width: fit-content; font-size: .8125rem; color: var(--brand-pressed); text-decoration: underline; text-underline-offset: .2em; }
+.audit-recognition-links { display: flex; flex-wrap: wrap; gap: 0 10px; }
+@media (max-width: 650px) {
+  .audit-items li:has(.audit-recognition-links) { grid-template-columns: 56px minmax(0, 1fr); }
+  .audit-recognition-links { grid-column: 2; }
+}
 @media (min-width: 700px) {
   .audit-counts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

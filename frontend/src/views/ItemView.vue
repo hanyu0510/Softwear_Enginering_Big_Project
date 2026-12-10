@@ -6,7 +6,7 @@ import { describeError } from '../api/http'
 import { fetchItem, itemPath, labelFor, ownsItem } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
-import { imageSearchLocation, itemBack, itemQuery, returnToList } from '../router/wardrobe'
+import { imageSearchLocation, itemBack, itemQuery, returnToList, wardrobeIntakeLocation } from '../router/wardrobe'
 import { itemWarmthLabel } from '../itemWarmth'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
@@ -103,8 +103,11 @@ async function remove() {
         </div>
       </dl>
       <div v-if="owner" class="actions">
-        <RouterLink v-if="item.verify_status === 'pending'" class="button primary" :to="itemLink('/wardrobe/recognition/' + id)">确认识图建议</RouterLink>
+        <RouterLink v-if="['pending', 'failed', 'recognizing'].includes(item.verify_status)" class="button primary" :to="itemLink('/wardrobe/recognition/' + id)">
+          {{ item.verify_status === 'failed' ? '重新识图' : item.verify_status === 'recognizing' ? '核对识图状态' : '确认识图建议' }}
+        </RouterLink>
         <RouterLink v-else :to="itemLink('/wardrobe/items/' + id + '/edit')" class="button primary"><AppIcon name="edit" />编辑衣物</RouterLink>
+        <RouterLink v-if="item.verify_status === 'failed'" :to="wardrobeIntakeLocation(route, '/manual', { failedItem: id })" class="button secondary">手动完善信息</RouterLink>
         <AppButton v-if="item.verify_status === 'confirmed'" variant="secondary" :disabled="pending || removing" @click="showPhoto = true"><AppIcon name="image" />更换照片</AppButton>
         <RouterLink v-if="item.image_url || item.thumb_url" :to="imageSearchLocation(route, { referenceItem: id })" class="button secondary">
           <AppIcon name="search" />找相似

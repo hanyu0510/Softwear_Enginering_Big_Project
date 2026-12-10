@@ -12,6 +12,14 @@ export function wardrobeQuery(values) {
 
 export const wardrobeBack = route => ({ path: '/wardrobe', query: wardrobeQuery(route.query) })
 
+export function wardrobeIntakeLocation(route, suffix = '', query = {}) {
+  return { path: '/wardrobe/new' + suffix, query: { ...itemQuery(route.query), ...query } }
+}
+
+export function recognitionItemLocation(route, id) {
+  return { path: '/wardrobe/recognition/' + encodeURIComponent(id), query: itemQuery(route.query) }
+}
+
 export const wishlistLocation = values => ({ path: '/wardrobe/wishlist', query: wardrobeQuery(values) })
 
 export function wishlistItemLocation(values, id) {
