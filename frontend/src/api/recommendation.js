@@ -5,6 +5,8 @@ import { fetchSavedOutfits } from './savedOutfits'
 const collection = '/recommendations'
 const path = id => collection + '/' + encodeURIComponent(id)
 
+export const searchRecommendationCities = (keyword, signal) => api('/cities' + query({ keyword }), { signal })
+export const fetchRecommendationWeather = (cityId, date, signal) => api('/weather' + query({ cityId, date }), { signal })
 export const parseScene = (body, signal) => api('/recommend/scene-parse', { method: 'POST', body, signal })
 export const fetchRecommendation = (id, signal) => api(path(id), { signal })
 export const fetchRecommendationHistory = (options, signal) => api(collection + query(options), { signal })

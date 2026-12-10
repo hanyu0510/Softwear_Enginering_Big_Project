@@ -5,11 +5,12 @@ import { fetchRecommendation, fetchRecommendationInventory, findSavedRecommendat
 import { saveOutfit } from '../api/savedOutfits'
 import { session } from '../api/session'
 import { labelFor } from '../api/wardrobe'
-import { recommendationDraft } from '../composables/useRecommendationDraft'
+import { adjustRecommendation, recommendationDraft } from '../composables/useRecommendationDraft'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
 import { pageNumber } from '../router/profile'
 import { historyResultQuery, recommendationBack } from '../router/recommendation'
+import { recommendationItemKey, recommendationLockLimit, recommendationSourceLabel } from '../recommendationConditions'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import AppImage from './AppImage.vue'
@@ -31,9 +32,11 @@ const audit = useRequest(async signal => {
   return { result, owned }
 })
 const saving = useRequest((signal, body) => write(request => saveOutfit(body, request), signal))
+const regenerationAudit = useRequest(signal => fetchRecommendation(id, signal))
 const regeneration = useRequest((signal, locks) => regenerateRecommendation(id, locks, signal))
 const result = detail.data
 const items = computed(() => result.value?.items || [])
+const containsWish = computed(() => items.value.some(item => item.source === 'wish'))
 const savedOutfit = saved.data
 const showSave = ref(false)
 const checking = ref(false)
@@ -42,7 +45,7 @@ const saveError = ref('')
 const name = ref('')
 const confirmed = ref(null)
 const showRegenerate = ref(false)
-const lockedIds = ref([])
+const lockedKeys = ref([])
 const regenerateError = ref('')
 const regenerateUnknown = ref(false)
 let active = true
@@ -57,10 +60,21 @@ const emptyTitle = computed(() => hasConfirmed.value === false ? '还没有可�
   : hasConfirmed.value ? '当前衣物暂时无法组成搭配' : '本次未生成搭配')
 const emptyMessage = computed(() => hasConfirmed.value === false ? '先添加并确认衣物，再来生成搭配。'
   : hasConfirmed.value ? '可以补充不同类别的衣物，或调整搭配需求。' : '可以重试读取衣橱，或返回调整需求。')
-// The service reuses this generic warning for empty inventories and insufficient combinations.
-const notes = computed(() => (result.value?.warnings || []).filter(line =>
-  items.value.length || hasConfirmed.value === false || line !== '当前衣橱没有已确认且可用的单品',
-))
+const warnings = computed(() => result.value?.warnings || [])
+const missingCityNotice = line => line.startsWith('未确定当前城市')
+const failedWeatherNotice = line => line.startsWith('未获取天气')
+const unavailableWeatherNotice = line => line.startsWith('天气暂不可用') || line.startsWith('天气服务暂不可用')
+const weatherProblem = computed(() => {
+  if (warnings.value.some(missingCityNotice)) return '本次搭配未参考城市天气。'
+  if (warnings.value.some(failedWeatherNotice)) return '本次未能获取天气，搭配仅供参考。'
+  if (warnings.value.some(unavailableWeatherNotice)) return '本次天气暂不可用。'
+  return '本次没有可显示的天气信息。'
+})
+// Weather notices are shown together so the result does not repeat the same status.
+const notes = computed(() => [...new Set(warnings.value
+  .filter(line => !missingCityNotice(line) && !failedWeatherNotice(line) && !unavailableWeatherNotice(line))
+  .filter(line => items.value.length || hasConfirmed.value === false || line !== '当前衣橱没有已确认且可用的单品')
+  .map(line => /Qwen|API Key/i.test(line) ? '本次根据可识别的场景和风格词提供搭配建议。' : line))])
 const mode = computed(() => ({ rule_based: '规则推荐', generated: '模型增强' })[result.value?.modelStatus] || '推荐模式未提供')
 
 function planFor(entries, owned) {
@@ -81,6 +95,7 @@ function planFor(entries, owned) {
 
 const currentPlan = computed(() => inventory.data.value ? planFor(items.value, inventory.data.value) : null)
 const cannotSave = computed(() => {
+  if (containsWish.value) return '这套搭配包含心愿衣物，暂不能直接保存。保存整套搭配需要每件单品都在你的衣橱中。'
   if (!currentPlan.value) return '暂时无法核对衣物，请重试。'
   if (currentPlan.value.nonOwned) return '此推荐含非本人拥有的单品，不能保存。'
   if (currentPlan.value.included.length < 2) return '至少需要两件本人可用衣物才能保存。'
@@ -96,8 +111,10 @@ load()
 
 function adjust() {
   if (!result.value) return
-  recommendationDraft.sceneText = result.value.sceneText || ''
-  recommendationDraft.styleText = result.value.styleText || ''
+  if (route.query.from === 'history' && result.value.id !== recommendationDraft.resultId) {
+    notify('历史行程和衣物来源需要重新选择。')
+  }
+  adjustRecommendation(result.value)
 }
 
 async function review(error = saveError) {
@@ -190,12 +207,28 @@ function openRegenerate() {
   showRegenerate.value = true
 }
 
-function removeInvalidLocks(plan) {
-  const valid = new Set(plan.included.map(item => item.id))
-  const remaining = lockedIds.value.filter(id => valid.has(id))
-  if (remaining.length === lockedIds.value.length) return false
-  lockedIds.value = remaining
+function validLocks(entries) {
+  return entries.filter(item => item.available === true && ['owned', 'wish'].includes(item.source))
+}
+
+const availableLocks = computed(() => validLocks(items.value))
+
+function removeInvalidLocks(entries) {
+  const valid = new Set(validLocks(entries).map(recommendationItemKey))
+  const remaining = lockedKeys.value.filter(key => valid.has(key))
+  if (remaining.length === lockedKeys.value.length) return false
+  lockedKeys.value = remaining
   return true
+}
+
+async function reviewRegeneration() {
+  const fresh = await regenerationAudit.run()
+  if (!fresh) {
+    regenerateError.value = regenerationAudit.error.value || '暂时无法核对可保留的单品。'
+    return null
+  }
+  result.value = fresh
+  return fresh
 }
 
 async function regenerate() {
@@ -203,14 +236,18 @@ async function regenerate() {
   checking.value = true
   regenerateError.value = ''
   try {
-    const next = await review(regenerateError)
+    const next = await reviewRegeneration()
     if (!next) return
-    if (next.nonOwned) { regenerateError.value = '此结果含非本人拥有的单品，请返回推荐页开始新的搭配。'; return }
-    if (removeInvalidLocks(next)) { regenerateError.value = '有锁定衣物已失效。请重新确认要保留的单品。'; return }
-    const generated = await regeneration.run(lockedIds.value.map(id => ({ source: 'owned', id })))
+    if (removeInvalidLocks(next.items)) { regenerateError.value = '有锁定衣物已失效。请重新确认要保留的单品。'; return }
+    const chosen = validLocks(next.items).filter(item => lockedKeys.value.includes(recommendationItemKey(item)))
+    const generated = await regeneration.run(chosen.map(({ source, id }) => ({ source, id })))
     if (!active) return
     if (generated) {
       showRegenerate.value = false
+      if (recommendationDraft.resultId === id) {
+        recommendationDraft.resultId = generated.id
+        recommendationDraft.locks = chosen.map(({ source, id, name }) => ({ source, id, name }))
+      }
       await router.push({
         path: '/outfit/results/' + encodeURIComponent(generated.id),
         query: route.query.from === 'history' ? historyResultQuery(pageNumber(route.query.historyPage)) : {},
@@ -221,8 +258,8 @@ async function regenerate() {
     } else {
       regenerateError.value = regeneration.error.value
       if (regeneration.failure.value?.status === 404) {
-        const updated = await review(regenerateError)
-        if (updated) removeInvalidLocks(updated)
+        const updated = await reviewRegeneration()
+        if (updated) removeInvalidLocks(updated.items)
       }
     }
   } finally { checking.value = false }
@@ -250,6 +287,7 @@ async function regenerate() {
               <div v-else class="image-frame"><span class="image-placeholder"><AppIcon name="hanger" /></span></div>
               <figcaption class="collage-label"><span>{{ itemName(item) }}</span>
                 <span v-if="item.available === false" class="tag warning">已失效</span>
+                <span v-else-if="item.source === 'wish'" class="tag">来自心愿</span>
               </figcaption>
             </figure>
           </div>
@@ -259,8 +297,7 @@ async function regenerate() {
               <li v-for="(item, index) in items" :key="index">
                 <span class="wrap">{{ itemName(item) }}</span>
                 <span v-if="item.available === false" class="meta">历史记录 · 衣物已失效</span>
-                <span v-else-if="item.source === 'wish'" class="meta">来自心愿衣橱</span>
-                <span v-else-if="category(item)" class="meta">{{ labelFor('categories', category(item)) }}</span>
+                <span v-else class="meta">{{ recommendationSourceLabel(item.source) }}<template v-if="category(item)"> · {{ labelFor('categories', category(item)) }}</template></span>
               </li>
             </ol>
           </section>
@@ -273,7 +310,7 @@ async function regenerate() {
       <div class="result-meta">
         <RecommendationParsed v-if="result.parsed" :parsed="result.parsed" />
         <section v-if="items.length && result.reason" class="result-reason"><h2 class="section-title">为什么这样搭</h2><p class="wrap">{{ result.reason }}</p></section>
-        <section><h2 class="section-title">天气</h2><WeatherLine :weather="result.weather" problem="本次未获得天气数据" /></section>
+        <section><h2 class="section-title">天气</h2><WeatherLine :weather="result.weather" :problem="weatherProblem" /></section>
         <section v-if="notes.length" aria-label="推荐提示"><h2 class="section-title">推荐提示</h2>
           <ul class="result-notes"><li v-for="(line, index) in notes" :key="index">{{ line }}</li></ul>
         </section>
@@ -284,8 +321,9 @@ async function regenerate() {
           <RouterLink v-if="savedOutfit" :to="'/wardrobe/outfits/' + encodeURIComponent(savedOutfit.id)" class="button primary">查看已保存穿搭</RouterLink>
           <template v-else-if="items.length">
             <p v-if="saved.error.value" class="notice is-error wrap" role="alert">{{ saved.error.value }} <button type="button" class="text-button" @click="saved.run()">重新核对套装</button></p>
-            <p v-if="!inventory.busy.value && currentPlan && cannotSave" class="body-small muted">{{ cannotSave }}</p>
-            <RouterLink v-if="currentPlan && cannotSave && currentPlan.included.length < 2" to="/wardrobe" class="button secondary">返回衣橱</RouterLink>
+            <p v-if="containsWish || !inventory.busy.value && currentPlan && cannotSave" class="body-small muted">{{ cannotSave }}</p>
+            <RouterLink v-if="!containsWish && currentPlan && cannotSave && currentPlan.included.length < 2" to="/wardrobe" class="button secondary">返回衣橱</RouterLink>
+            <RouterLink v-if="containsWish" to="/wardrobe/wishlist" class="button secondary">前往心愿衣橱</RouterLink>
             <AppButton :busy="checking" :disabled="!!cannotSave || saved.busy.value || !!saved.error.value || inventory.busy.value || uncertain" @click="openSave">保存穿搭</AppButton>
           </template>
           <p v-if="saveError && !showSave" class="notice is-error wrap" role="alert">{{ saveError }}</p>
@@ -294,8 +332,7 @@ async function regenerate() {
             <AppButton variant="secondary" :busy="saved.busy.value" @click="checkSaved">核对保存结果</AppButton>
             <RouterLink to="/wardrobe/outfits" class="button secondary">查看已保存穿搭</RouterLink>
           </div>
-          <AppButton v-if="items.length && !currentPlan?.nonOwned" variant="secondary"
-            :disabled="checking || !currentPlan || !!inventory.error.value" @click="openRegenerate">重新推荐</AppButton>
+          <AppButton v-if="items.length" variant="secondary" :disabled="checking" @click="openRegenerate">重新推荐</AppButton>
           <RouterLink to="/outfit" class="button secondary" @click="adjust">返回调整输入</RouterLink>
         </div>
         <RecommendationFeedback :id="id" />
@@ -334,13 +371,14 @@ async function regenerate() {
     <AppSheet v-model="showRegenerate" title="重新推荐" :locked="checking">
       <form class="stack" @submit.prevent="regenerate">
         <fieldset class="recommend-locks" :disabled="checking || regenerateUnknown">
-          <legend class="body-small">保留单品 · 选填，最多 5 件</legend>
-          <label v-for="item in currentPlan?.included" :key="item.id" class="recommend-lock">
-            <input v-model="lockedIds" type="checkbox" :value="item.id" :disabled="lockedIds.length >= 5 && !lockedIds.includes(item.id)">
-            <span class="wrap">{{ itemName(item) }}</span>
+          <legend class="body-small">保留单品 · 选填，最多 {{ recommendationLockLimit }} 件</legend>
+          <label v-for="item in availableLocks" :key="recommendationItemKey(item)" class="recommend-lock">
+            <input v-model="lockedKeys" type="checkbox" :value="recommendationItemKey(item)"
+              :disabled="lockedKeys.length >= recommendationLockLimit && !lockedKeys.includes(recommendationItemKey(item))">
+            <span class="wrap">{{ itemName(item) }} <small class="meta">{{ recommendationSourceLabel(item.source) }}</small></span>
           </label>
         </fieldset>
-        <p class="meta" aria-live="polite">已锁定 {{ lockedIds.length }} 件。重新推荐可能得到相同搭配。</p>
+        <p class="meta" aria-live="polite">已锁定 {{ lockedKeys.length }} 件。重新推荐沿用本次条件，可能得到相同搭配。</p>
         <p v-if="regenerateError" class="notice is-error wrap" role="alert">{{ regenerateError }}</p>
         <div v-if="regenerateUnknown" class="notice stack">
           <p>暂时无法确认是否已重新生成，可到推荐页核对最近结果。</p>
@@ -348,7 +386,7 @@ async function regenerate() {
         </div>
         <div class="actions">
           <AppButton variant="secondary" :disabled="checking" @click="showRegenerate = false">取消</AppButton>
-          <AppButton v-if="!regenerateUnknown" type="submit" :busy="checking" :disabled="!!currentPlan?.nonOwned">重新生成搭配</AppButton>
+          <AppButton v-if="!regenerateUnknown" type="submit" :busy="checking">重新生成搭配</AppButton>
         </div>
       </form>
     </AppSheet>

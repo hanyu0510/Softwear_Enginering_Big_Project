@@ -13,6 +13,8 @@ const props = defineProps({
   selectedIds: { type: Array, required: true },
   replacing: String,
   disabled: Boolean,
+  selectionLimit: { type: Number, default: 8 },
+  requireCategory: Boolean,
 })
 const emit = defineEmits(['select'])
 const keyword = ref('')
@@ -51,8 +53,9 @@ function clearFilters() {
 
 function unavailableReason(item) {
   if (item.verify_status !== 'confirmed') return item.verify_status === 'pending' ? '待确认后可选' : '当前不可选'
+  if (props.requireCategory && !item.category) return '补充分类后可指定'
   if (props.replacing && props.selectedIds.includes(item.id)) return '已在这套穿搭中'
-  if (!props.replacing && props.selectedIds.length >= 8 && !props.selectedIds.includes(item.id)) return '已达 8 件上限'
+  if (!props.replacing && props.selectedIds.length >= props.selectionLimit && !props.selectedIds.includes(item.id)) return '已达 ' + props.selectionLimit + ' 件上限'
   return ''
 }
 
