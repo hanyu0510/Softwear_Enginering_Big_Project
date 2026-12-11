@@ -75,7 +75,9 @@ class Database:
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)")}
         additions = {"email": "TEXT", "password_hash": "TEXT",
                      "following_count": "INTEGER NOT NULL DEFAULT 0",
-                     "follower_count": "INTEGER NOT NULL DEFAULT 0", "bio": "TEXT"}
+                     "follower_count": "INTEGER NOT NULL DEFAULT 0", "bio": "TEXT",
+                     "status": "TEXT NOT NULL DEFAULT 'active'",
+                     "banned_reason": "TEXT", "banned_at": "TEXT"}
         for name, definition in additions.items():
             if name not in columns:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")

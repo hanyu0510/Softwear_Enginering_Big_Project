@@ -5,11 +5,14 @@
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
-  id          TEXT PRIMARY KEY,
-  nickname    TEXT NOT NULL,
-  avatar_url  TEXT,
-  bio         TEXT,
-  created_at  TEXT NOT NULL
+  id            TEXT PRIMARY KEY,
+  nickname      TEXT NOT NULL,
+  avatar_url    TEXT,
+  bio           TEXT,
+  status        TEXT NOT NULL DEFAULT 'active',
+  banned_reason TEXT,
+  banned_at     TEXT,
+  created_at    TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS posts (
@@ -24,6 +27,7 @@ CREATE TABLE IF NOT EXISTS posts (
   like_count    INTEGER NOT NULL DEFAULT 0,  -- 冗余计数，与 likes 同事务维护
   comment_count INTEGER NOT NULL DEFAULT 0,
   status        TEXT NOT NULL DEFAULT 'normal',  -- normal / deleted / hidden
+  is_featured   INTEGER NOT NULL DEFAULT 0,      -- 管理端精选推荐标记
   created_at    TEXT NOT NULL
 );
 
@@ -155,5 +159,20 @@ CREATE TABLE IF NOT EXISTS admin_actions (
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   detail TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL REFERENCES admins(id),
+  action_type TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at DESC, id DESC);
+CREATE TABLE IF NOT EXISTS featured_tags (
+  tag TEXT PRIMARY KEY,
+  sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );

@@ -92,6 +92,17 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(comments)")}
     if cols and "status" not in cols:
         conn.execute("ALTER TABLE comments ADD COLUMN status TEXT NOT NULL DEFAULT 'normal'")
+    user_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    if user_cols:
+        if "status" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+        if "banned_reason" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN banned_reason TEXT")
+        if "banned_at" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN banned_at TEXT")
+    post_cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)")}
+    if post_cols and "is_featured" not in post_cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN is_featured INTEGER NOT NULL DEFAULT 0")
     admin_cols = {r[1] for r in conn.execute("PRAGMA table_info(admins)")}
     if admin_cols and "role" not in admin_cols:
         conn.execute("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'")

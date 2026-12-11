@@ -40,7 +40,7 @@ function previous(event) {
   <div :class="{ 'has-tabs': route.meta.showTabBar, 'app-shell': route.meta.private }">
     <a class="skip-link" href="#main-content" @click.prevent="main?.focus()">跳到主要内容</a>
     <DesktopSidebar v-if="route.meta.private && session.token" :tabs="tabs" />
-    <header class="site-header" :class="{ 'shell-header': route.meta.private, 'root-header': route.meta.showTabBar }">
+    <header v-if="!route.meta.admin" class="site-header" :class="{ 'shell-header': route.meta.private, 'root-header': route.meta.showTabBar }">
       <div v-if="back" class="header-inner section-header">
         <RouterLink :to="back" custom v-slot="{ href, navigate }"><a :href="href" class="icon-button back-link" aria-label="返回" @click="event => { previous(event); if (!event.defaultPrevented) navigate(event) }"><AppIcon name="back" /></a></RouterLink>
         <span class="subhead">{{ route.meta.title }}</span><span />

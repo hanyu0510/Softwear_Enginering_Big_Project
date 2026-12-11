@@ -19,9 +19,9 @@ const router = createRouter({
   routes: [
     { path: '/', redirect: '/home' },
     { path: '/login', component: () => import('../views/LoginView.vue'), meta: { account: true } },
-    { path: '/admin', redirect: '/admin/reports' },
+    { path: '/admin', redirect: '/admin/dashboard' },
     { path: '/admin/login', component: () => import('../views/AdminLoginView.vue'), meta: { admin: true } },
-    ...['reports', 'actions', 'accounts', 'settings'].map(adminSection => ({
+    ...['dashboard', 'reports', 'content', 'users', 'operations', 'actions', 'accounts', 'settings'].map(adminSection => ({
       path: '/admin/' + adminSection, component: () => import('../views/AdminReviewView.vue'),
       meta: { admin: true, adminOnly: true, adminSection },
     })),
@@ -67,7 +67,7 @@ const router = createRouter({
 router.beforeEach(async to => {
   if (to.meta.admin) {
     if (to.meta.adminOnly && !adminSession.token) return '/admin/login'
-    if (to.path === '/admin/login' && adminSession.token) return '/admin/reports'
+    if (to.path === '/admin/login' && adminSession.token) return '/admin/dashboard'
     return true
   }
   await restoreSession()

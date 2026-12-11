@@ -1,9 +1,10 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   adminSession,
   createAdmin,
   listAdmins,
+  resetAdminPassword,
   updateAdminStatus,
 } from '../api/admin'
 import { describeError } from '../api/http'
@@ -20,10 +21,25 @@ const page = ref(1)
 const pageSize = 10
 const statusLabels = { active: '启用中', disabled: '已停用' }
 const roleLabels = { super_admin: '超级管理员', admin: '普通管理员' }
+const roleSummaries = {
+  super_admin: '拥有全平台总览、内容审核、用户治理、业务运营及管理员账号管理权限',
+  admin: '拥有平台总览、内容审核、用户治理、业务运营及个人密码修改权限',
+}
 
 const { data, error, busy, run } = useRequest(signal =>
   listAdmins({ status: statusFilter.value, role: roleFilter.value, page: page.value, pageSize }, signal),
 )
+
+const accounts = computed(() => data.value?.list || [])
+const stats = computed(() => {
+  const rows = accounts.value
+  return {
+    total: data.value?.total ?? rows.length,
+    superCount: rows.filter(row => row.role === 'super_admin').length,
+    activeCount: rows.filter(row => row.status === 'active').length,
+    disabledCount: rows.filter(row => row.status === 'disabled').length,
+  }
+})
 
 async function load() {
   const result = await run()
@@ -85,9 +101,44 @@ const statusSheet = ref(false)
 const selectedAccount = ref(null)
 const nextStatus = ref('')
 
+// 重置密码
+const resetSheet = ref(false)
+const resetTarget = ref(null)
+const resetPasswordVal = ref('')
+const resetPasswordConfirm = ref('')
+const resetError = ref('')
+const resetting = ref(false)
+
 watch(createSheet, open => {
   if (!open) newPassword.value = confirmPassword.value = ''
 })
+watch(resetSheet, open => {
+  if (!open) resetPasswordVal.value = resetPasswordConfirm.value = ''
+})
+
+function openReset(row) {
+  if (row.isCurrent) return
+  resetTarget.value = row
+  resetPasswordVal.value = resetPasswordConfirm.value = resetError.value = ''
+  resetSheet.value = true
+}
+
+async function submitReset() {
+  if (resetting.value || !resetTarget.value) return
+  if (Array.from(resetPasswordVal.value).length < 8) { resetError.value = '新密码至少需要 8 位字符。'; return }
+  if (resetPasswordVal.value !== resetPasswordConfirm.value) { resetError.value = '两次输入的密码不一致。'; return }
+  resetting.value = true
+  resetError.value = ''
+  try {
+    await resetAdminPassword(resetTarget.value.id, resetPasswordVal.value)
+    resetSheet.value = false
+    notify(`已重置 ${resetTarget.value.username} 的密码并踢下其旧会话`)
+  } catch (problem) {
+    if (adminSession.token) resetError.value = describeError(problem)
+  } finally {
+    resetting.value = false
+  }
+}
 
 function reviewStatus(row) {
   if (togglingId.value || row.isCurrent) return
@@ -119,6 +170,11 @@ async function toggleStatus() {
   }
 }
 
+function initials(username) {
+  const text = String(username || 'A').trim()
+  return (Array.from(text)[0] || 'A').toUpperCase()
+}
+
 function when(value) {
   if (!value) return '从未登录'
   const date = new Date(value)
@@ -127,94 +183,134 @@ function when(value) {
 </script>
 
 <template>
-  <div class="accounts-panel">
-    <div class="admin-toolbar">
-      <div class="field">
-        <label for="admin-role-filter">管理员角色</label>
-        <select id="admin-role-filter" v-model="roleFilter" class="control">
-          <option value="">全部角色</option>
-          <option v-for="(label, value) in roleLabels" :key="value" :value="value">{{ label }}</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="admin-status-filter">账号状态</label>
-        <select id="admin-status-filter" v-model="statusFilter" class="control">
-          <option value="">全部状态</option>
-          <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
-        </select>
+  <div class="accounts-panel stack">
+    <section class="account-summary" aria-label="管理员概览">
+      <article class="summary-card">
+        <span class="kpi-label">管理员总数</span>
+        <strong class="summary-value">{{ stats.total }}</strong>
+        <p class="kpi-meta">超级管理员 {{ stats.superCount }} 位</p>
+      </article>
+      <article class="summary-card">
+        <span class="kpi-label">启用中账号</span>
+        <strong class="summary-value is-success">{{ stats.activeCount }}</strong>
+        <p class="kpi-meta">本页可正常登录处理审核</p>
+      </article>
+      <article class="summary-card">
+        <span class="kpi-label">已停用账号</span>
+        <strong class="summary-value is-danger">{{ stats.disabledCount }}</strong>
+        <p class="kpi-meta">停用后在线会话立即失效</p>
+      </article>
+    </section>
+
+    <div class="admin-toolbar-card">
+      <div class="admin-toolbar-filters">
+        <div class="field">
+          <label for="admin-role-filter">管理员角色</label>
+          <select id="admin-role-filter" v-model="roleFilter" class="control">
+            <option value="">全部角色</option>
+            <option v-for="(label, value) in roleLabels" :key="value" :value="value">{{ label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="admin-status-filter">账号状态</label>
+          <select id="admin-status-filter" v-model="statusFilter" class="control">
+            <option value="">全部状态</option>
+            <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
+          </select>
+        </div>
       </div>
       <div class="accounts-actions">
-        <AppButton type="button" @click="openCreate">新增管理员</AppButton>
+        <AppButton type="button" @click="openCreate">+ 新增管理员</AppButton>
+        <button type="button" class="icon-button admin-refresh" aria-label="刷新列表" title="刷新列表" :disabled="busy" @click="load">
+          <AppIcon name="refresh" />
+        </button>
       </div>
-      <button type="button" class="icon-button admin-refresh" aria-label="刷新列表" title="刷新列表" :disabled="busy" @click="load">
-        <AppIcon name="refresh" />
-      </button>
     </div>
 
     <p v-if="actionError && !statusSheet" class="notice is-error wrap accounts-notice" role="alert">{{ actionError }}</p>
 
     <StatusPanel v-if="busy" loading title="正在读取管理员列表" />
     <StatusPanel v-else-if="error" error title="管理员列表加载失败" :message="error" retry @retry="load" />
-    <StatusPanel v-else-if="!data?.list?.length" title="当前条件下暂无管理员账号" />
+    <StatusPanel v-else-if="!accounts.length" title="当前条件下暂无管理员账号" />
     <template v-else>
-      <div class="admin-list-head">
-        <h2 class="section-title">管理员账号</h2>
-        <span class="meta">共 {{ data.total }} 个</span>
-      </div>
-      <ul class="admin-list">
-        <li v-for="row in data.list" :key="row.id" class="admin-row">
-          <div class="admin-row-content">
-            <div class="admin-row-meta">
-              <span class="tag" :class="{ 'is-super': row.role === 'super_admin' }">{{ roleLabels[row.role] || '普通管理员' }}</span>
-              <span class="tag" :class="{ 'is-disabled': row.status === 'disabled' }">{{ statusLabels[row.status] }}</span>
-              <span v-if="row.isCurrent" class="tag is-current">当前登录</span>
+      <ul class="account-grid" :class="{ 'is-single': accounts.length === 1 }">
+        <li v-for="row in accounts" :key="row.id" class="account-card" :class="{ 'is-disabled-card': row.status === 'disabled' }">
+          <div class="account-card-head">
+            <div class="account-avatar" :class="{ 'is-super': row.role === 'super_admin' }" aria-hidden="true">
+              {{ initials(row.username) }}
             </div>
-            <h3 class="admin-row-title wrap">{{ row.username }}</h3>
-            <p class="meta wrap">
-              创建时间：{{ when(row.createdAt) }}　最近登录：{{ when(row.lastLoginAt) }}
-            </p>
+            <div class="account-heading">
+              <div class="account-name-row">
+                <h3 class="account-name wrap">{{ row.username }}</h3>
+                <span v-if="row.isCurrent" class="pill is-blue">当前登录</span>
+              </div>
+              <div class="admin-row-meta">
+                <span class="pill" :class="{ 'is-super': row.role === 'super_admin' }">{{ roleLabels[row.role] || '普通管理员' }}</span>
+                <span class="pill" :class="row.status === 'active' ? 'is-active' : 'is-disabled'">{{ statusLabels[row.status] }}</span>
+              </div>
+            </div>
           </div>
-          <AppButton
-            v-if="!row.isCurrent"
-            variant="secondary"
-            :busy="togglingId === row.id"
-            :disabled="Boolean(togglingId)"
-            @click="reviewStatus(row)"
-          >
-            {{ row.status === 'active' ? '停用账号' : '启用账号' }}
-          </AppButton>
+
+          <p class="account-scope">{{ roleSummaries[row.role] || roleSummaries.admin }}</p>
+
+          <dl class="account-meta-grid">
+            <div>
+              <dt>创建时间</dt>
+              <dd>{{ when(row.createdAt) }}</dd>
+            </div>
+            <div>
+              <dt>最近登录</dt>
+              <dd>{{ when(row.lastLoginAt) }}</dd>
+            </div>
+          </dl>
+
+          <div class="account-card-foot">
+            <span class="account-id wrap">{{ row.id }}</span>
+            <div v-if="!row.isCurrent" class="card-foot-btns">
+              <AppButton variant="secondary" @click="openReset(row)">重置密码</AppButton>
+              <AppButton
+                :variant="row.status === 'active' ? 'danger' : 'primary'"
+                :busy="togglingId === row.id"
+                :disabled="Boolean(togglingId)"
+                @click="reviewStatus(row)"
+              >
+                {{ row.status === 'active' ? '停用' : '启用' }}
+              </AppButton>
+            </div>
+            <span v-else class="kpi-meta">当前会话不可停用</span>
+          </div>
         </li>
       </ul>
       <nav v-if="data.total > pageSize" class="admin-pagination" aria-label="列表翻页">
         <button class="text-button" :disabled="page <= 1" @click="page--">上一页</button>
-        <span class="meta">第 {{ page }} / {{ Math.ceil(data.total / pageSize) }} 页</span>
+        <span class="kpi-meta">第 {{ page }} / {{ Math.ceil(data.total / pageSize) }} 页</span>
         <button class="text-button" :disabled="!data.hasMore" @click="page++">下一页</button>
       </nav>
     </template>
 
     <AppSheet v-model="createSheet" title="新增管理员" :locked="creating">
       <form class="stack" @submit.prevent="creatingPreview ? submitCreate() : reviewCreate()">
-        <p class="body-small muted">普通管理员仅可审核举报和查看操作日志；超级管理员还可管理所有管理员账号。</p>
+        <p class="body-small muted">普通管理员可审核举报、巡查内容和治理用户；超级管理员额外拥有管理员账号管理权限。</p>
         <template v-if="!creatingPreview">
-        <div class="field">
-          <label for="new-admin-username">管理员用户名</label>
-          <input id="new-admin-username" v-model="newUsername" class="control" required maxlength="64" :disabled="creating" placeholder="例如 reviewer_2">
-        </div>
-        <div class="field">
-          <label for="new-admin-role">账号角色</label>
-          <select id="new-admin-role" v-model="newRole" class="control" :disabled="creating">
-            <option value="admin">普通管理员（仅审核举报与查看日志）</option>
-            <option value="super_admin">超级管理员（含账号管理权限）</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="new-admin-password">初始密码（至少 8 位）</label>
-          <input id="new-admin-password" v-model="newPassword" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="creating" placeholder="输入初始密码">
-        </div>
-        <div class="field">
-          <label for="new-admin-password-confirm">确认密码</label>
-          <input id="new-admin-password-confirm" v-model="confirmPassword" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="creating" placeholder="再次输入初始密码">
-        </div>
+          <div class="field">
+            <label for="new-admin-username">管理员用户名</label>
+            <input id="new-admin-username" v-model="newUsername" class="control" required maxlength="64" :disabled="creating" placeholder="例如 reviewer_2">
+          </div>
+          <div class="field">
+            <label for="new-admin-role">账号角色</label>
+            <select id="new-admin-role" v-model="newRole" class="control" :disabled="creating">
+              <option value="admin">普通管理员</option>
+              <option value="super_admin">超级管理员</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="new-admin-password">初始密码（至少 8 位）</label>
+            <input id="new-admin-password" v-model="newPassword" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="creating" placeholder="输入初始密码">
+          </div>
+          <div class="field">
+            <label for="new-admin-password-confirm">确认密码</label>
+            <input id="new-admin-password-confirm" v-model="confirmPassword" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" :disabled="creating" placeholder="再次输入初始密码">
+          </div>
         </template>
         <p v-else class="notice wrap">创建「{{ newUsername.trim() }}」并授予{{ roleLabels[newRole] }}权限？</p>
         <p v-if="createError" class="notice is-error wrap" role="alert">{{ createError }}</p>
@@ -224,6 +320,23 @@ function when(value) {
         </div>
       </form>
     </AppSheet>
+
+    <AppSheet v-model="resetSheet" title="重置管理员密码" :locked="resetting">
+      <form v-if="resetTarget" class="stack" @submit.prevent="submitReset">
+        <p class="wrap">为 <strong>{{ resetTarget.username }}</strong> 设置临时新密码，提交后其现有会话将立即下线。</p>
+        <div class="field">
+          <label for="reset-admin-pw">新密码（至少 8 位）</label>
+          <input id="reset-admin-pw" v-model="resetPasswordVal" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" placeholder="输入临时新密码">
+        </div>
+        <div class="field">
+          <label for="reset-admin-pw2">确认新密码</label>
+          <input id="reset-admin-pw2" v-model="resetPasswordConfirm" class="control" type="password" autocomplete="new-password" required minlength="8" maxlength="256" placeholder="再次输入新密码">
+        </div>
+        <p v-if="resetError" class="notice is-error wrap" role="alert">{{ resetError }}</p>
+        <AppButton type="submit" class="full" :busy="resetting">确认重置密码</AppButton>
+      </form>
+    </AppSheet>
+
     <AppSheet v-model="statusSheet" :title="nextStatus === 'disabled' ? '停用管理员' : '启用管理员'" :locked="!!togglingId">
       <div v-if="selectedAccount" class="stack">
         <p class="wrap"><strong>{{ selectedAccount.username }}</strong> · {{ roleLabels[selectedAccount.role] }}</p>
@@ -241,29 +354,63 @@ function when(value) {
 </template>
 
 <style scoped>
-.admin-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 20px 0 28px; }
-.admin-toolbar > .field { flex: 0 1 180px; }
-.accounts-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.admin-refresh { margin-left: auto; }
-.accounts-notice { margin-bottom: 16px; }
-.admin-list-head, .admin-row-meta, .admin-pagination { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.admin-list-head { justify-content: space-between; margin: 0 0 12px; }
-.admin-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--white); }
-.admin-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 24px; }
-.admin-row + .admin-row { border-top: 1px solid var(--line); }
-.admin-row-content { display: grid; min-width: 0; flex: 1; gap: 8px; }
-.admin-row-title { font-size: 1.1rem; line-height: 1.45; }
-.admin-row .button { flex: none; }
-.admin-pagination { justify-content: center; margin-top: 16px; }
-.tag.is-disabled { opacity: .65; }
-.tag.is-super { background: var(--brand-pressed); color: var(--white); }
-.tag.is-current { background: var(--brand); color: var(--white); }
+.accounts-panel { gap: 16px; }
+.account-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.summary-card { display: grid; gap: 6px; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.kpi-label { font-size: .78rem; font-weight: 600; color: #64748b; }
+.kpi-meta { font-size: .76rem; color: #64748b; }
+.summary-value { font-size: 1.75rem; line-height: 1.1; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+.summary-value.is-success { color: #047857; }
+.summary-value.is-danger { color: #b91c1c; }
+
+.admin-toolbar-card { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 18px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.admin-toolbar-filters { display: flex; flex-wrap: wrap; gap: 12px; flex: 1 1 300px; }
+.admin-toolbar-filters > .field { flex: 1 1 150px; max-width: 210px; }
+.accounts-actions { display: flex; align-items: center; gap: 8px; }
+.accounts-notice { margin: 0; }
+
+.account-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.account-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+.account-card { display: grid; gap: 14px; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; transition: border-color .15s; }
+.account-card:hover { border-color: #94a3b8; }
+.account-card.is-disabled-card { background: #f8fafc; }
+
+.account-card-head { display: flex; align-items: center; gap: 12px; }
+.account-avatar { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1rem; background: #e2e8f0; color: #0f172a; }
+.account-avatar.is-super { background: #0f172a; color: #fff; }
+.account-heading { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.account-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.account-name { font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0; }
+.admin-row-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.account-scope { font-size: .8rem; color: #64748b; margin: 0; }
+
+.account-meta-grid { margin: 0; padding: 10px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; border-radius: 8px; background: #f8fafc; border: 1px solid #f1f5f9; }
+.account-meta-grid dt { font-size: .72rem; color: #64748b; }
+.account-meta-grid dd { margin: 2px 0 0; font-size: .82rem; color: #0f172a; font-weight: 500; }
+
+.account-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; }
+.account-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .74rem; color: #94a3b8; }
+.card-foot-btns { display: flex; gap: 8px; }
+.admin-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; }
+
+.pill { font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155; }
+.pill.is-active { background: #ecfdf5; color: #047857; }
+.pill.is-disabled { background: #fef2f2; color: #b91c1c; }
+.pill.is-super { background: #0f172a; color: #fff; }
+.pill.is-blue { background: #eef2ff; color: #1d4ed8; }
 .admin-account-confirm { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+@media (max-width: 780px) {
+  .account-grid { grid-template-columns: minmax(0, 1fr); }
+  .summary-card { padding: 12px; text-align: center; }
+  .summary-card .kpi-meta { display: none; }
+  .summary-value { font-size: 1.35rem; }
+}
 @media (max-width: 600px) {
-  .admin-toolbar > .field { flex: 1 1 120px; }
-  .accounts-actions { flex: 1 1 100%; }
-  .admin-row { display: grid; gap: 8px; padding: 16px; }
-  .admin-row .button { justify-self: end; }
-  .admin-account-confirm > .button { flex: 1 1 110px; }
+  .admin-toolbar-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-toolbar-filters > .field { max-width: none; }
+  .accounts-actions { width: 100%; justify-content: space-between; }
+  .accounts-actions > .button { flex: 1; }
+  .card-foot-btns { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

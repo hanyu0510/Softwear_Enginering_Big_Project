@@ -11,7 +11,7 @@ from app.core.errors import ApiError, unauthorized
 from app.core.security import hash_token, iso_time, new_id, new_token, verify_password
 from app.modules.account.dependencies import get_connection
 from app.modules.account.service import find_session
-from app.modules.admin import service
+from app.modules.admin import console_service, service
 
 router = APIRouter(prefix="/admin", tags=["管理员"])
 bearer = HTTPBearer(auto_error=False, scheme_name="管理员会话")
@@ -26,6 +26,24 @@ class Login(BaseModel):
 
 class Decision(BaseModel):
     reason: Reason
+    resolveDuplicates: bool = False
+
+
+class ReasonBody(BaseModel):
+    reason: Reason
+
+
+class FeatureBody(BaseModel):
+    featured: bool
+    reason: str = Field(default="", max_length=200)
+
+
+class TagBody(BaseModel):
+    tag: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+
+
+class ResetPasswordBody(BaseModel):
+    newPassword: str = Field(min_length=8, max_length=256)
 
 
 class CreateAdmin(BaseModel):
@@ -86,9 +104,14 @@ def logout(request: Request, session=Depends(current_session), conn=Depends(get_
     return {"loggedOut": True}
 
 
+@router.get("/dashboard", dependencies=[Depends(current_session)])
+def dashboard(request: Request, conn=Depends(get_connection)):
+    return console_service.get_dashboard(conn, request.app.state.clock())
+
+
 @router.get("/reports", dependencies=[Depends(current_session)])
 def reports(status: Literal["pending", "resolved", "rejected"] = "pending",
-            targetType: Literal["post", "comment"] | None = None,
+            targetType: Literal["post", "comment", "user"] | None = None,
             page: int = Query(1, ge=1), pageSize: int = Query(20, ge=1, le=100),
             conn=Depends(get_connection)):
     return service.list_reports(conn, status, targetType, page, pageSize)
@@ -110,19 +133,102 @@ def reported_image(report_id: str, image_id: int, settings: Settings = Depends(g
 @router.post("/reports/{report_id}/resolve")
 def resolve(report_id: str, body: Decision, request: Request, session=Depends(current_session),
             conn=Depends(get_connection)):
-    return service.decide(conn, report_id, session["admin_id"], body.reason, "resolved", request.app.state.clock())
+    return service.decide(
+        conn, report_id, session["admin_id"], body.reason, "resolved",
+        request.app.state.clock(), resolve_duplicates=body.resolveDuplicates,
+    )
 
 
 @router.post("/reports/{report_id}/reject")
 def reject(report_id: str, body: Decision, request: Request, session=Depends(current_session),
            conn=Depends(get_connection)):
-    return service.decide(conn, report_id, session["admin_id"], body.reason, "rejected", request.app.state.clock())
+    return service.decide(
+        conn, report_id, session["admin_id"], body.reason, "rejected",
+        request.app.state.clock(), resolve_duplicates=body.resolveDuplicates,
+    )
 
 
 @router.get("/actions", dependencies=[Depends(current_session)])
 def actions(reportId: str | None = None, page: int = Query(1, ge=1),
             pageSize: int = Query(20, ge=1, le=100), conn=Depends(get_connection)):
     return service.list_actions(conn, reportId, page, pageSize)
+
+
+@router.get("/audit-logs", dependencies=[Depends(current_session)])
+def audit_logs(actionType: str | None = None, adminId: str | None = None,
+               keyword: str | None = None, page: int = Query(1, ge=1),
+               pageSize: int = Query(20, ge=1, le=100), conn=Depends(get_connection)):
+    return console_service.list_audit_logs(conn, actionType, adminId, keyword, page, pageSize)
+
+
+@router.get("/posts", dependencies=[Depends(current_session)])
+def list_posts(status: Literal["all", "normal", "hidden"] = "all",
+               featured: bool | None = None, keyword: str | None = None,
+               page: int = Query(1, ge=1), pageSize: int = Query(20, ge=1, le=100),
+               conn=Depends(get_connection)):
+    return console_service.list_posts(conn, status, featured, keyword, page, pageSize)
+
+
+@router.post("/posts/{post_id}/hide")
+def hide_post(post_id: str, body: ReasonBody, request: Request, session=Depends(current_session),
+              conn=Depends(get_connection)):
+    return console_service.hide_post(conn, post_id, session["admin_id"], body.reason, request.app.state.clock())
+
+
+@router.post("/posts/{post_id}/restore")
+def restore_post(post_id: str, body: ReasonBody, request: Request, session=Depends(current_session),
+                 conn=Depends(get_connection)):
+    return console_service.restore_post(conn, post_id, session["admin_id"], body.reason, request.app.state.clock())
+
+
+@router.post("/posts/{post_id}/feature")
+def feature_post(post_id: str, body: FeatureBody, request: Request, session=Depends(current_session),
+                 conn=Depends(get_connection)):
+    return console_service.set_post_featured(
+        conn, post_id, session["admin_id"], body.featured, body.reason, request.app.state.clock()
+    )
+
+
+@router.post("/comments/{comment_id}/restore")
+def restore_comment(comment_id: str, body: ReasonBody, request: Request, session=Depends(current_session),
+                    conn=Depends(get_connection)):
+    return console_service.restore_comment(conn, comment_id, session["admin_id"], body.reason, request.app.state.clock())
+
+
+@router.get("/users", dependencies=[Depends(current_session)])
+def list_users(status: Literal["active", "banned"] | None = None, keyword: str | None = None,
+               page: int = Query(1, ge=1), pageSize: int = Query(20, ge=1, le=100),
+               conn=Depends(get_connection)):
+    return console_service.list_users(conn, status, keyword, page, pageSize)
+
+
+@router.post("/users/{user_id}/ban")
+def ban_user(user_id: str, body: ReasonBody, request: Request, session=Depends(current_session),
+             conn=Depends(get_connection)):
+    return console_service.ban_user(conn, user_id, session["admin_id"], body.reason, request.app.state.clock())
+
+
+@router.post("/users/{user_id}/unban")
+def unban_user(user_id: str, body: ReasonBody, request: Request, session=Depends(current_session),
+               conn=Depends(get_connection)):
+    return console_service.unban_user(conn, user_id, session["admin_id"], body.reason, request.app.state.clock())
+
+
+@router.get("/operations", dependencies=[Depends(current_session)])
+def operations(conn=Depends(get_connection)):
+    return console_service.get_operations(conn)
+
+
+@router.post("/featured-tags")
+def add_featured_tag(body: TagBody, request: Request, session=Depends(current_session),
+                     conn=Depends(get_connection)):
+    return console_service.add_featured_tag(conn, body.tag, session["admin_id"], request.app.state.clock())
+
+
+@router.delete("/featured-tags/{tag}")
+def remove_featured_tag(tag: str, request: Request, session=Depends(current_session),
+                        conn=Depends(get_connection)):
+    return console_service.delete_featured_tag(conn, tag, session["admin_id"], request.app.state.clock())
 
 
 @router.get("/me")
@@ -141,7 +247,10 @@ def list_accounts(status: Literal["active", "disabled"] | None = None,
 @router.post("/accounts")
 def create_account(body: CreateAdmin, request: Request, session=Depends(require_super_admin),
                    conn=Depends(get_connection)):
-    return service.create_admin(conn, body.username, body.password, body.role, request.app.state.clock())
+    return service.create_admin(
+        conn, body.username, body.password, body.role, request.app.state.clock(),
+        actor_admin_id=session["admin_id"],
+    )
 
 
 @router.patch("/accounts/{admin_id}/status")
@@ -149,6 +258,14 @@ def update_account_status(admin_id: str, body: AdminStatusUpdate, request: Reque
                           session=Depends(require_super_admin), conn=Depends(get_connection)):
     return service.update_admin_status(
         conn, admin_id, session["admin_id"], body.status, request.app.state.clock()
+    )
+
+
+@router.post("/accounts/{admin_id}/reset-password")
+def reset_account_password(admin_id: str, body: ResetPasswordBody, request: Request,
+                           session=Depends(require_super_admin), conn=Depends(get_connection)):
+    return console_service.reset_admin_password(
+        conn, admin_id, session["admin_id"], body.newPassword, request.app.state.clock()
     )
 
 
