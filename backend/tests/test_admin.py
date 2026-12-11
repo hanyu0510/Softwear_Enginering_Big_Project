@@ -278,3 +278,64 @@ def test_upgrade_promotes_legacy_admin_to_super_admin(tmp_path):
         roles = dict(conn.execute("SELECT username, role FROM admins").fetchall())
         assert roles == {"first": "super_admin", "second": "admin"}
     app.state.orm_engine.dispose()
+
+
+def test_five_module_admin_console(client, admin, user):
+    # 1. Dashboard
+    dash = client.get(ADMIN + "/dashboard", headers=admin)
+    assert dash.status_code == 200, dash.text
+    dash_data = dash.json()["data"]
+    assert dash_data["kpis"]["postsTotal"] >= 1
+    assert len(dash_data["dailyTrend"]) == 7
+
+    # 2. Content patrol: feature, hide, restore
+    posts = client.get(ADMIN + "/posts", headers=admin).json()["data"]
+    assert posts["total"] == 1
+    assert client.post(ADMIN + "/posts/p/feature", headers=admin, json={"featured": True}).json()["data"]["isFeatured"] is True
+    assert client.post(ADMIN + "/posts/p/hide", headers=admin, json={"reason": "巡查下架"}).json()["data"]["status"] == "hidden"
+    assert client.post(ADMIN + "/posts/p/restore", headers=admin, json={"reason": "误下架恢复"}).json()["data"]["status"] == "normal"
+
+    # 2b. Duplicate report batch resolve + comment restore
+    other = login_test_user(client, "dup@example.com")
+    r1 = submit(client, user, "post", "p")
+    r2 = submit(client, other, "post", "p")
+    queued = client.get(ADMIN + "/reports", headers=admin).json()["data"]["list"]
+    assert queued[0]["duplicateCount"] == 2
+    res = client.post(f"{ADMIN}/reports/{r1}/resolve", headers=admin,
+                      json={"reason": "批量下架", "resolveDuplicates": True})
+    assert res.status_code == 200 and res.json()["data"]["affectedCount"] == 2
+    assert client.get(ADMIN + "/reports", headers=admin).json()["data"]["total"] == 0
+    assert client.post(ADMIN + "/posts/p/restore", headers=admin, json={"reason": "恢复用于评论测试"}).status_code == 200
+
+    cid = client.post(API + "/posts/p/comments", headers=user, json={"text": "待恢复评论"}).json()["data"]["id"]
+    cr = submit(client, other, "comment", cid)
+    assert decide(client, admin, cr, "resolve").status_code == 200
+    assert client.get(API + "/posts/p").json()["data"]["comment_count"] == 0
+    assert client.post(f"{ADMIN}/comments/{cid}/restore", headers=admin, json={"reason": "误删恢复"}).status_code == 200
+    assert client.get(API + "/posts/p").json()["data"]["comment_count"] == 1
+
+    # 3. User management: list, ban (revokes sessions), unban
+    users_list = client.get(ADMIN + "/users", headers=admin).json()["data"]
+    assert users_list["total"] >= 2
+    assert client.post(ADMIN + "/users/author/ban", headers=admin, json={"reason": "违规封禁"}).json()["data"]["status"] == "banned"
+    assert client.get(ADMIN + "/users?status=banned", headers=admin).json()["data"]["total"] == 1
+    assert client.post(ADMIN + "/users/author/unban", headers=admin, json={"reason": "申诉解封"}).json()["data"]["status"] == "active"
+
+    # 4. Operations & featured tags
+    assert client.post(ADMIN + "/featured-tags", headers=admin, json={"tag": "#秋冬叠穿"}).json()["data"]["tag"] == "秋冬叠穿"
+    ops = client.get(ADMIN + "/operations", headers=admin).json()["data"]
+    assert any(t["tag"] == "秋冬叠穿" for t in ops["featuredTags"])
+    assert client.delete(ADMIN + "/featured-tags/秋冬叠穿", headers=admin).status_code == 200
+
+    # 5. Super admin reset password & unified audit logs
+    sub = client.post(ADMIN + "/accounts", headers=admin,
+                      json={"username": "sub_mod", "password": "sub-password-1", "role": "admin"}).json()["data"]
+    sub_headers = headers(client.post(ADMIN + "/auth/login", json={"username": "sub_mod", "password": "sub-password-1"}))
+    assert client.post(f"{ADMIN}/accounts/{sub['id']}/reset-password", headers=admin,
+                       json={"newPassword": "temp-password-2"}).status_code == 200
+    assert client.get(ADMIN + "/reports", headers=sub_headers).status_code == 401
+    assert client.post(ADMIN + "/auth/login", json={"username": "sub_mod", "password": "temp-password-2"}).status_code == 200
+
+    logs = client.get(ADMIN + "/audit-logs", headers=admin).json()["data"]
+    assert logs["total"] >= 8
+    assert client.get(ADMIN + "/audit-logs?actionType=ban_user", headers=admin).json()["data"]["total"] == 1
