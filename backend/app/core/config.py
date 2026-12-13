@@ -2,9 +2,11 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
 
 
 ROOT = BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_PIXEL_AVATAR = BACKEND_DIR / 'app' / 'modules' / 'visualization' / 'assets' / 'pixel_avatar_default.png'
 
 
 class Settings(BaseSettings):
@@ -30,6 +32,26 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = "qwen3.8-flash"
     llm_timeout_seconds: float = 20
+    # Independent image provider; blank endpoint only reuses an official LLM host.
+    image_generation_base_url: str = ''
+    image_generation_api_key: str = ''
+    dashscope_api_key: str = ''
+    image_generation_model: str = 'qwen-image-2.1-turbo'
+    image_generation_timeout_seconds: float = 180
+    visualization_daily_limit: int = 12
+    visualization_max_pending: int = 20
+    visualization_width: int = 768
+    visualization_height: int = 1024
+    pixel_avatar_base_path: Path | None = DEFAULT_PIXEL_AVATAR
+    realistic_model_base_path: Path | None = None
+    realistic_model_consistency: str = 'PROMPT'
+
+    @field_validator('pixel_avatar_base_path','realistic_model_base_path', mode='before')
+    @classmethod
+    def empty_avatar_path(cls, value, info):
+        if value == '':
+            return DEFAULT_PIXEL_AVATAR if info.field_name == 'pixel_avatar_base_path' else None
+        return value
 
     @property
     def is_development(self) -> bool:

@@ -11,3 +11,6 @@ __pycache__/
 /analysis/
 /.playwright-cli/
 .DS_Store
+/outfit_visualization_test/
+/backend/outfit_visualization_test/
+*.local.json

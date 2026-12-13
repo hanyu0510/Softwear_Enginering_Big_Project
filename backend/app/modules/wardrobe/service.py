@@ -137,14 +137,15 @@ def create_manual_item(db: Session, user_id: str, payload: ItemCreate) -> Item:
     _claim_file(db, payload.image_file_id, user_id, item_id)
     data = payload.model_dump(by_alias=False)
     image_file_id = data.pop("image_file_id")
+    verify_status = data.pop("verify_status")
     item = Item(
         id=item_id,
         user_id=user_id,
         image_file_id=image_file_id,
         source="manual",
-        confidence=1.0,
-        verify_status="confirmed",
-        low_confidence_fields=[],
+        confidence=1.0 if verify_status == 'confirmed' else 0,
+        verify_status=verify_status,
+        low_confidence_fields=[] if verify_status == 'confirmed' else ['color', 'warmth', 'material', 'pattern', 'season', 'style', 'occasion'],
         **data,
     )
     db.add(item)
@@ -415,6 +416,8 @@ def list_recommendation_candidates(db: Session, user_id: str, scope: str) -> lis
             "imageUrl": media_url(item.image_file_id),
             "category": item.category,
             "color": item.color,
+            "material": item.material,
+            "pattern": item.pattern,
             "warmth": item.warmth,
             "season": item.season or [],
             "style": item.style or [],
@@ -436,6 +439,8 @@ def list_recommendation_candidates(db: Session, user_id: str, scope: str) -> lis
                         "imageUrl": snapshot["image_url"],
                         "category": snapshot.get("category"),
                         "color": snapshot.get("color"),
+                        "material": snapshot.get("material"),
+                        "pattern": snapshot.get("pattern"),
                         "warmth": snapshot.get("warmth"),
                         "season": snapshot.get("season", []),
                         "style": snapshot.get("style", []),

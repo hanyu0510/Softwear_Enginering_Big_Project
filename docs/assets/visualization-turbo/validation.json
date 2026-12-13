@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-13",
+  "pytestRuns": [
+    {
+      "tests": "293",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "435.572"
+    },
+    {
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.910"
+    }
+  ],
+  "uniqueTests": 295,
+  "libraryImport": {
+    "passed": true,
+    "firstImport": {
+      "validImages": 1189,
+      "imported": 1189,
+      "skipped": 0,
+      "failed": 0,
+      "beforeCount": 1,
+      "afterCount": 1190
+    },
+    "secondImport": {
+      "validImages": 1189,
+      "imported": 0,
+      "skipped": 1189,
+      "failed": 0,
+      "beforeCount": 1190,
+      "afterCount": 1190
+    },
+    "statusesIncludingPreexistingItem": {
+      "confirmed": 994,
+      "pending": 196
+    },
+    "preexistingItemPreserved": true,
+    "automaticMetadataAccepted": 993,
+    "unreviewedStillPending": 196,
+    "aiRecognitionCalls": 0,
+    "imageModelCalls": 0,
+    "authentication": "real register/login APIs in isolated database"
+  }
+}

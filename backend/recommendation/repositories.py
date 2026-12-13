@@ -9,6 +9,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from .contracts import BusinessError
+from .visualization_plan import confirmed_plan
 
 
 class OutfitStore:
@@ -35,6 +36,9 @@ class OutfitStore:
                   PRIMARY KEY(user_id,request_key),
                   FOREIGN KEY(recommendation_id) REFERENCES outfits(id));
             ''')
+            columns={row[1] for row in db.execute('PRAGMA table_info(outfits)')}
+            if 'visualization_plan' not in columns:
+                db.execute('ALTER TABLE outfits ADD COLUMN visualization_plan TEXT')
 
     @contextmanager
     def _db(self):
@@ -55,6 +59,8 @@ class OutfitStore:
         data = dict(row)
         for field in ('items','warnings','parsed_scene','local_tips','weather_snapshot','request_json'):
             data[field] = json.loads(data[field]) if data[field] is not None else None
+        data['visualization_plan']=(json.loads(data['visualization_plan']) if data.get('visualization_plan') else
+            confirmed_plan(data['items'],data['parsed_scene'],data['reason'],data['request_json']))
         return data
 
     def claim(self, user_id: str, key: str, digest: str) -> str | None:
@@ -86,13 +92,16 @@ class OutfitStore:
         return {'id': row['id'], 'parsed': row['parsed_scene'], 'items': row['items'],
                 'warnings': row['warnings'], 'local_tips': row['local_tips'],
                 'reason': row['reason'], 'weather': row['weather_snapshot'],
-                'modelStatus': row['model_status']}
+                'modelStatus': row['model_status'],**row['visualization_plan']}
 
     def save(self, user_id: str, result: dict, request: dict, score: float,
              *, idempotency_key: str | None = None) -> str:
         rec_id = 'rec_' + uuid.uuid4().hex[:20]
         with self._db() as db:
-            db.execute('''INSERT INTO outfits VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (
+            db.execute('''INSERT INTO outfits
+                (id,user_id,items,warnings,occasion,scene_text,style_text,parsed_scene,destination_city_id,
+                 travel_date,local_tips,reason,weather_snapshot,score,model_status,request_json,created_at,visualization_plan)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (
                 rec_id, user_id, json.dumps(result['items'], ensure_ascii=False),
                 json.dumps(result['warnings'], ensure_ascii=False), result['parsed']['scene'],
                 request['sceneText'], request['styleText'], json.dumps(result['parsed'], ensure_ascii=False),
@@ -100,7 +109,8 @@ class OutfitStore:
                 json.dumps(result['local_tips'], ensure_ascii=False), result['reason'],
                 json.dumps(result['weather'], ensure_ascii=False) if result['weather'] else None,
                 score, result['modelStatus'], json.dumps(request, ensure_ascii=False),
-                datetime.now(timezone.utc).isoformat()))
+                datetime.now(timezone.utc).isoformat(),
+                json.dumps(confirmed_plan(result['items'],result['parsed'],result['reason'],request),ensure_ascii=False)))
             if idempotency_key is not None:
                 updated = db.execute('''UPDATE recommendation_requests SET recommendation_id=?
                     WHERE user_id=? AND request_key=? AND recommendation_id IS NULL''',

@@ -1,0 +1,9 @@
+FIXED AVATAR REFERENCE ROLES — HIGHEST PRIORITY FOR CHARACTER IDENTITY:
+Image 1 is the fixed Everskies-style initialization avatar. It is NOT a selected garment and MUST NOT appear as an extra garment card.
+Use Image 1, and only Image 1, to determine the character's face, head shape, skin tone, body proportions and neutral standing pose. Keep the same avatar across different brands and outfits.
+Images 2 onward are clothing references ONLY, whether they are flat-lay product images, transparent cutouts or photographs of garments worn by people.
+Never copy any clothing-reference person's identity, face, hairstyle, skin tone, body shape, pose or photographic scene. Do not turn a reference fashion photograph into pixel art. Dress the fixed base avatar instead.
+Preserve the initialization avatar's default charcoal-black chin-length bob, including its side part and cheek-framing shape. Hair must visibly cover the scalp: do not produce a bald avatar. This hairstyle is independent of all garment photos; never copy a product model's hair. If a custom base has no hair, add the same simple dark bob without ornaments. Do not hide garment details with hair.
+The base's neutral athletic top and shorts are initialization clothing only. They must be fully covered/replaced by the selected outfit and are not extra selected garments or extra garment cards. Never retain the base clothes instead of dressing the avatar in every selected garment.
+Preserve garment construction and prints from the identified clothing references. No invented shoes, bags, hats, jewelry, text or clothing. If no footwear is selected the avatar is barefoot.
+Use deliberate native pixel-art contours, coherent pixel scale and restrained shading like a pixel dress-up game; avoid a photographic person with a pixelation filter.

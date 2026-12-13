@@ -61,8 +61,20 @@ def create_app(settings=None, integrations=None, clock=None):
     shared_settings.upload_dir.mkdir(parents=True, exist_ok=True)
     engine = create_engine(shared_settings.database_url, connect_args={"check_same_thread": False})
     shared_db.Base.metadata.create_all(engine)
+    from app.modules.visualization.migrations import upgrade_visualization_schema
+    upgrade_visualization_schema(engine)
     app.state.orm_engine = engine
     sessions = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    from app.modules.visualization.service import VisualizationService
+    app.state.visualization = VisualizationService(sessions, shared_settings, app.state.recommendation_store)
+
+    @app.on_event('startup')
+    def recover_visualization_queue():
+        app.state.visualization.recover()
+
+    @app.on_event('shutdown')
+    def close_visualization_queue():
+        app.state.visualization.close()
 
     def session_dependency():
         with sessions() as session:
@@ -177,7 +189,7 @@ def create_app(settings=None, integrations=None, clock=None):
     # CORS最外层保证鉴权/校验错误同样能被允许的前端读取。
     app.add_middleware(CORSMiddleware,allow_origins=list(settings.allowed_origins),allow_credentials=True,
                        allow_methods=["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
-                       allow_headers=["Authorization","Content-Type","X-Request-Id"],expose_headers=["X-Request-ID"])
+                       allow_headers=["Authorization","Content-Type","X-Request-Id","Idempotency-Key"],expose_headers=["X-Request-ID"])
     return app
 
 

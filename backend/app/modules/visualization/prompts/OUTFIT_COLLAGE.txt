@@ -1,0 +1,7 @@
+Create a premium fashion editorial outfit collage using only the provided garment reference images.
+Do not include any human model, mannequin, avatar, skin or human body, including people present in reference photographs.
+Extract and arrange only the specifically identified garments in an elegant outfit composition.
+Use the upper garment and lower garment as primary visual elements. Position selected shoes, bags, hats and accessories around them by category and visual importance.
+Use generous whitespace and a warm-white background. Preserve exact appearance, shape, colors, patterns and photographic textures.
+Avoid overlap that obscures details. Resemble a premium fashion magazine outfit board, not a product grid.
+No borders, unrelated decorations, invented garments or unnecessary text.
