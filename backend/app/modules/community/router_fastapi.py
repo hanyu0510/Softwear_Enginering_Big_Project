@@ -106,10 +106,11 @@ def list_comments(
     post_id: str,
     page: int = Query(1, ge=1),
     pageSize: int = Query(20, ge=1, le=100),
+    commentId: str | None = Query(None, min_length=1, max_length=128, description="定位该评论所在页；不可见时返回第一页与targetFound=false"),
     viewer: str | None = Depends(current_viewer),
     conn=Depends(get_db),
 ):
-    return service.list_comments(conn, post_id, viewer, page, pageSize)
+    return service.list_comments(conn, post_id, viewer, page, pageSize, commentId)
 
 
 @router.post("/posts/{post_id}/comments")

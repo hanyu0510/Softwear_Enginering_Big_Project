@@ -1,5 +1,6 @@
 """Public recommendation smoke tests with real accounts and uploaded garments."""
 from datetime import datetime, timedelta, timezone
+from dataclasses import replace
 from io import BytesIO
 
 from fastapi.testclient import TestClient
@@ -62,6 +63,8 @@ def test_public_recommendation_uses_only_signed_in_wardrobe(tmp_path):
     settings = Settings(app_env="development", database_url=f"sqlite:///{(tmp_path / 'yida.db').as_posix()}",
                         upload_dir=tmp_path / "uploads", llm_api_key="", _env_file=None)
     app = create_app(settings=settings)
+    # 推荐隔离测试不验证邮箱投递；显式关闭夹具的验证码要求。
+    app.state.settings = replace(app.state.settings, require_email_verification=False)
     app.state.recommendation_weather = StubWeather()
     with TestClient(app) as client:
         a = _account(client, "alice")

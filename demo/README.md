@@ -50,3 +50,11 @@ sh demo/stop-demo.sh
 课堂模式只在开发态显式启用。公共 FastAPI 在 `127.0.0.1:8002`，规则服务在 `127.0.0.1:8010`，Vue 在 `127.0.0.1:5173`。正式构建在 `frontend/` 中执行 `npm run build`。课程资产由仓库已有样本 `preview/assets/` 和 `backend/demo_assets/realistic/` 生成，保存在本机忽略目录。样本来源与 GitHub 分发授权由团队确认后再对外发布。
 
 Windows PowerShell 5.1 已实际验证。macOS/Linux 脚本已完成 Shell 语法检查，尚未在对应原生系统运行。
+
+## 注册验证码升级后的初始化修复
+
+课堂初始化使用本地专用脚本，在固定的 `backend/data/yida-classroom/state/public.sqlite3` 中创建保留账号 `lin.yu.course@example.test`，随后通过真实登录、衣橱接口、刷新和退出验证会话。该 `.test` 地址是离线演示数据，创建时不会标为邮箱已验证。正常注册接口仍要求邮箱验证码，没有新增关闭验证的环境开关。
+
+已有账号会原样保留，脚本不会覆盖密码、昵称或封禁状态，也不会清空数据库。如果初始化曾报 `POST /api/v1/auth/register: HTTP 400, code 40001`，应用修复后重新运行 `demo/setup-demo.bat`，不要使用 `-Reset`。初始化未完成时应重跑 setup，而不是 start；完成后日常使用 start。若出现其他错误，查看最新 supervisor.log 和 public.log。
+
+回归检查：在 backend 目录运行 `.venv\Scripts\python.exe -m pytest tests/test_classroom_seed_account.py tests/test_account_email_codes.py tests/test_account_smtp.py -q -o addopts="" --tb=short`。覆盖演示账号真实登录、公开注册仍要求验证码、重复初始化不覆盖旧数据以及拒绝其他账号/数据库。

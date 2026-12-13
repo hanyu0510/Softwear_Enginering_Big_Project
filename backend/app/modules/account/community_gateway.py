@@ -4,7 +4,7 @@ from app.modules.community import service as community
 
 
 class SQLiteCommunityGateway:
-    def list_posts(self, conn, *, user_id, kind, page, page_size, keyword=""):
+    def list_posts(self, conn, *, user_id, kind, page, page_size, keyword="", viewer_id=""):
         if kind not in ("posts", "likes", "favorites"):
             raise ApiError(40001, "不支持的个人列表类型", 400)
         if page < 1 or not 1 <= page_size <= 100:
@@ -17,18 +17,18 @@ class SQLiteCommunityGateway:
         where = " AND p.status = 'normal'"
         order = "f.created_at DESC, f.id DESC"
         if kind == "posts":
-            where += " AND p.user_id = :viewer"
+            where += " AND p.user_id = :owner"
         elif kind == "likes":
-            where += " AND EXISTS (SELECT 1 FROM likes l WHERE l.user_id = :viewer AND l.post_id = p.id)"
-            order = ("(SELECT l.created_at FROM likes l WHERE l.user_id = :viewer "
+            where += " AND EXISTS (SELECT 1 FROM likes l WHERE l.user_id = :owner AND l.post_id = p.id)"
+            order = ("(SELECT l.created_at FROM likes l WHERE l.user_id = :owner "
                      "AND l.post_id = f.id) DESC, f.id DESC")
         else:
-            where += (" AND EXISTS (SELECT 1 FROM favorites v WHERE v.user_id = :viewer "
+            where += (" AND EXISTS (SELECT 1 FROM favorites v WHERE v.user_id = :owner "
                       "AND v.target_type = 'post' AND v.target_id = p.id)")
-            order = ("(SELECT v.created_at FROM favorites v WHERE v.user_id = :viewer "
+            order = ("(SELECT v.created_at FROM favorites v WHERE v.user_id = :owner "
                      "AND v.target_type = 'post' AND v.target_id = f.id) DESC, f.id DESC")
 
-        params = {"viewer": user_id, "now": community._now_utc(),
+        params = {"owner": user_id, "viewer": user_id if viewer_id == "" else viewer_id, "now": community._now_utc(),
                   "limit": page_size, "offset": (page - 1) * page_size}
         if keyword:
             # 按字面子串搜索；用户输入的 %、_、反斜线不充当 LIKE 通配符。

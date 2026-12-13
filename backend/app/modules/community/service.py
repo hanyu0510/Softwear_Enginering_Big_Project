@@ -538,42 +538,61 @@ LIMIT :limit OFFSET :offset
 
 
 def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
-                  page: int = 1, page_size: int = 20) -> dict:
+                  page: int = 1, page_size: int = 20, comment_id: str | None = None) -> dict:
     if page < 1 or page_size < 1 or page_size > MAX_PAGE_SIZE:
         raise bad_request("page 从 1 开始；pageSize 取值 1~100")
-    post = conn.execute(
-        "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()
-    if post is None:
-        raise not_found("帖子不存在或已被删除")
-
-    rows = conn.execute(COMMENTS_SQL, {
-        "pid": post_id, "limit": page_size, "offset": (page - 1) * page_size,
-    }).fetchall()
-    total = conn.execute("SELECT COUNT(*) n FROM comments WHERE post_id = ? AND status = 'normal'", (post_id,)).fetchone()["n"]
-    items = [{
-        "id": r["id"],
-        "post_id": r["post_id"],
-        "author": {
-            "id": r["user_id"],
-            "nickname": r["nickname"],
-            "avatar_url": r["avatar_url"],
-            "is_me": r["user_id"] == viewer,
-        },
-        "text": r["text"],
-        # 回复谁：前端显示「回复 @张三：原文片段」，不用再发一次请求
-        "parent_id": r["parent_id"],
-        "reply_to": {"nickname": r["parent_nickname"], "text": r["parent_text"], "excerpt": r["parent_text"]}
-        if r["parent_text"] is not None else None,
-        "created_at": r["created_at"],
-    } for r in rows]
-    return {
-        "list": items,
-        "total": total,
-        "page": page,
-        "pageSize": page_size,
-        "hasMore": page * page_size < total,
-    }
+    if comment_id is not None and (not isinstance(comment_id, str) or not 1 <= len(comment_id) <= 128):
+        raise bad_request("commentId 应为1～128字符")
+    # 定位、分页、内容、总数在同一快照中计算；不提交调用方事务。
+    conn.execute("SAVEPOINT community_comment_page")
+    try:
+        post = conn.execute(
+            "SELECT id FROM posts WHERE id=? AND status='normal'", (post_id,)
+        ).fetchone()
+        if post is None:
+            raise not_found("帖子不存在或已被删除")
+        target_found = False
+        if comment_id is not None:
+            target = conn.execute(
+                "SELECT c.id,c.created_at FROM comments c JOIN users u ON u.id=c.user_id "
+                "WHERE c.id=? AND c.post_id=? AND c.status='normal'", (comment_id, post_id)
+            ).fetchone()
+            page = 1
+            if target is not None:
+                earlier = conn.execute(
+                    "SELECT COUNT(*) FROM comments c JOIN users u ON u.id=c.user_id "
+                    "WHERE c.post_id=? AND c.status='normal' "
+                    "AND (c.created_at<? OR (c.created_at=? AND c.id<?))",
+                    (post_id, target["created_at"], target["created_at"], target["id"])
+                ).fetchone()[0]
+                page = earlier // page_size + 1
+                target_found = True
+        rows = conn.execute(COMMENTS_SQL, {
+            "pid": post_id, "limit": page_size, "offset": (page - 1) * page_size,
+        }).fetchall()
+        total = conn.execute(
+            "SELECT COUNT(*) FROM comments c JOIN users u ON u.id=c.user_id "
+            "WHERE c.post_id=? AND c.status='normal'", (post_id,)
+        ).fetchone()[0]
+        items = [{
+            "id": r["id"], "post_id": r["post_id"],
+            "author": {"id": r["user_id"], "nickname": r["nickname"],
+                       "avatar_url": r["avatar_url"], "is_me": r["user_id"] == viewer},
+            "text": r["text"], "parent_id": r["parent_id"],
+            "reply_to": {"nickname": r["parent_nickname"], "text": r["parent_text"], "excerpt": r["parent_text"]}
+            if r["parent_text"] is not None else None,
+            "created_at": r["created_at"],
+        } for r in rows]
+        result = {"list": items, "total": total, "page": page, "pageSize": page_size,
+                  "hasMore": page * page_size < total}
+        if comment_id is not None:
+            result.update(targetCommentId=comment_id, targetFound=target_found)
+    except BaseException:
+        conn.execute("ROLLBACK TO SAVEPOINT community_comment_page")
+        raise
+    finally:
+        conn.execute("RELEASE SAVEPOINT community_comment_page")
+    return result
 
 
 def add_comment(conn: sqlite3.Connection, viewer: str | None,

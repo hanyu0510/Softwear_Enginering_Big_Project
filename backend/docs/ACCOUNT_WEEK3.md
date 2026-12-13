@@ -1,3 +1,5 @@
+> 这是第三周历史交接。最后一周新增邮箱验证、封禁登录、隐私与批量通知已读，请同时阅读 [ACCOUNT_FINAL_WEEK.md](ACCOUNT_FINAL_WEEK.md)。第三周“无需迁移”仅指当时简介/搜索/统计，不代表本轮没有新增表列。
+
 # 账号第三周接口交接
 
 本轮在已有账号字段错误提示补丁上增补；只改账号后端、对应测试与本文档。前端页面需要另行接入。接口前缀 `/api/v1`，私有接口均使用 `Authorization: Bearer <token>`；外层 `{code,message,data,requestId}` 和现有错误码不变。
