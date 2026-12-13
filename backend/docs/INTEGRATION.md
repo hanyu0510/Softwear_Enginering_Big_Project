@@ -1,3 +1,11 @@
+# 2026-12-13 账号最后一周接口更新
+
+注册/找回/换邮箱现要求对应邮箱验证码；SMTP与密钥按 `ACCOUNT_FINAL_WEEK.md` 本机配置，旧账号仍可登录。补齐封禁登录与会话状态校验、隐私三开关及公开名单权限、通知批量/全部已读。完整请求、错误码和前端接入顺序见 [ACCOUNT_FINAL_WEEK.md](ACCOUNT_FINAL_WEEK.md)，以该文档与根开发对齐文档最新约定为准。
+
+## 通知定位与已读规则增补（2026-12-13）
+
+GET /notifications新增可空comment_id，复用社区comment:/reply:事件编号；GET /posts/:id/comments新增可选commentId，计算当前可见目标页，失败回退不泄露内容。正式前端包含跨页滚动高亮和进入通知页自动read-all，不再逐条手动标记。查询、回退、事务和测试说明见 [NOTIFICATION_COMMENT_TARGET.md](NOTIFICATION_COMMENT_TARGET.md)。验证码/隐私等其他前端页面仍由相应负责人接入。
+
 # 2026-11-26 公共后端合并状态
 
 - 单一 FastAPI 入口 `app.main:app`，默认公共 SQLite `DATABASE_URL`，不再另建账号数据库。
@@ -127,3 +135,11 @@ preferences = read_preferences(conn, user_id)
 - /config目前返回accountEnabled、myPostListsEnabled、avatarUpdateEnabled、colorPreferencesEnabled四项。它们是本轮实现的配置键，应告知前端统一采用。
 - /me/liked-posts和/me/bookmarked-posts未注册；社区若决定保留别名，直接接三条列表相同方法，不能另写查询。
 - 日志不应记录请求密码、Authorization或原始refresh Cookie；requestId用于排查。
+
+## 消息增量（2026-12-13）
+
+最新通知分类、按页/目标已读和私信契约以 [MESSAGES_AND_NOTIFICATIONS.md](MESSAGES_AND_NOTIFICATIONS.md) 为准，取代早期进入通知页自动全部已读的方案。私信图片需要Bearer读取，不能直接作为公开URL使用。新表自动升级，保留现有数据；使用原本的DATABASE_URL与.env。
+
+### 当前提交边界
+
+后端账号/通知/私信能力和后端测试已完成，用户Windows回归311项通过。参考前端及浏览器专项脚本已撤回，前端负责人自行接入，测试负责人独立验收。交接清单见 [ACCOUNT_BACKEND_HANDOFF.md](ACCOUNT_BACKEND_HANDOFF.md)。

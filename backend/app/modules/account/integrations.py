@@ -6,8 +6,9 @@ from app.core.errors import ApiError
 
 
 class CommunityGateway(Protocol):
-    def list_posts(self, conn, *, user_id: str, kind: str, page: int, page_size: int, keyword: str = "") -> dict:
-        """关键词限标题正文；返回 {list,total,page,pageSize}，收藏仅帖子。"""
+    def list_posts(self, conn, *, user_id: str, kind: str, page: int, page_size: int, keyword: str = "", viewer_id: str | None = "") -> dict:
+        """关键词限标题正文；返回 {list,total,page,pageSize}，收藏仅帖子。
+        user_id 决定名单归属；viewer_id 决定卡片互动标志，省略沿用本人，None 为访客。"""
         ...
 
     def interaction_stats(self, conn, *, user_id: str) -> dict:

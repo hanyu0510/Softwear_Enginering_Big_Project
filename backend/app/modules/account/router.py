@@ -2,6 +2,7 @@ import json
 import math
 import logging
 import sqlite3
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
@@ -11,8 +12,11 @@ from app.core.errors import ApiError, success
 from app.core.security import hash_password, hash_token, iso_time, new_id, new_token, verify_password
 from app.modules.account.dependencies import access_token, current_user, get_connection
 from app.modules.account.dictionaries import STYLES, dictionary_data
-from app.modules.account.schemas import ChangePasswordBody, ForgotBody, LoginBody, PreferencesBody, ProfilePatch, RegisterBody, SearchKeyword
-from app.modules.account.service import create_notification, find_session, issue_session, read_preferences, require_identity, revoke_all, user_view
+from app.modules.account.schemas import ChangePasswordBody, ForgotBody, LoginBody, PreferencesBody, ProfilePatch, RegisterBody, SearchKeyword, EmailCodeBody, NotificationReadBody, PrivacyBody
+from app.modules.account.service import create_notification, find_session, issue_session, read_preferences, require_identity, revoke_all, user_view, require_active_user, notification_comment_id
+
+from app.modules.account.privacy import read_privacy, check_visibility, read_follow_list
+from app.modules.account.email_codes import send_code, consume_code
 
 router = APIRouter(prefix="/api/v1", tags=["账号"])
 COOKIE = "refresh_token"
@@ -36,16 +40,32 @@ def require_write_user(conn, request):
     return require_identity(conn, access_token(request), request.app.state.clock())[0]
 
 
+@router.post("/auth/email-code")
+def email_code(body: EmailCodeBody, request: Request, conn=Depends(get_connection)):
+    return success(send_code(conn, request, body), message="如邮箱和用途有效，验证码将发送至该邮箱")
+
+
+@router.get("/auth/config")
+def auth_config(request: Request):
+    return success({"emailVerificationRequired": request.app.state.settings.require_email_verification})
+
+
 @router.post("/auth/register")
 def register(body: RegisterBody, request: Request, conn=Depends(get_connection)):
     digest = hash_password(body.password)
+    error = None
     try:
         with transaction(conn):
-            conn.execute("INSERT INTO users (id,email,nickname,password_hash,created_at) VALUES (?,?,?,?,?)",
-                         (new_id("u"), body.email, body.nickname, digest, iso_time(request.app.state.clock())))
+            if conn.execute("SELECT 1 FROM users WHERE email=?", (body.email,)).fetchone():
+                raise ApiError(40901, "邮箱已被注册", 409)
+            error = consume_code(conn, request, email=body.email, purpose="register", code=body.verificationCode)
+            if error is None:
+                conn.execute("INSERT INTO users (id,email,nickname,password_hash,created_at,email_verified) VALUES (?,?,?,?,?,?)",
+                             (new_id("u"), body.email, body.nickname, digest, iso_time(request.app.state.clock()), int(request.app.state.settings.require_email_verification)))
     except sqlite3.IntegrityError:
         raise ApiError(40901, "邮箱已被注册", 409)
-    # 不建立会话、不设置 Cookie，也不返回 token。
+    if error:
+        raise error
     return success(message="注册成功，请登录")
 
 
@@ -58,8 +78,9 @@ def login(body: LoginBody, request: Request, response: Response, conn=Depends(ge
     with transaction(conn):
         # 密码验证后再次比较版本，避免并发改密码后签发基于旧密码的新会话。
         fresh = conn.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
-        if fresh["password_hash"] != encoded or fresh["email"] != body.email:
+        if fresh is None or fresh["password_hash"] != encoded or fresh["email"] != body.email:
             raise ApiError(40101, "账号信息已变化，请重新登录", 401)
+        require_active_user(fresh)
         token, refresh, cutoff, expires = issue_session(conn, user["id"], request.app.state.clock(), request.app.state.settings)
     write_cookie(response, refresh, cutoff, request)
     return success({"token": token, "expiresIn": expires, "user": user_view(fresh)})
@@ -72,6 +93,7 @@ def refresh(request: Request, response: Response, conn=Depends(get_connection)):
         old = find_session(conn, request.cookies.get(COOKIE, ""), now, "refresh")
         if old is None:
             raise ApiError(40101, "刷新凭据已失效，请重新登录", 401)
+        require_active_user(conn.execute("SELECT * FROM users WHERE id=?", (old["user_id"],)).fetchone())
         token, refresh_token = new_token(), new_token()
         expiry = min(now+request.app.state.settings.access_seconds, old["refresh_expires_at"])
         cursor = conn.execute("""UPDATE auth_sessions SET access_token_hash=?,access_expires_at=?,
@@ -100,18 +122,24 @@ def logout(request: Request, response: Response, conn=Depends(get_connection)):
 
 @router.post("/auth/forgot-password")
 def forgot_password(body: ForgotBody, request: Request, response: Response, conn=Depends(get_connection)):
-    # 按用户确认的课程约定直接重置，不加入邮件/恢复码流程。
     digest = hash_password(body.newPassword)
-    now = request.app.state.clock()
-    clear = False
+    now, clear, error = request.app.state.clock(), False, None
     with transaction(conn):
         user = conn.execute("SELECT * FROM users WHERE email=?", (body.email,)).fetchone()
         if user is None:
-            raise ApiError(40401, "未找到账号", 404)
-        cookie_session = find_session(conn, request.cookies.get(COOKIE, ""), now, "refresh")
-        clear = cookie_session is not None and cookie_session["user_id"] == user["id"]
-        conn.execute("UPDATE users SET password_hash=? WHERE id=?", (digest, user["id"]))
-        revoke_all(conn, user["id"], now)
+            if request.app.state.settings.require_email_verification:
+                error = ApiError(40001, "验证码错误、已失效或已使用，请重新获取")
+            else:
+                raise ApiError(40401, "未找到账号", 404)
+        else:
+            error = consume_code(conn, request, email=body.email, purpose="reset-password", code=body.verificationCode, user=user)
+            if error is None:
+                cookie_session = find_session(conn, request.cookies.get(COOKIE, ""), now, "refresh")
+                clear = cookie_session is not None and cookie_session["user_id"] == user["id"]
+                conn.execute("UPDATE users SET password_hash=?,email_verified=? WHERE id=?", (digest, int(request.app.state.settings.require_email_verification) or user["email_verified"], user["id"]))
+                revoke_all(conn, user["id"], now)
+    if error:
+        raise error
     if clear:
         clear_cookie(response, request)
     return success(message="密码重置成功，请登录")
@@ -128,24 +156,37 @@ def patch_me(body: ProfilePatch, request: Request, conn=Depends(get_connection),
     if any(value is None for value in fields.values()):
         raise ApiError(40001, "资料字段不能传 null；未修改的字段请省略")
     new_avatar = None
+    error = None
     try:
         with transaction(conn):
             user = require_write_user(conn, request)
             updates = {}
-            if "nickname" in fields:
-                updates["nickname"] = fields["nickname"]
-            if "email" in fields:
-                updates["email"] = fields["email"]
-            if "bio" in fields:
-                updates["bio"] = fields["bio"]
-            if "avatarFileId" in fields:
-                updates["avatar_url"] = request.app.state.integrations.uploads.resolve_avatar(
-                    conn, user_id=user["id"], file_id=fields["avatarFileId"])
-                new_avatar = updates["avatar_url"]
-            if updates:
-                assignment = ",".join(f"{name}=?" for name in updates)
-                conn.execute(f"UPDATE users SET {assignment} WHERE id=?", (*updates.values(), user["id"]))
-            updated = conn.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
+            changing_email = "email" in fields and fields["email"] != user["email"]
+            if not changing_email and any(key in fields for key in ("oldPassword", "verificationCode")):
+                raise ApiError(40001, "仅修改邮箱时需要原密码和验证码")
+            if changing_email and request.app.state.settings.require_email_verification:
+                if not body.oldPassword or not verify_password(body.oldPassword, user["password_hash"]):
+                    raise ApiError(40001, "原密码错误")
+                if conn.execute("SELECT 1 FROM users WHERE email=? AND id<>?", (body.email, user["id"])).fetchone():
+                    raise ApiError(40901, "邮箱已被其他账号使用", 409)
+                error = consume_code(conn, request, email=body.email, purpose="change-email", code=body.verificationCode, user=user)
+                if error is None:
+                    updates["email_verified"] = 1
+            if error is None:
+                if "nickname" in fields:
+                    updates["nickname"] = fields["nickname"]
+                if "email" in fields:
+                    updates["email"] = fields["email"]
+                if "bio" in fields:
+                    updates["bio"] = fields["bio"]
+                if "avatarFileId" in fields:
+                    updates["avatar_url"] = request.app.state.integrations.uploads.resolve_avatar(
+                        conn, user_id=user["id"], file_id=fields["avatarFileId"])
+                    new_avatar = updates["avatar_url"]
+                if updates:
+                    assignment = ",".join(f"{name}=?" for name in updates)
+                    conn.execute(f"UPDATE users SET {assignment} WHERE id=?", (*updates.values(), user["id"]))
+                updated = conn.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
     except BaseException as exc:
         cleanup = getattr(request.app.state.integrations.uploads, "discard_uncommitted", None)
         if new_avatar and cleanup:
@@ -156,6 +197,8 @@ def patch_me(body: ProfilePatch, request: Request, conn=Depends(get_connection),
         if isinstance(exc, sqlite3.IntegrityError):
             raise ApiError(40901, "邮箱已被其他账号使用", 409) from exc
         raise
+    if error:
+        raise error
     return success(user_view(updated))
 
 
@@ -246,23 +289,47 @@ def follow(user_id: str, request: Request, conn=Depends(get_connection), user=De
 @router.get("/me/followers")
 def follow_list(request: Request, page: int = Page, pageSize: int = PageSize,
                 conn=Depends(get_connection), user=Depends(current_user)):
-    following = request.url.path.endswith("/following")
-    owner, target = ("follower_id", "followee_id") if following else ("followee_id", "follower_id")
-    # 读事务使计数和列表处于同一个快照，避免并发变动造成分页不一致。
     conn.execute("BEGIN")
     try:
-        total = conn.execute(f"SELECT COUNT(*) FROM follows WHERE {owner}=?", (user["id"],)).fetchone()[0]
-        rows = conn.execute(f"SELECT u.* FROM follows f JOIN users u ON u.id=f.{target} "
-                            f"WHERE f.{owner}=? ORDER BY f.created_at DESC,u.id DESC LIMIT ? OFFSET ?",
-                            (user["id"], pageSize, (page-1)*pageSize)).fetchall()
-        output = []
-        for row in rows:
-            data = user_view(row, private=False)
-            data["is_following"] = conn.execute("SELECT 1 FROM follows WHERE follower_id=? AND followee_id=?", (user["id"],row["id"])).fetchone() is not None
-            output.append(data)
+        result = read_follow_list(conn, user_id=user["id"], viewer_id=user["id"], kind=request.url.path.rsplit("/",1)[-1], page=page, page_size=pageSize)
     finally:
         conn.rollback()
-    return success({"list": output, "total": total, "page": page, "pageSize": pageSize})
+    return success(result)
+
+
+@router.get("/me/privacy-settings")
+def privacy_settings(conn=Depends(get_connection), user=Depends(current_user)):
+    return success(read_privacy(conn, user["id"]))
+
+
+@router.put("/me/privacy-settings")
+def save_privacy(body: PrivacyBody, request: Request, conn=Depends(get_connection), user=Depends(current_user)):
+    values = body.model_dump()
+    with transaction(conn):
+        user = require_write_user(conn, request)
+        conn.execute("INSERT INTO account_privacy_settings VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET following_public=excluded.following_public,followers_public=excluded.followers_public,favorites_public=excluded.favorites_public", (user["id"], *[int(v) for v in values.values()]))
+    return success(values)
+
+
+@router.get("/users/{user_id}/following")
+@router.get("/users/{user_id}/followers")
+@router.get("/users/{user_id}/favorites")
+def public_list(user_id: str, request: Request, page: int = Page, pageSize: int = PageSize,
+                keyword: SearchKeyword = Query(default=""), conn=Depends(get_connection)):
+    kind = request.url.path.rsplit("/",1)[-1]
+    conn.execute("BEGIN")
+    try:
+        # 有传凭据就必须校验，不能把失效凭据默认为访客。
+        visitor = require_identity(conn, access_token(request), request.app.state.clock())[0] if request.headers.get("authorization") else None
+        viewer_id = visitor["id"] if visitor else None
+        check_visibility(conn, user_id, viewer_id, kind)
+        if kind == "favorites":
+            result = request.app.state.integrations.community.list_posts(conn, user_id=user_id, viewer_id=viewer_id, kind=kind, page=page, page_size=pageSize, keyword=keyword)
+        else:
+            result = read_follow_list(conn, user_id=user_id, viewer_id=viewer_id, kind=kind, page=page, page_size=pageSize)
+    finally:
+        conn.rollback()
+    return success(result)
 
 
 @router.get("/notifications")
@@ -270,15 +337,20 @@ def notifications(
     request: Request,
     page: int = Page,
     pageSize: int = PageSize,
+    group: Literal["likes", "follows", "comments"] | None = None,
     conn=Depends(get_connection),
     user=Depends(current_user),
 ):
     # 同一读取快照，保证列表、总数和未读数一致。
+    groups = {"likes": ("like", "bookmark"), "follows": ("follow",), "comments": ("comment", "reply")}
+    types = groups.get(group, ())
+    where = "user_id=?" + (" AND type IN (" + ",".join("?" for _ in types) + ")" if types else "")
+    args = [user["id"], *types]
     conn.execute("BEGIN")
     try:
         total = conn.execute(
-            "SELECT COUNT(*) FROM notifications WHERE user_id=?",
-            (user["id"],),
+            "SELECT COUNT(*) FROM notifications WHERE " + where,
+            args,
         ).fetchone()[0]
 
         unread_count = conn.execute(
@@ -289,14 +361,15 @@ def notifications(
 
         rows = conn.execute(
             "SELECT * FROM notifications "
-            "WHERE user_id=? "
-            "ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
-            (user["id"], pageSize, (page - 1) * pageSize),
+            "WHERE " + where + " ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
+            [*args, pageSize, (page - 1) * pageSize],
         ).fetchall()
 
+        counts = {name: conn.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0 AND type IN (" + ",".join("?" for _ in kinds) + ")", [user["id"], *kinds]).fetchone()[0] for name,kinds in groups.items()}
         result = []
         for row in rows:
             data = dict(row)
+            data["comment_id"] = notification_comment_id(conn, row)
             data.pop("event_key", None)
             data["is_read"] = bool(data["is_read"])
 
@@ -316,9 +389,37 @@ def notifications(
         "list": result,
         "total": total,
         "unreadCount": unread_count,
+        "unreadCounts": counts,
         "page": page,
         "pageSize": pageSize,
     })
+
+
+def mark_notification_ids(conn, request, ids=None):
+    with transaction(conn):
+        user = require_write_user(conn, request)
+        params = [user["id"]]
+        where = "user_id=?"
+        if ids is not None:
+            ids = list(dict.fromkeys(ids))
+            marks = ",".join("?" for _ in ids)
+            where += f" AND id IN ({marks})"
+            params.extend(ids)
+            if conn.execute("SELECT COUNT(*) FROM notifications WHERE "+where, params).fetchone()[0] != len(ids):
+                raise ApiError(40401, "通知不存在或不可见", 404)
+        updated = conn.execute("UPDATE notifications SET is_read=1 WHERE "+where+" AND is_read=0", params).rowcount
+        unread = conn.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0", (user["id"],)).fetchone()[0]
+    return success({"updatedCount": updated, "unreadCount": unread})
+
+
+@router.put("/notifications/read")
+def batch_read(body: NotificationReadBody, request: Request, conn=Depends(get_connection), user=Depends(current_user)):
+    return mark_notification_ids(conn, request, body.ids)
+
+
+@router.put("/notifications/read-all")
+def all_read(request: Request, conn=Depends(get_connection), user=Depends(current_user)):
+    return mark_notification_ids(conn, request)
 
 
 @router.put("/notifications/{notification_id}/read")

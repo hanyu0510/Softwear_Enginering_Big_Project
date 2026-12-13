@@ -27,7 +27,7 @@ class SharedBackendTests(unittest.TestCase):
                 conn.commit()
             finally:
                 conn.close()
-            app = create_app(Settings(database_path=path, rate_limit_enabled=False))
+            app = create_app(Settings(require_email_verification=False, database_path=path, rate_limit_enabled=False))
             try:
                 with TestClient(app) as client:
                     response = client.post('/api/v1/auth/register', json={"email": "one@example.com", "password": "password123", "nickname": "测试"})
@@ -61,7 +61,7 @@ class SharedBackendTests(unittest.TestCase):
 class BiographyPersistenceTests(unittest.TestCase):
     def test_bio_survives_app_restart(self):
         with tempfile.TemporaryDirectory() as folder:
-            settings = Settings(database_path=Path(folder) / 'restart.db', rate_limit_enabled=False)
+            settings = Settings(require_email_verification=False, database_path=Path(folder) / 'restart.db', rate_limit_enabled=False)
             app = create_app(settings)
             try:
                 with TestClient(app) as client:

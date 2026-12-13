@@ -4,6 +4,7 @@ import mimetypes
 import os
 import secrets
 import sqlite3
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -108,6 +109,27 @@ def create_wardrobe(client):
         read_data(client.post('/items', json=fields), (201,))
 
 
+def ensure_demo_account(account):
+    """Bootstrap only the reserved offline fixture; never verify a real mailbox."""
+    expected = (ROOT / 'backend/data/yida-classroom/state').resolve()
+    if (RUNTIME.resolve() != expected or
+            DATABASE.resolve() != expected / 'public.sqlite3' or
+            account['email'] != 'lin.yu.course@example.test'):
+        raise RuntimeError('Refusing to bootstrap outside the reserved classroom fixture')
+    # Reuse the application's password format without weakening its public API.
+    sys.path.insert(0, str(ROOT / 'backend'))
+    from app.core.security import hash_password, new_id
+
+    with sqlite3.connect(DATABASE.as_uri() + '?mode=rw', uri=True) as connection:
+        connection.execute('BEGIN IMMEDIATE')
+        if connection.execute('SELECT 1 FROM users WHERE email=?', (account['email'],)).fetchone():
+            return
+        connection.execute(
+            'INSERT INTO users (id,email,nickname,password_hash,created_at) VALUES (?,?,?,?,?)',
+            (new_id('u'), account['email'], account['nickname'], hash_password(account['password']),
+             datetime.now(timezone.utc).isoformat()))
+
+
 def seed_account():
     secret_file = RUNTIME / 'demo-account.json'
     if not secret_file.exists():
@@ -116,11 +138,8 @@ def seed_account():
         with os.fdopen(fd, 'w', encoding='utf-8') as stream:
             json.dump(data, stream, ensure_ascii=False, indent=2)
     account = json.loads(secret_file.read_text(encoding='utf-8'))
-    with sqlite3.connect(DATABASE.as_uri() + '?mode=ro', uri=True) as connection:
-        user = connection.execute('SELECT id FROM users WHERE email=?',(account['email'],)).fetchone()
+    ensure_demo_account(account)
     with httpx.Client(base_url='http://127.0.0.1:8002/api/v1', trust_env=False, timeout=15) as client:
-        if not user:
-            read_data(client.post('/auth/register', json=account), (200,201))
         identity = login(client, account)
         with sqlite3.connect(DATABASE.as_uri() + '?mode=ro', uri=True) as connection:
             assert connection.execute('SELECT id FROM users WHERE email=?',(account['email'],)).fetchone() == (identity['id'],)

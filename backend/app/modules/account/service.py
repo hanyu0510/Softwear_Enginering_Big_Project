@@ -13,6 +13,7 @@ def user_view(row, private=True):
     result = {key: row[key] for key in fields}
     if private:
         result["bio"] = row["bio"] or ""
+        result["email_verified"] = bool(row["email_verified"])
     return result
 
 
@@ -35,7 +36,15 @@ def require_identity(conn, token, now):
     user = conn.execute("SELECT * FROM users WHERE id=?", (session["user_id"],)).fetchone()
     if user is None:
         raise ApiError(40101, "账号不存在", 401)
+    require_active_user(user)
     return user, session
+
+
+def require_active_user(user):
+    if user is None:
+        raise ApiError(40101, "账号不存在", 401)
+    if user["status"] == "banned":
+        raise ApiError(40301, "账号已被封禁，请联系管理员", 403)
 
 
 def issue_session(conn, user_id, now, settings):
@@ -77,3 +86,22 @@ def create_notification(conn, *, receiver_id, sender_id, kind, target_type, targ
         VALUES (?,?,?,?,?,?,0,?,?) ON CONFLICT(event_key) DO NOTHING""",
         (new_id("ntf"), receiver_id, kind, sender_id, target_type, target_id, iso_time(now), event_key))
     return bool(cursor.rowcount)
+
+
+def notification_comment_id(conn, row):
+    """复用社区事件编号定位触发通知的评论；未知旧通知不猜测目标。"""
+    kind = row["type"]
+    key = row["event_key"]
+    if kind not in ("comment", "reply") or row["target_type"] != "post" or not isinstance(key, str):
+        return None
+    prefix = kind + ":"
+    if not key.startswith(prefix):
+        return None
+    candidate = key[len(prefix):]
+    if not candidate or len(candidate) > 128:
+        return None
+    target = conn.execute("SELECT post_id,user_id FROM comments WHERE id=?", (candidate,)).fetchone()
+    # 软删除/下架仍保留ID供前端显示不可用；硬删除时同样回退，不暴露正文。
+    if target is not None and (target["post_id"] != row["target_id"] or target["user_id"] != row["from_user_id"]):
+        return None
+    return candidate

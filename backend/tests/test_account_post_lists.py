@@ -8,7 +8,7 @@ from app.modules.community.service import FeedQuery, list_feed, set_like, set_bo
 
 @pytest.fixture
 def env(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / 'test.db', rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / 'test.db', rate_limit_enabled=False))
     with TestClient(app) as client:
         identities = []
         for name in ('alice', 'bob'):

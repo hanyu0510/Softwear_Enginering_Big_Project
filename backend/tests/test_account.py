@@ -50,7 +50,7 @@ class AccountTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.clock = Clock()
-        self.settings = Settings(database_path=Path(self.temp.name)/'test.db',rate_limit_enabled=False,color_names=('米白','藏青'))
+        self.settings = Settings(require_email_verification=False, database_path=Path(self.temp.name)/'test.db',rate_limit_enabled=False,color_names=('米白','藏青'))
         self.uploads, self.community = FakeUploads(), FakeCommunity()
         self.app = create_app(self.settings,Integrations(self.community,self.uploads),self.clock)
         self.client = TestClient(self.app)

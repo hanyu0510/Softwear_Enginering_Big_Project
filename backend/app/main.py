@@ -28,6 +28,7 @@ from app.modules.account.community_gateway import SQLiteCommunityGateway
 from app.modules.account.avatar_gateway import SQLiteUploadsGateway
 from app.modules.account.router import router
 from app.modules.account.validation import account_validation_message
+from app.modules.account.mailer import SMTPMailer
 from recommendation.providers import LiveCityWeather, LLMProvider
 from recommendation.repositories import OutfitStore
 
@@ -50,6 +51,7 @@ def create_app(settings=None, integrations=None, clock=None):
     shared_settings = shared_settings.model_copy(update={"database_url": "sqlite:///" + str(path)})
     app = FastAPI(title="穿搭项目 · 账号后端", version="0.1.0")
     app.state.settings = settings
+    app.state.account_mailer = SMTPMailer(settings)
     app.state.database = Database(settings.database_path)
     # Recommendation records share the team's database file and authenticated users.
     app.state.recommendation_store = OutfitStore(settings.database_path)
@@ -91,8 +93,9 @@ def create_app(settings=None, integrations=None, clock=None):
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):
         # 不把Pydantic原始input（可能含密码）返回前端。
-        account_paths = ("/api/v1/auth/", "/api/v1/me", "/api/v1/notifications", "/api/v1/dict", "/api/v1/config")
-        status = 400 if request.url.path.startswith(account_paths) else 422
+        account_paths = ("/api/v1/auth/", "/api/v1/me", "/api/v1/notifications", "/api/v1/dict", "/api/v1/config", "/api/v1/messages")
+        public_account_list = request.url.path.startswith("/api/v1/users/") and request.url.path.rsplit("/", 1)[-1] in {"following", "followers", "favorites"}
+        status = 400 if request.url.path.startswith(account_paths) or public_account_list else 422
         message = "参数格式不正确，请检查邮箱、字段范围及必填项"
         if status == 400:
             message = account_validation_message(request.url.path, request.method, exc.errors())
@@ -144,6 +147,8 @@ def create_app(settings=None, integrations=None, clock=None):
     # 团队既有用户主页/关注兼容路由保留；账号负责 POST follow 和其余账号路径。
     app.include_router(api_router)
     app.include_router(router)
+    from app.modules.messages.router import router as messages_router
+    app.include_router(messages_router)
     if shared_settings.is_development:
         app.mount("/debug-assets", StaticFiles(directory=ROOT / "app/static/debug"), name="debug-assets")
 

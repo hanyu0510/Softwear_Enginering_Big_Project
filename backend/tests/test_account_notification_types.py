@@ -101,7 +101,7 @@ def test_permissive_table_untouched_and_notification_does_not_commit(tmp_path):
 
 @pytest.fixture
 def env(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / 'http.db', rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / 'http.db', rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             accounts = []
@@ -179,7 +179,7 @@ def test_old_database_can_deliver_new_types_after_real_app_startup(tmp_path):
     path = tmp_path / 'old-http.db'
     conn = legacy(path)
     conn.close()
-    app = create_app(Settings(database_path=path, rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=path, rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             accounts = []

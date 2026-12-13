@@ -12,7 +12,7 @@ from app.modules.account.settings import Settings
 
 @pytest.fixture
 def env(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / 'avatar.db', rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / 'avatar.db', rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             users = []
