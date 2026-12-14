@@ -20,7 +20,7 @@ def env(tmp_path):
         with app.state.database.connection() as conn:
             seed_admin(conn, 'ban_reviewer', 'admin-password-123')
         with TestClient(app) as client:
-            credentials = {'email': 'alice@example.com', 'password': 'password123'}
+            credentials = {'email': 'alice@example.com', 'password': 'Password123'}
             assert client.post(API + '/auth/register', json={**credentials, 'nickname': 'Alice'}).status_code == 200
             login = client.post(API + '/auth/login', json=credentials)
             assert login.status_code == 200, login.text
@@ -79,7 +79,7 @@ def test_admin_ban_blocks_relogin_revokes_old_session_and_refresh(env):
         assert conn.execute('SELECT status FROM users WHERE id=?', (uid,)).fetchone()[0] == 'banned'
 
 
-@pytest.mark.parametrize('email,password', [('alice@example.com', 'wrong-password'), ('unknown@example.com', 'password123')])
+@pytest.mark.parametrize('email,password', [('alice@example.com', 'wrong-password'), ('unknown@example.com', 'Password123')])
 def test_invalid_credentials_keep_generic_error_even_when_user_banned(env, email, password):
     app, client, uid, _, _, admin_header = env
     ban(client, uid, admin_header)
@@ -108,7 +108,7 @@ def test_unban_restores_new_login_but_never_revives_old_token(env):
 def test_ban_does_not_affect_other_users_or_admin(env):
     _, client, uid, _, _, admin_header = env
     ban(client, uid, admin_header)
-    body = dict(email='bob@example.com', password='password123', nickname='Bob')
+    body = dict(email='bob@example.com', password='Password123', nickname='Bob')
     assert client.post(API + '/auth/register', json=body).status_code == 200
     assert client.post(API + '/auth/login', json={k: body[k] for k in ('email', 'password')}).status_code == 200
     assert client.get(API + '/admin/me', headers=admin_header).status_code == 200
@@ -138,7 +138,7 @@ def test_ban_during_password_verification_cannot_issue_a_new_session(env, monkey
 def test_password_reset_does_not_unban_or_bypass_login_check(env):
     app, client, uid, credentials, _, admin_header = env
     ban(client, uid, admin_header)
-    new_password = 'a-new-password123'
+    new_password = 'a-new-Password123'
     response = client.post(API + '/auth/forgot-password', json={'email': credentials['email'], 'newPassword': new_password})
     assert response.status_code == 200, response.text
     denied(client.post(API + '/auth/login', json={'email': credentials['email'], 'password': new_password}))

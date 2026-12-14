@@ -17,7 +17,7 @@ def env(tmp_path):
         with TestClient(app) as client:
             people=[]
             for name in ('alice','bob','carol'):
-                body={'email':name+'@example.com','password':'password123','nickname':name}
+                body={'email':name+'@example.com','password':'Password123','nickname':name}
                 assert client.post(API+'/auth/register',json=body).status_code==200
                 data=client.post(API+'/auth/login',json={'email':body['email'],'password':body['password']}).json()['data']
                 people.append((data['user']['id'],{'Authorization':'Bearer '+data['token']}))

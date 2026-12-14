@@ -11,7 +11,7 @@ from app.core.security import hash_password
 
 API = '/api/v1'
 EMAIL = 'alice@example.com'
-PASSWORD = 'password123'
+PASSWORD = 'Password123'
 
 
 class Mailbox:
@@ -159,7 +159,7 @@ def test_missing_mail_config_does_not_fake_success(env):
 
 def test_reset_requires_code_revokes_all_sessions_and_is_single_use(env):
     e=env; existing(e); h1=header(e); h2=header(e)
-    payload={'email':EMAIL,'newPassword':'new-password-123'}
+    payload={'email':EMAIL,'newPassword':'New-password-123'}
     assert e.client.post(API+'/auth/forgot-password',json=payload).status_code==400
     assert send(e,purpose='reset-password').status_code==200
     code=e.box.messages[-1][1]

@@ -12,7 +12,7 @@ def env(tmp_path):
     with TestClient(app) as client:
         identities = []
         for name in ('alice', 'bob'):
-            body = {'email': f'{name}@example.com', 'password': 'password123', 'nickname': name}
+            body = {'email': f'{name}@example.com', 'password': 'Password123', 'nickname': name}
             assert client.post('/api/v1/auth/register', json=body).status_code == 200
             data = client.post(
                 '/api/v1/auth/login', json={'email': body['email'], 'password': body['password']}).json()['data']
@@ -132,7 +132,7 @@ def test_bio_edit_clear_public_and_account_isolation(env):
     client.patch(url, headers=bh, json={'bio': '另一个账号'})
     client.patch(url, headers=ah, json={'nickname': '新昵称'})
     assert client.get(url, headers=ah).json()['data']['bio'] == '喜欢简约穿搭'
-    login = client.post('/api/v1/auth/login', json={'email': 'alice@example.com', 'password': 'password123'})
+    login = client.post('/api/v1/auth/login', json={'email': 'alice@example.com', 'password': 'Password123'})
     assert login.json()['data']['user']['bio'] == '喜欢简约穿搭'
     assert client.patch(url, headers=ah, json={'bio': '字' * 200}).status_code == 200
     assert client.patch(url, headers=ah, json={'bio': ''}).json()['data']['bio'] == ''

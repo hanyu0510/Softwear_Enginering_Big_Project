@@ -17,6 +17,7 @@ from app.modules.account.service import create_notification, find_session, issue
 
 from app.modules.account.privacy import read_privacy, check_visibility, read_follow_list
 from app.modules.account.email_codes import send_code, consume_code
+from app.modules.account.password_policy import PASSWORD_POLICY
 
 router = APIRouter(prefix="/api/v1", tags=["账号"])
 COOKIE = "refresh_token"
@@ -47,7 +48,7 @@ def email_code(body: EmailCodeBody, request: Request, conn=Depends(get_connectio
 
 @router.get("/auth/config")
 def auth_config(request: Request):
-    return success({"emailVerificationRequired": request.app.state.settings.require_email_verification})
+    return success({"emailVerificationRequired": request.app.state.settings.require_email_verification, "passwordPolicy": dict(PASSWORD_POLICY)})
 
 
 @router.post("/auth/register")

@@ -10,7 +10,7 @@ from app.modules.account.settings import Settings
 def _register(client: TestClient, name: str) -> tuple[str, dict[str, str]]:
     credentials = {
         "email": f"{name}@example.com",
-        "password": "password123",
+        "password": "Password123",
         "nickname": name,
     }
     response = client.post("/api/v1/auth/register", json=credentials)

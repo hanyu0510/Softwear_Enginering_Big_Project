@@ -37,7 +37,7 @@ def admin(client):
 
 
 def login_test_user(client, email):
-    credentials = {"email": email, "password": "password123"}
+    credentials = {"email": email, "password": "Password123"}
     assert client.post(API + "/auth/register", json={**credentials, "nickname": "举报人"}).status_code == 200
     return headers(client.post(API + "/auth/login", json=credentials))
 
