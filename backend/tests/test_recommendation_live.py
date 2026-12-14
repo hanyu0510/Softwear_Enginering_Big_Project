@@ -40,7 +40,7 @@ def _photo():
 
 def _account(client, name):
     email = f"{name}@example.com"
-    password = "test-pass-123"
+    password = "Test-pass-123"
     assert client.post("/api/v1/auth/register", json={
         "email": email, "password": password, "nickname": name}).status_code == 200
     response = client.post("/api/v1/auth/login", json={"email": email, "password": password})

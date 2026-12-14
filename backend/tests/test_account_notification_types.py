@@ -106,7 +106,7 @@ def env(tmp_path):
         with TestClient(app) as client:
             accounts = []
             for name in ('alice', 'bob', 'carol'):
-                body = dict(email=name + '@example.com', password='password123', nickname=name)
+                body = dict(email=name + '@example.com', password='Password123', nickname=name)
                 assert client.post('/api/v1/auth/register', json=body).status_code == 200
                 login = client.post('/api/v1/auth/login', json={k: body[k] for k in ('email', 'password')}).json()['data']
                 accounts.append((login['user']['id'], {'Authorization': 'Bearer ' + login['token']}))
@@ -184,7 +184,7 @@ def test_old_database_can_deliver_new_types_after_real_app_startup(tmp_path):
         with TestClient(app) as client:
             accounts = []
             for name in ('new_owner', 'new_actor'):
-                body = dict(email=name + '@example.com', password='password123', nickname=name)
+                body = dict(email=name + '@example.com', password='Password123', nickname=name)
                 assert client.post('/api/v1/auth/register', json=body).status_code == 200
                 data = client.post('/api/v1/auth/login', json={k: body[k] for k in ('email','password')}).json()['data']
                 accounts.append((data['user']['id'], {'Authorization': 'Bearer ' + data['token']}))

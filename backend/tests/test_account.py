@@ -59,11 +59,11 @@ class AccountTests(unittest.TestCase):
         self.addCleanup(self.client.close)
 
     def register(self,email='alice@example.com',nickname='晓珊'):
-        r=self.client.post('/api/v1/auth/register',json={'email':email,'password':'password123','nickname':nickname})
+        r=self.client.post('/api/v1/auth/register',json={'email':email,'password':'Password123','nickname':nickname})
         self.assertEqual(r.status_code,200,r.text)
         return r
 
-    def login(self,email='alice@example.com',password='password123',client=None):
+    def login(self,email='alice@example.com',password='Password123',client=None):
         client=client or self.client
         r=client.post('/api/v1/auth/login',json={'email':email,'password':password})
         self.assertEqual(r.status_code,200,r.text)
@@ -167,17 +167,17 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT count(*) FROM auth_sessions').fetchone()[0],0)
             user=conn.execute('SELECT * FROM users').fetchone()
             self.assertEqual(user['email'],'alice@example.com')
-            self.assertNotEqual(user['password_hash'],'password123')
-        duplicate=self.client.post('/api/v1/auth/register',json={'email':'alice@example.com','nickname':'x','password':'password123'})
+            self.assertNotEqual(user['password_hash'],'Password123')
+        duplicate=self.client.post('/api/v1/auth/register',json={'email':'alice@example.com','nickname':'x','password':'Password123'})
         self.assertEqual(duplicate.json()['code'],40901)
 
     def test_validation_and_login_do_not_leak_secrets(self):
         self.register()
         for body in [
             {'email':'bad','password':'secret','nickname':'x'},
-            {'email':'a..b@example.com','password':'password123','nickname':'x'},
-            {'email':'x@example.com','password':'password123','nickname':'   '},
-            {'email':'x@example.com','password':'password123','nickname':'x','userId':'attacker'},
+            {'email':'a..b@example.com','password':'Password123','nickname':'x'},
+            {'email':'x@example.com','password':'Password123','nickname':'   '},
+            {'email':'x@example.com','password':'Password123','nickname':'x','userId':'attacker'},
         ]:
             r=self.client.post('/api/v1/auth/register',json=body)
             self.assertEqual(r.json()['code'],40001)
@@ -237,7 +237,7 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(self.client.get('/api/v1/me',headers=self.auth(token)).json()['data']['email'],'new@example.com')
             self.assertEqual(device2.get('/api/v1/me',headers=self.auth(t2)).status_code,200)
             self.assertEqual(device2.post('/api/v1/auth/refresh').status_code,200)
-        self.assertEqual(self.client.post('/api/v1/auth/login',json={'email':'alice@example.com','password':'password123'}).status_code,401)
+        self.assertEqual(self.client.post('/api/v1/auth/login',json={'email':'alice@example.com','password':'Password123'}).status_code,401)
         self.login('new@example.com')
 
     def test_patch_protects_fields_and_atomic_avatar_updates(self):
@@ -258,30 +258,30 @@ class AccountTests(unittest.TestCase):
         uid,token=self.account()
         with TestClient(self.app) as device2:
             token2=self.login(client=device2).json()['data']['token']
-            wrong=self.client.post('/api/v1/me/change-password',headers=self.auth(token),json={'oldPassword':'wrong','newPassword':'newpassword123'})
+            wrong=self.client.post('/api/v1/me/change-password',headers=self.auth(token),json={'oldPassword':'wrong','newPassword':'newPassword123'})
             self.assertEqual(wrong.json()['code'],40001)
             self.assertEqual(self.client.get('/api/v1/me',headers=self.auth(token)).status_code,200)
-            changed=self.client.post('/api/v1/me/change-password',headers=self.auth(token),json={'oldPassword':'password123','newPassword':'newpassword123'})
+            changed=self.client.post('/api/v1/me/change-password',headers=self.auth(token),json={'oldPassword':'Password123','newPassword':'newPassword123'})
             self.assertEqual(changed.status_code,200,changed.text)
             self.assertIsNone(changed.json()['data'])
             self.assertEqual(self.client.get('/api/v1/me',headers=self.auth(token)).status_code,401)
             self.assertEqual(device2.get('/api/v1/me',headers=self.auth(token2)).status_code,401)
             self.assertEqual(device2.post('/api/v1/auth/refresh').status_code,401)
-        self.login(password='newpassword123')
+        self.login(password='newPassword123')
 
     def test_forgot_password_no_login_and_only_target_sessions_revoked(self):
         _,alice=self.account()
         self.register('bob@example.com')
         with TestClient(self.app) as bob,TestClient(self.app) as anonymous:
             btoken=self.login('bob@example.com',client=bob).json()['data']['token']
-            response=anonymous.post('/api/v1/auth/forgot-password',json={'email':'alice@example.com','newPassword':'resetpass123'})
+            response=anonymous.post('/api/v1/auth/forgot-password',json={'email':'alice@example.com','newPassword':'Resetpass123'})
             self.assertEqual(response.status_code,200,response.text)
             self.assertNotIn('set-cookie',response.headers)
             self.assertEqual(self.client.get('/api/v1/me',headers=self.auth(alice)).status_code,401)
             self.assertEqual(self.client.post('/api/v1/auth/refresh').status_code,401)
             self.assertEqual(bob.get('/api/v1/me',headers=self.auth(btoken)).status_code,200)
             self.assertEqual(bob.post('/api/v1/auth/refresh').status_code,200)
-        self.login(password='resetpass123')
+        self.login(password='Resetpass123')
 
     def test_logout_expired_access_and_other_device_survives(self):
         _,token=self.account()

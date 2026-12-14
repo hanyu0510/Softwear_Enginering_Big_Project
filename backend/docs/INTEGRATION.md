@@ -143,3 +143,7 @@ preferences = read_preferences(conn, user_id)
 ### 当前提交边界
 
 后端账号/通知/私信能力和后端测试已完成，用户Windows回归311项通过。参考前端及浏览器专项脚本已撤回，前端负责人自行接入，测试负责人独立验收。交接清单见 [ACCOUNT_BACKEND_HANDOFF.md](ACCOUNT_BACKEND_HANDOFF.md)。
+
+## 2026-12-14 密码与输入提示
+
+普通用户新密码策略已统一，GET /auth/config新增passwordPolicy；既有emailVerificationRequired不变。详见 [ACCOUNT_INPUT_RULES.md](ACCOUNT_INPUT_RULES.md)。前端实时绿色勾选、确认密码、小眼睛和错误位置由前端同学接入。旧密码登录/原密码验证不套新规则；不改变管理员密码、通知或私信契约，无表结构变更。

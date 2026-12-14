@@ -115,3 +115,7 @@ cd /d "D:\大三上课程\软件工程\Yida_GitLab\backend"
 ## 最新交接状态（2026-12-13）
 
 用户Windows全量后端回归311项通过（1个既有弃用警告，275.42秒）。参考前端改动已撤回，原页面与原数据正常。完整能力清单、前端接入和测试分工见 ACCOUNT_BACKEND_HANDOFF.md；不将历史参考前端测试算作当前正式前端验收。
+
+## 2026-12-14 新密码规范补充
+
+普通用户注册password与改密/重置newPassword统一为8～128字符、含ASCII大小写字母及数字、不含空白，允许符号；不修改既有密码，登录/oldPassword保持原值与旧范围。HTTP400/code40001的message列出该字段所有不满足项。GET /auth/config新增passwordPolicy并保留emailVerificationRequired；验证码位数错误明确提示6位数字。完整前端打勾和表单交接见 ACCOUNT_INPUT_RULES.md；当前补丁不修改frontend/。

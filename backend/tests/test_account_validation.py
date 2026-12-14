@@ -29,26 +29,26 @@ def assert_error(response, message, status=400):
 
 def register(client):
     response = client.post("/api/v1/auth/register", json={
-        "email": "alice@example.com", "password": "password123", "nickname": "晓珊",
+        "email": "alice@example.com", "password": "Password123", "nickname": "晓珊",
     })
     assert response.status_code == 200, response.text
     response = client.post("/api/v1/auth/login", json={
-        "email": "alice@example.com", "password": "password123",
+        "email": "alice@example.com", "password": "Password123",
     })
     assert response.status_code == 200, response.text
     return {"Authorization": "Bearer " + response.json()["data"]["token"]}
 
 
 @pytest.mark.parametrize("body,message", [
-    ({"email": "not-an-email", "password": "password123", "nickname": "晓珊"}, "邮箱格式不正确"),
-    ({"email": "alice@example.com", "password": "short", "nickname": "晓珊"}, "密码长度应为8～128个字符"),
-    ({"email": "alice@example.com", "password": "x" * 129, "nickname": "晓珊"}, "密码长度应为8～128个字符"),
-    ({"email": "alice@example.com", "password": "password123", "nickname": "  "}, "昵称去除首尾空格后应为1～30个字符"),
-    ({"email": "alice@example.com", "password": "password123", "nickname": "甲" * 31}, "昵称去除首尾空格后应为1～30个字符"),
-    ({"password": "password123", "nickname": "晓珊"}, "请填写邮箱"),
+    ({"email": "not-an-email", "password": "Password123", "nickname": "晓珊"}, "邮箱格式不正确"),
+    ({"email": "alice@example.com", "password": "Aa1", "nickname": "晓珊"}, "密码不符合要求：至少需要8个字符"),
+    ({"email": "alice@example.com", "password": "x" * 129, "nickname": "晓珊"}, "密码不符合要求：最多允许128个字符"),
+    ({"email": "alice@example.com", "password": "Password123", "nickname": "  "}, "昵称去除首尾空格后应为1～30个字符"),
+    ({"email": "alice@example.com", "password": "Password123", "nickname": "甲" * 31}, "昵称去除首尾空格后应为1～30个字符"),
+    ({"password": "Password123", "nickname": "晓珊"}, "请填写邮箱"),
     ({"email": "alice@example.com", "nickname": "晓珊"}, "请填写密码"),
-    ({"email": "alice@example.com", "password": "password123"}, "请填写昵称"),
-    ({"email": 123, "password": "password123", "nickname": "晓珊"}, "邮箱应为文本"),
+    ({"email": "alice@example.com", "password": "Password123"}, "请填写昵称"),
+    ({"email": 123, "password": "Password123", "nickname": "晓珊"}, "邮箱应为文本"),
     ({"email": "alice@example.com", "password": None, "nickname": "晓珊"}, "密码应为文本"),
 ])
 def test_registration_field_messages(account_client, body, message):
@@ -64,7 +64,7 @@ def test_model_order_and_no_secret_or_unknown_key_echo(account_client):
         assert "SECRET" not in response.text
         assert "PRIVATE_INVALID_EMAIL" not in response.text
     response = account_client.post("/api/v1/auth/register", json={
-        "email": "alice@example.com", "password": "password123", "nickname": "晓珊",
+        "email": "alice@example.com", "password": "Password123", "nickname": "晓珊",
         "SECRET_FIELD_TOKEN": "SECRET_VALUE",
     })
     assert_error(response, "请求包含不支持的字段")
@@ -102,8 +102,8 @@ def test_profile_password_and_preferences_messages(account_client):
     cases = [
         ("PATCH", "/api/v1/me", {"nickname": " "}, "昵称去除首尾空格后应为1～30个字符"),
         ("PATCH", "/api/v1/me", {"avatarFileId": ""}, "头像文件编号长度应为1～128个字符"),
-        ("POST", "/api/v1/me/change-password", {"oldPassword": "", "newPassword": "newpassword123"}, "原密码长度应为1～128个字符"),
-        ("POST", "/api/v1/me/change-password", {"oldPassword": "password123", "newPassword": "x"}, "新密码长度应为8～128个字符"),
+        ("POST", "/api/v1/me/change-password", {"oldPassword": "", "newPassword": "newPassword123"}, "原密码长度应为1～128个字符"),
+        ("POST", "/api/v1/me/change-password", {"oldPassword": "Password123", "newPassword": "x"}, "新密码不符合要求：至少需要8个字符；缺少大写字母；缺少数字"),
         ("PUT", "/api/v1/me/style-preferences", {"styles": "SECRET", "avoid_colors": [], "notes": ""}, "风格偏好应为数组"),
         ("PUT", "/api/v1/me/style-preferences", {"styles": [1], "avoid_colors": [], "notes": ""}, "风格偏好中的选项应为文本"),
         ("PUT", "/api/v1/me/style-preferences", {"styles": ["casual"] * 8, "avoid_colors": [], "notes": ""}, "风格偏好最多选择7项"),
@@ -114,9 +114,9 @@ def test_profile_password_and_preferences_messages(account_client):
         assert_error(account_client.request(method, path, json=body, headers=headers), message)
     assert_error(account_client.post("/api/v1/auth/forgot-password", json={
         "email": "alice@example.com", "newPassword": "x",
-    }), "新密码长度应为8～128个字符")
+    }), "新密码不符合要求：至少需要8个字符；缺少大写字母；缺少数字")
     response = account_client.post("/api/v1/me/change-password", headers=headers, json={
-        "oldPassword": "x", "newPassword": "newpassword123",
+        "oldPassword": "x", "newPassword": "newPassword123",
     })
     assert_error(response, "原密码错误")
     assert account_client.get("/api/v1/me", headers=headers).status_code == 200
