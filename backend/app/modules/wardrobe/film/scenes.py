@@ -1,0 +1,270 @@
+from collections import Counter
+
+import skia
+from math import cos, sin, tau
+
+from .drawing import BLUE, INK, LIME, ORANGE, PINK, SKY, WHITE, Stage, paint, ease, mix, pop
+
+DURATION = 26
+PAPER = "FFF6E0"
+SWATCHES = [
+    ("白", "F0E5CD"), ("黑", "262942"), ("灰", "9BA7B7"), ("蓝", "4772AC"),
+    ("绿", "389974"), ("红", "9C284A"), ("粉", "FA91BA"), ("黄", "FFCE35"),
+    ("卡其", "D8AF73"), ("棕", "985835"), ("紫", "A181E6"), ("橙", "FF8638"),
+    ("cream", "F0E5CD"), ("black", "262942"), ("blue", "4772AC"),
+]
+SEASON_ART = [
+    ("春", "SPRING", "FBB5D9", "A01860", "FFF490"),
+    ("夏", "SUMMER", "91E6FF", "0A50C9", "FFEF6A"),
+    ("秋", "AUTUMN", "FFC773", "892F26", "F06631"),
+    ("冬", "WINTER", "243FCB", "F6FAFF", "95E8FF"),
+]
+
+
+def swatch(name):
+    return next((rgb for token, rgb in SWATCHES if token in name.lower()), "B1A3F0")
+
+
+class Film(Stage):
+    def __init__(self, width, story, images):
+        super().__init__(width, images)
+        self.story = story
+        self.pieces = story.items
+        self.ids = story.gallery
+        self.colors = Counter(i.color for i in story.items if i.color)
+        self.main = next(iter(self.colors.most_common(1)), ("", 0))
+        self.color_ids = [i for i in reversed(images) if self.pieces[i].color == self.main[0]]
+        self.kinds = len({piece.category for piece in story.items})
+
+    def frame(self, t):
+        if t < 3:
+            self.cabinet(t)
+        elif t < 9.5:
+            self.collection(t-3)
+        elif t < 13:
+            self.palette(t-9.5)
+        elif t < 21:
+            self.season(t-13)
+        elif t < 24:
+            self.spotlight(t-21)
+        else:
+            self.cabinet(t-24, True)
+        # A paper iris grows out of the current shot and opens onto the next.
+        for cut, accent, base in [(3, LIME, PAPER), (9.5, PINK, INK), (13, LIME, SEASON_ART[0][2]),
+                                  (21, SKY, PINK), (24, ORANGE, BLUE)]:
+            if cut-.4 < t < cut:
+                u = (t-cut+.4)/.4
+                self.circle(360, 640, 800*ease(u*1.18), accent)
+                self.circle(360, 640, 800*ease((u-.17)*1.24), base)
+        return self.pixels.addr()
+
+    def cabinet(self, t, ending=False):
+        self.box(360, 640, 730, 1290, BLUE)
+        self.circle(360, 714, 455, "2857FA")
+        self.orbit(360, 675, 490, 270, -26, t*.12, "7AAAFF")
+        self.orbit(360, 675, 490, 270, 26, .4+t*.12, "7AAAFF")
+        for j in range(-7, 8):
+            self.line(360+65*j, 1040, 360+160*j, 1300, "537DFF", 2)
+        for y in (1040, 1070, 1110, 1166, 1244):
+            self.line(0, y, 720, y, "537DFF")
+        self.brand(t, WHITE)
+        self.dust(t, LIME, 10)
+        u = ease((t-2.14)/.78) if not ending else 0
+        self.push(360, 655, -5*u, (1+3.7*u**3)*(.9+.1*pop(t*2)))
+        self.label("衣橱映记", 0, -444, 121, INK, stroke=6)
+        self.label("衣橱映记", 0, -451, 121, WHITE, stroke=4)
+        self.label("衣橱映记", 0, -451, 121, WHITE)
+        self.label("M Y    W A R D R O B E", 0, -342, 21, LIME, "en")
+        self.box(0, 411, 510, 34, INK, 20)
+        for side in (-1, 1):
+            self.box(side*183, 369, 39, 70, ORANGE, 12)
+            self.box(side*183, 369, 39, 70, INK, 12, 6)
+        self.box(8, 42, 472, 638, INK, 40)
+        self.box(0, 31, 472, 638, WHITE, 40)
+        self.box(0, 31, 472, 638, INK, 40, 8)
+        self.box(0, 31, 428, 596, INK, 25)
+        self.line(-205, -175, 205, -175, LIME, 7)
+        for j, i in enumerate(self.ids[:3]):
+            self.pic(i, (j-(min(len(self.ids), 3)-1)/2)*107, 23, 195, 350, -10+9*j)
+        for side in (-1, 1):
+            self.push(212*side, 30)
+            self.c.scale(side*(1-1.76*u), 1+.16*u)
+            self.box(-106, 0, 212, 594, "80D9FF", 19)
+            self.box(-106, 0, 212, 594, INK, 19, 6)
+            self.box(-106, -4, 174, 550, SKY, 88)
+            self.box(-106, -4, 174, 550, WHITE, 88, 3)
+            for n in range(3):
+                self.box(-106, -184+n*20, 88, 8, BLUE, 5)
+            self.circle(-171, 12, 22, INK)
+            self.circle(-171, 6, 20, LIME)
+            self.circle(-171, 6, 20, INK, 4)
+            self.end()
+        self.sparkle(-230, -224, 60, LIME, 10+t*15)
+        self.sparkle(235, 261, 47, WHITE, -15-t*22)
+        # Swinging paper shop tag attached to the left knob.
+        self.push(-41-355*u, 36, -18+12*sin(t*4))
+        self.line(0, 0, 0, 78, INK, 4)
+        self.box(4, 143, 109, 151, INK, 14)
+        self.box(0, 138, 109, 151, ORANGE, 14)
+        self.box(0, 138, 109, 151, INK, 14, 5)
+        self.circle(0, 80, 7, INK)
+        self.label(f"{len(self.pieces):02}", 0, 130, 66, WHITE, "number", 92)
+        self.label("PIECES", 0, 186, 16, WHITE, "en")
+        self.end()
+        self.end()
+        self.box(360, 1166+240*u, 380, 78, LIME, 40)
+        self.label("这就是我的衣橱" if ending else "打开我的衣橱", 360, 1164+240*u, 34, INK)
+
+    def collection(self, t):
+        self.box(360, 640, 730, 1290, PAPER)
+        n = len(self.ids)
+        k = ease((t-2.95)/.82)
+        intro = pop(t/.6)
+        self.brand(t, BLUE)
+        if k < 1:
+            self.push(360, 640, -25*k, max(.001, (1-k)*intro))
+            self.circle(0, 0, 319, "EFDFBD", 2)
+            self.circle(0, 0, 276, BLUE, 2)
+            self.circle(0, 0, 205, LIME)
+            self.label(f"{len(self.pieces):02d}", 0, -34, 266, BLUE, "number", 330)
+            self.label("件衣物", 0, 118, 39, INK)
+            self.end()
+            self.label("我的衣橱里有", 360, 175-330*k, 54, INK)
+            self.label("T H E    C O L L E C T I O N", 360, 1132+300*k, 20, BLUE, "en")
+        if k > 0:
+            self.label(f"一共 {self.kinds} 个类别", 360, -120+312*k, 66, INK)
+            self.label("按类别排排站" if len(self.pieces) <= n else f"最近入库的 {n} 件", 360, 1360-203*k, 32, BLUE)
+        for j, i in enumerate(self.ids):
+            a = tau*(j/n-.25)+t*.47
+            b = pop((t-j*.047)/.48)
+            x, y = 360+(256+8*cos(t*4+j))*cos(a), 640+339*sin(a)
+            col, row = j%3, j//3
+            dx = 360+(col-(min(n-3*row, 3)-1)/2)*220
+            dy = 680+(row-(n-1)//3/2)*279
+            q = ease((t-2.94-.042*j)/.83)
+            self.push(mix(x, dx, q), mix(y, dy, q), mix(15*sin(a+t), 0, q), b)
+            if q:
+                tile = [SKY, PINK, LIME, "FFD591", "BCACFF"][j%5]
+                self.box(0, 0, q*205, q*261, tile, 22)
+                if q > .85:
+                    self.label(self.pieces[i].category, 0, 95, 26, INK)
+            s = 149+36*q+8*sin(t*4+j)
+            self.pic(i, 0, -22*q, s, s, 4*sin(t*3+j))
+            self.end()
+        self.dust(t, ORANGE, 6)
+
+    def palette(self, t):
+        self.box(360, 640, 730, 1290, INK)
+        self.brand(t, WHITE)
+        self.label("我的衣橱色卡", 360, 196, 64, WHITE)
+        name, count = self.main
+        colors = self.colors.most_common(9)
+        total = sum(self.colors.values())
+        if len(self.colors) > 9:
+            colors.append((None, total - sum(v for _, v in colors)))
+        self.push(360, 630, -54*(1-ease(t/.9))+10*t, pop(t/.65))
+        for j in range(48):
+            self.line(0, -329, 0, -337 if j%4 else -348, SKY, 2)
+            self.c.rotate(7.5)
+        start = 0
+        for shade, amount in colors:
+            angle = 360*amount/total
+            self.push(0, 0, start)
+            # A segmented colour wheel weighted by the number of pieces.
+            fill = swatch(shade) if shade is not None else "A8AEBD"
+            self.c.drawArc(skia.Rect.MakeLTRB(-307, -307, 307, 307), -90, angle, True, paint(fill))
+            self.line(0, 0, 0, -309, INK, 6)
+            self.end()
+            start += angle
+        self.circle(0, 0, 211, INK)
+        self.circle(0, 0, 190, "1A3275")
+        self.end()
+        if self.color_ids:
+            size = 380*pop((t-.23)/.55)
+            self.pic(self.color_ids[0], 360, 632+14*cos(4*t), size, size, 8*sin(3*t))
+        else:
+            self.flower(360, 630, 156, swatch(name), 38*t)
+        self.sparkle(118, 805, 44, WHITE, t*19)
+        self.sparkle(602, 440, 35, LIME, t*19)
+        self.label(f"{name}色" if name and not name.endswith("色") else name or "我的原色",
+                   360, 1058, 82, LIME, limit=565)
+        self.label(f"有 {count} 件衣物标了这个主色" if count else "给衣物标上颜色，就能看到色卡",
+                   360, 1168, 32, WHITE)
+
+    def season(self, t):
+        j = int(t/2)
+        local = t-2*j
+        title, word, bg, ink, accent = SEASON_ART[j]
+        count, i = self.story.seasons[j]
+        self.box(360, 640, 730, 1290, bg)
+        self.brand(t, ink)
+        q = pop(local/.45)
+        self.push(360, 215, -4*(1-q), .75+.25*q)
+        self.label(word, 0, 0, 162, ink, "number", 635)
+        self.end()
+        self.push(360, 654, 15*t, q)
+        if j == 0:
+            self.flower(0, 0, 329, accent, n=9)
+        elif j == 1:
+            self.circle(0, 0, 250, accent)
+            for _ in range(24):
+                self.line(0, 276, 0, 328, accent, 14)
+                self.c.rotate(15)
+        elif j == 2:
+            for z in range(6):
+                self.box(0, 0, 644-z*56, 510-z*56, accent, 233, 18)
+        else:
+            for _ in range(8):
+                self.line(0, 0, 0, 325, accent, 18)
+                for sign in (1, -1):
+                    self.line(0, 218, sign*61, 279, accent, 15)
+                self.c.rotate(45)
+        self.end()
+        self.orbit(360, 658, 386, 260, -43, local*.33, ink)
+        if i is not None:
+            k = pop((local-.03)/.46)
+            self.pic(i, 360+580*(1-k), 640+15*sin(t*5), 492*k, 630*k, -12+12*sin(local*1.4))
+        else:
+            self.label(title, 360, 640, 227, ink)
+        self.push(128, 420, -12+5*sin(5*t), pop(local/.4))
+        self.circle(0, 0, 74, ink)
+        self.label(title, 0, -4, 79, bg)
+        self.end()
+        self.sparkle(594, 848, 60, ink, 40*t)
+        self.label(self.pieces[i].name if i is not None else title+"季衣橱", 360, 1065, 51, ink, limit=630)
+        self.label(f"适合{title}天的有 {count} 件" if count else f"还没有标记{title}季的衣物",
+                   360, 1162, 31, ink)
+        if j < 3 and local > 1.67:
+            x = mix(840, -95, ease((local-1.67)/.33))
+            self.box(x+490, 640, 980, 1400, SEASON_ART[j+1][2])
+            for y in range(0, 1420, 118):
+                self.circle(x, y, 72, SEASON_ART[j+1][2])
+
+    def spotlight(self, t):
+        self.box(360, 640, 730, 1290, PINK)
+        self.push(360, 640, 12*t)
+        for _ in range(18):
+            path = skia.Path()
+            path.moveTo(0, 0)
+            path.lineTo(-70, -820)
+            path.lineTo(70, -820)
+            path.close()
+            self.c.drawPath(path, paint("FFCBD6"))
+            self.c.rotate(20)
+        self.end()
+        self.brand(t, INK)
+        i = self.story.highlight
+        favorite = self.pieces[i].favorite
+        self.label("常用单品" if favorite else "最近加入", 360, 189, 76, INK)
+        self.push(360, 683, -9+5*t, pop(t/.62))
+        self.box(12, 18, 540, 765, INK, 14)
+        self.box(0, 0, 540, 765, WHITE, 14)
+        self.box(0, -50, 490, 615, BLUE, 6)
+        self.orbit(0, -50, 230, 161, -32, t*.3, SKY)
+        self.pic(i, 0, -53+13*sin(t*5), 443, 553, -4*sin(t*3))
+        self.label(self.pieces[i].name, 0, 314, 42, INK, limit=480)
+        self.flower(221, -321, 98, LIME, 25*t, 12)
+        self.label("常用" if favorite else "NEW", 221, -321, 37, INK, "cn" if favorite else "wide")
+        self.end()
+        self.dust(t, WHITE)
+        self.label("M Y   F A V O R I T E" if favorite else "N E W   A R R I V A L", 360, 1170, 24, INK, "en")

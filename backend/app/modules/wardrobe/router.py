@@ -32,6 +32,7 @@ from app.modules.wardrobe.schemas import (
     WishCreate,
 )
 from app.modules.wardrobe.insights import wardrobe_insights
+from app.modules.wardrobe import recap
 from app.modules.wardrobe.saved_outfits import (
     create_saved_outfit,
     delete_saved_outfit,
@@ -474,6 +475,30 @@ def search_wardrobe_naturally(
             db, user_id, payload.query, payload.page, payload.page_size
         ),
     )
+
+
+@router.post("/wardrobe/recap")
+def create_wardrobe_recap(
+    request: Request, user_id: CurrentUserId, db: DbSession, settings: AppSettings
+):
+    story = recap.snapshot(db, user_id, settings.upload_dir)
+    dest = recap.film_path(settings, user_id, story)
+    cached = dest.is_file()
+    db.rollback()  # Release the SQLite read transaction during CPU rendering.
+    recap.generate(story, dest)
+    return success(request, {"url": "/api/v1/wardrobe/recap/video", "cached": cached})
+
+
+@router.get("/wardrobe/recap/video", response_class=FileResponse)
+def download_wardrobe_recap(
+    user_id: CurrentUserId, db: DbSession, settings: AppSettings
+):
+    story = recap.snapshot(db, user_id, settings.upload_dir)
+    dest = recap.film_path(settings, user_id, story)
+    if not dest.is_file():
+        raise ApiError(40401, "请先生成当前衣橱的短片", 404)
+    return FileResponse(dest, media_type="video/mp4", filename="wardrobe-recap.mp4",
+                        content_disposition_type="inline", headers={"Cache-Control": "private, no-store"})
 
 
 @router.get("/wardrobe/insights")
