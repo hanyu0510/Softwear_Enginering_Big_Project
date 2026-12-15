@@ -193,17 +193,22 @@ def _where_clauses(q: FeedQuery) -> tuple[str, dict]:
 
 
 def _order_clause(sort: str) -> str:
-    """ORDER BY 只能来自白名单，绝不接受外部字符串。"""
+    """ORDER BY 只能来自白名单，绝不接受外部字符串。
+
+    管理端「精选穿搭」置 is_featured=1 后首页自动置顶：
+    精选永远排在最前（内部仍按所选排序），非精选按原规则排。
+    """
+    featured = "f.is_featured DESC, "
     if sort == "newest":
-        return "f.created_at DESC, f.id DESC"
+        return featured + "f.created_at DESC, f.id DESC"
     # 热度分已算成 f.hot_score 别名，直接排序；末尾用 id 兜底保证分页稳定
-    return "f.hot_score DESC, f.created_at DESC, f.id DESC"
+    return featured + "f.hot_score DESC, f.created_at DESC, f.id DESC"
 
 
 FEED_SQL = """
 WITH aged AS (
     SELECT p.id, p.user_id, p.title, p.text, p.post_type, p.outfit_id,
-           p.like_count, p.comment_count, p.created_at,
+           p.like_count, p.comment_count, p.created_at, p.is_featured,
            ((julianday(:now) - julianday(p.created_at)) * 24.0) AS age_hours
     FROM posts p
     -- 下架过滤写进基表：账号模块的 CommunityGateway 也复用这段 SQL，
@@ -1048,17 +1053,22 @@ def search(conn: sqlite3.Connection, keyword: str, stype: str, viewer: str | Non
 # --------------------------------------------------------------------------- #
 # 举报（文档 5.4 / 3.9）：普通用户提交，保存 pending
 # --------------------------------------------------------------------------- #
-REPORT_TARGET_TYPES = ("post", "comment", "item")
+REPORT_TARGET_TYPES = ("post", "comment", "user", "item")
 MAX_REASON_LEN = 200
 
 
 def submit_report(conn: sqlite3.Connection, viewer: str | None, payload: Mapping) -> dict:
-    """提交举报：必须登录，目标必须存在且可见；每条目标同一举报人只留一条 pending。"""
+    """提交举报：必须登录，目标必须存在且可见；每条目标同一举报人只留一条 pending。
+
+    target_type='user' 用于举报用户：目标必须存在且本人不能举报自己。
+    管理端 admin.decide 已支持 user 类型（封号 + 撤销会话），社区侧只负责落 pending。
+    item 类型不在社区建表，仍走衣橱模块，不落悬空举报。
+    """
     if not viewer:
         raise unauthorized("登录后才能举报")
     ttype = str(payload.get("target_type") or "").strip().lower()
     if ttype not in REPORT_TARGET_TYPES:
-        raise bad_request("target_type 只能是 post / comment / item")
+        raise bad_request("target_type 只能是 post / comment / user / item")
     target_id = str(payload.get("target_id") or "").strip()
     if not target_id:
         raise bad_request("缺少 target_id")
@@ -1077,6 +1087,12 @@ def submit_report(conn: sqlite3.Connection, viewer: str | None, payload: Mapping
                    JOIN posts p ON p.id = c.post_id
                    WHERE c.id = ? AND c.status = 'normal' AND p.status = 'normal'""",
                 (target_id,),
+            ).fetchone()
+        elif ttype == "user":
+            if target_id == viewer:
+                raise bad_request("不能举报自己")
+            ok_target = conn.execute(
+                "SELECT id FROM users WHERE id = ? AND status = 'active'", (target_id,)
             ).fetchone()
         else:  # item 不在社区建表，交给衣橱；这里明确告知，不落一条悬空举报
             raise bad_request("单品举报请走衣橱模块 /items/:id/report")
