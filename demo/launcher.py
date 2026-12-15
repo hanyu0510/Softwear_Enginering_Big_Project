@@ -27,7 +27,10 @@ CONTROL = STATE / 'controller.json'
 LOCK = BASE / 'launch.lock'
 READY = STATE / 'initialized'
 HOST = '127.0.0.1'
-FRONT_URL = 'http://127.0.0.1:5173'
+FRONTEND_PORT = int(os.environ.get('YIDA_FRONTEND_PORT', '5173'))
+if not 1 <= FRONTEND_PORT <= 65535:
+    raise RuntimeError('YIDA_FRONTEND_PORT must be between 1 and 65535.')
+FRONT_URL = f'http://127.0.0.1:{FRONTEND_PORT}'
 CHECKS = ('http://127.0.0.1:8002/health', 'http://127.0.0.1:8010/health', FRONT_URL + '/',
           FRONT_URL + '/api/v1/posts', FRONT_URL + '/__course/reco/cities', FRONT_URL + '/__course/media/look-02.webp')
 HTTP = build_opener(ProxyHandler({}))
@@ -108,10 +111,14 @@ def supervise(initialize):
     key = secrets.token_urlsafe(32)
     processes = {}
     env = os.environ.copy()
+    # Keep the checked-in classroom default offline, while allowing an explicit
+    # local vision provider and an ephemeral classroom origin for live demos.
+    wardrobe_provider = os.environ.get('WARDROBE_AI_PROVIDER', 'mock').strip() or 'mock'
+    allowed_origins = os.environ.get('ACCOUNT_ALLOWED_ORIGINS', FRONT_URL).strip() or FRONT_URL
     env.update(PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1', VITE_COURSE_DEMO='1',
                YIDA_COURSE_MEDIA_DIR=str(STATE / 'media'), YIDA_DEMO_RUNTIME=str(STATE),
-               APP_ENV='development', WARDROBE_AI_PROVIDER='mock', DATABASE_URL='sqlite:///' + (STATE/'public.sqlite3').as_posix(),
-               UPLOAD_DIR=str(STATE / 'uploads'), ACCOUNT_ALLOWED_ORIGINS=FRONT_URL, ACCOUNT_COOKIE_SECURE='false',
+               APP_ENV='development', WARDROBE_AI_PROVIDER=wardrobe_provider, DATABASE_URL='sqlite:///' + (STATE/'public.sqlite3').as_posix(),
+               UPLOAD_DIR=str(STATE / 'uploads'), ACCOUNT_ALLOWED_ORIGINS=allowed_origins, ACCOUNT_COOKIE_SECURE='false',
                ACCOUNT_TEST_PAGE='false', ACCOUNT_COLOR_NAMES='', RECOMMENDATION_HOST=HOST, RECOMMENDATION_PORT='8010',
                RECOMMENDATION_MODE='mock', RECOMMENDATION_DB_PATH=str(STATE/'recommendation.sqlite3'),
                RECOMMENDATION_WEIGHTS='', LLM_API_KEY='', LLM_BASE_URL='', LLM_MODEL='', WEATHER_API_KEY='')
@@ -133,7 +140,7 @@ def supervise(initialize):
             wait_http(CHECKS[1], processes)
             if initialize:
                 subprocess.run([str(PYTHON), str(ROOT/'demo/seed-demo.py')], cwd=ROOT, env=env, check=True)
-            start('frontend', [node, VITE, '--host', HOST, '--port', 5173, '--strictPort'], FRONTEND)
+            start('frontend', [node, VITE, '--host', HOST, '--port', FRONTEND_PORT, '--strictPort'], FRONTEND)
             for url in CHECKS[2:]:
                 wait_http(url, processes)
             if initialize:
@@ -182,7 +189,7 @@ def launch(initialize=False):
     else:
         if not initialize and (not READY.is_file() or not (STATE/'public.sqlite3').is_file() or not (STATE/'demo-account.json').is_file()):
             raise RuntimeError('Run the setup script on this copy first.')
-        for port in (5173, 8002, 8010):
+        for port in (FRONTEND_PORT, 8002, 8010):
             with socket.socket() as probe:
                 if os.name == 'nt':
                     probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)

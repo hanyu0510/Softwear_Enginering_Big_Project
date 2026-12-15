@@ -16,6 +16,28 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\demo\start-demo.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\demo\stop-demo.ps1
 ```
 
+如果 5173 已被其他项目使用，可在同一个 PowerShell 窗口先设置其他端口，再运行 setup 或 start：
+
+```powershell
+$env:YIDA_FRONTEND_PORT = '5174'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\demo\start-demo.ps1
+```
+
+课堂默认仍使用 mock 识图。已安装 Ollama 并下载 `qwen3.5:4b` 时，可显式启用本机 4B 视觉模型；Key 只是 OpenAI 兼容客户端要求的本地占位值：
+
+```powershell
+$env:YIDA_FRONTEND_PORT = '5174'
+$env:WARDROBE_AI_PROVIDER = 'openai_compatible'
+$env:WARDROBE_AI_BASE_URL = 'http://127.0.0.1:11434/v1'
+$env:WARDROBE_AI_API_KEY = 'ollama-local'
+$env:WARDROBE_AI_MODEL = 'qwen3.5:4b'
+$env:WARDROBE_AI_REASONING_EFFORT = 'none'
+$env:WARDROBE_AI_UNLOAD_AFTER_REQUEST = 'false'
+$env:WARDROBE_AI_TIMEOUT_SECONDS = '360'
+$env:WARDROBE_AI_DAILY_LIMIT = '1000'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\demo\start-demo.ps1
+```
+
 ## macOS / Linux
 
 在项目根目录运行以下命令。首次初始化时须能用 `python3 -m venv` 创建虚拟环境，某些 Linux 系统需事先具备对应的 `venv` 软件包。

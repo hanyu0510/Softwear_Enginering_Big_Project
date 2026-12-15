@@ -42,9 +42,9 @@ def test_openai_compatible_provider_sends_compressed_image_and_parses_json(
         "warmth": 4,
         "material": "羊毛",
         "pattern": "纯色",
-        "season": ["winter"],
-        "style": ["casual"],
-        "occasion": ["commute"],
+        "season": "winter",
+        "style": "casual",
+        "occasion": "commute",
         "confidence": 0.88,
         "low_confidence_fields": [],
     }
@@ -61,6 +61,7 @@ def test_openai_compatible_provider_sends_compressed_image_and_parses_json(
         wardrobe_ai_base_url="https://vision.example/v1",
         wardrobe_ai_api_key="secret-test-key",
         wardrobe_ai_model="vision-test",
+        wardrobe_ai_reasoning_effort="none",
         wardrobe_ai_timeout_seconds=7,
         _env_file=None,
     )
@@ -69,8 +70,12 @@ def test_openai_compatible_provider_sends_compressed_image_and_parses_json(
 
     assert recognition.category == "outerwear"
     assert recognition.confidence == 0.88
+    assert recognition.season == ["winter"]
+    assert recognition.style == ["casual"]
+    assert recognition.occasion == ["commute"]
     assert captured["authorization"] == "Bearer secret-test-key"
     assert captured["timeout"] == 7
+    assert captured["body"]["reasoning_effort"] == "none"
     image_url = captured["body"]["messages"][0]["content"][1]["image_url"]["url"]
     assert image_url.startswith("data:image/jpeg;base64,")
 
@@ -103,6 +108,45 @@ def test_openai_compatible_provider_does_not_retry_quota_error(
         assert exc.status == 429
         assert exc.code == 42901
     assert calls == 1
+
+
+def test_openai_compatible_provider_can_unload_local_model_after_request(
+    tmp_path, monkeypatch
+):
+    image_path = tmp_path / "coat.jpg"
+    _image(image_path)
+    requests = []
+    result = {
+        "category": "outerwear",
+        "season": [],
+        "style": [],
+        "occasion": [],
+        "confidence": 0.8,
+        "low_confidence_fields": [],
+    }
+
+    def fake_urlopen(request, timeout):
+        requests.append((request.full_url, json.loads(request.data), timeout))
+        if request.full_url.endswith("/chat/completions"):
+            return _Response({"choices": [{"message": {"content": json.dumps(result)}}]})
+        return _Response({})
+
+    monkeypatch.setattr("app.modules.wardrobe.ai.urlopen", fake_urlopen)
+    settings = Settings(
+        wardrobe_ai_provider="openai_compatible",
+        wardrobe_ai_base_url="http://127.0.0.1:11434/v1",
+        wardrobe_ai_api_key="ollama-local",
+        wardrobe_ai_model="qwen3.5:4b",
+        wardrobe_ai_unload_after_request=True,
+        wardrobe_ai_timeout_seconds=180,
+        _env_file=None,
+    )
+
+    OpenAICompatibleVisionRecognizer(settings).recognize(str(image_path))
+
+    assert requests[1][0] == "http://127.0.0.1:11434/api/generate"
+    assert requests[1][1] == {"model": "qwen3.5:4b", "keep_alive": 0}
+    assert requests[1][2] == 5
 
 
 def test_daily_limit_blocks_second_uncached_live_call(
