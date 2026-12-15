@@ -1,4 +1,5 @@
 <script setup>
+import WardrobeRecap from '../components/WardrobeRecap.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api, loadIdentity, session } from '../api/session'
@@ -133,6 +134,7 @@ const retry = () => { totalCount(); load() }
         <RouterLink :to="withContext('/wardrobe/new')" class="button primary"><AppIcon name="plus" />添加衣物</RouterLink>
         <RouterLink :to="savedOutfitsBack(route)" class="button secondary">已保存穿搭</RouterLink>
         <RouterLink :to="withContext('/wardrobe/insights')" class="button secondary">衣橱体检</RouterLink>
+        <WardrobeRecap />
       </div>
     </header>
     <WardrobeSectionNav />

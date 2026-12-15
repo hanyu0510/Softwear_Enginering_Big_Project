@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { loadIdentity, logout, session } from '../api/session'
 import { describeError } from '../api/http'
+import { conversations } from '../api/messages'
 import { fetchNotifications } from '../api/profile'
 import { useRequest } from '../composables/useRequest'
 import AppButton from '../components/AppButton.vue'
@@ -18,10 +19,16 @@ const route = useRoute()
 const ask = ref(false)
 const busy = ref(false)
 const message = ref('')
-const { data: inbox, error: inboxError, run: refreshInbox } = useRequest(signal =>
+const { error: inboxError, run: loadInbox } = useRequest(signal =>
   fetchNotifications({ page: 1, pageSize: 1 }, signal),
 )
+async function refreshInbox() {
+  const result = await loadInbox()
+  if (result) session.interactionUnread = result.unreadCount
+}
 refreshInbox()
+const { run: refreshDM } = useRequest(signal => conversations(1, signal, 1))
+refreshDM().then(data => { if (data) session.dmUnread = data.unreadCount })
 const shortcuts = [{ id:'posts',label:'我的帖子',icon:'grid' },{ id:'likes',label:'我的点赞',icon:'heart' },{ id:'favorites',label:'我的收藏',icon:'bookmark' }]
 const menu = [{ id:'notifications',label:'消息通知',icon:'bell' },{ id:'preferences',label:'穿搭偏好',icon:'hanger' },{ id:'account',label:'账号管理',icon:'settings' }]
 async function exit() {
@@ -66,9 +73,10 @@ async function exit() {
       <RouterLink v-for="item in menu" :key="item.id" class="menu-row" :to="'/profile/' + item.id">
         <AppIcon :name="item.icon" />
         <span class="main-label">{{ item.label }}
-          <template v-if="item.id === 'notifications' && inbox?.unreadCount > 0">
-            <span class="unread-badge" aria-hidden="true">{{ inbox.unreadCount > 99 ? '99+' : inbox.unreadCount }}</span>
-            <span class="visually-hidden">{{ inbox.unreadCount }} 条未读</span>
+          <span v-if="item.id === 'notifications' && session.dmUnread" class="meta">私信 {{ session.dmUnread }}</span>
+          <template v-if="item.id === 'notifications' && session.interactionUnread > 0">
+            <span class="unread-badge" aria-hidden="true">{{ session.interactionUnread > 99 ? '99+' : session.interactionUnread }}</span>
+            <span class="visually-hidden">{{ session.interactionUnread }} 条未读</span>
           </template>
         </span>
         <AppIcon name="next" />

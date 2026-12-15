@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import SharePost from '../components/SharePost.vue'
+import { fetchNotifications, readNotification } from '../api/profile'
 import { session } from '../api/session'
 import { addComment, fetchComments, fetchPost, postPath, postWriteUncertain, removeComment, removePost } from '../api/community'
 import { describeError } from '../api/http'
@@ -24,7 +26,7 @@ const { data: post, busy, error, failure: readFailure, run } = useRequest(signal
 const commentsPageSize = 100
 const commentsPage = ref(1)
 const { data: comments, busy: loadingComments, error: commentsError, failure: commentReadFailure, run: readComments, cancel: clearComments } = useRequest(
-  (signal, page) => fetchComments(id, { page, pageSize: commentsPageSize }, signal),
+  (signal, page, commentId) => fetchComments(id, { page, commentId, pageSize: commentsPageSize }, signal),
 )
 const unavailable = computed(() => readFailure.value?.status === 404 || commentReadFailure.value?.status === 404)
 const owner = computed(() => !!session.user?.id && post.value?.author?.id === session.user.id)
@@ -57,16 +59,55 @@ watch(showCommentRemoval, open => {
   }
 })
 onScopeDispose(() => { active = false })
-refresh().then(async () => {
-  if (!active || route.query.discussion !== '1' || !post.value) return
+const target = typeof route.query.commentId === 'string' ? route.query.commentId : ''
+const locating = ref(route.query.discussion === '1')
+const targetHint = ref('')
+const markError = ref('')
+const marking = ref(false)
+let receipt = null
+async function markLocated() {
+  if (!receipt || marking.value) return
+  marking.value = true
+  markError.value = ''
+  try {
+    await readNotification(receipt.id)
+    if (session.notificationTarget === receipt) session.notificationTarget = null
+    receipt = null
+    const counts = await fetchNotifications({ page: 1, pageSize: 1 }).catch(() => null)
+    session.interactionUnread = counts?.unreadCount ?? null
+  } catch (e) { markError.value = describeError(e) }
+  finally { marking.value = false }
+}
+async function locate(result) {
   await nextTick()
-  discussion.value?.scrollIntoView({ block: 'start' })
-  discussion.value?.focus({ preventScroll: true })
-})
+  if (!active || !discussion.value) return
+  const match = target && result.targetFound && result.targetCommentId === target &&
+    Array.from(document.querySelectorAll('[data-comment-id]')).find(el => el.dataset.commentId === target)
+  const element = match || discussion.value
+  element.scrollIntoView({ block: 'center' })
+  element.focus({ preventScroll: true })
+  if (target && !match) {
+    targetHint.value = '该评论已删除、下架或不可查看，已返回评论区。'
+    return
+  }
+  if (match) match.classList.add('located-comment')
+  const pending = session.notificationTarget
+  if (pending && pending.id === route.query.notice && pending.post === id && pending.comment === target) {
+    receipt = pending
+    await markLocated()
+  }
+}
+refresh()
 async function loadComments(page = commentsPage.value) {
   commentsPage.value = page
-  const result = await readComments(page)
+  const result = await readComments(page, locating.value && target ? target : undefined)
   if (!result) return
+  if (locating.value) {
+    locating.value = false
+    commentsPage.value = result.page
+    await locate(result)
+    return result
+  }
   const lastPage = Math.max(1, Math.ceil(result.total / commentsPageSize))
   if (page > lastPage) return loadComments(lastPage)
   return result
@@ -222,10 +263,13 @@ function clearCommentUnknown(retry) {
       </div>
     </div>
     <section class="section border-section">
+      <SharePost v-if="!courseEnabled" :post-id="id" />
+      <p v-if="targetHint" class="notice" role="status">{{ targetHint }}</p>
+      <p v-if="markError" class="notice is-error">{{ markError }} <button class="text-button" @click="markLocated">重试标记已读</button></p>
       <h2 ref="discussion" class="section-title post-discussion" tabindex="-1">评论 {{ commentCount }}</h2>
       <StatusPanel v-if="loadingComments && !comments || commentsError" :loading="loadingComments" :error="!!commentsError" :retry="!!commentsError" :message="commentsError" @retry="loadComments()" />
       <ul v-else-if="comments?.list.length" class="comment-list">
-        <li v-for="entry in comments.list" :key="entry.id">
+        <li v-for="entry in comments.list" :key="entry.id" tabindex="-1" :data-comment-id="entry.id">
           <div class="byline">
             <AppImage class="avatar" :path="entry.author?.avatar_url" />
             <RouterLink v-if="entry.author?.id && !courseEnabled" :to="publicUserLocation(entry.author.id, route)" class="body-small text-button">{{ entry.author.nickname }}</RouterLink>
@@ -279,6 +323,8 @@ function clearCommentUnknown(retry) {
 </template>
 
 <style scoped>
+.located-comment { animation: locate 3s ease-out }
+@keyframes locate { from { background: var(--oat); box-shadow: inset 4px 0 var(--brand) } to { background: transparent } }
 .post-discussion { scroll-margin-top: calc(var(--top, 56px) + 12px); }
 .post-outfit-link { margin-top: 8px; }
 .post-outfit-link .meta { margin-top: 4px; }

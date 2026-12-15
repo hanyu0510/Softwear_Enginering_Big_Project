@@ -54,6 +54,8 @@ const router = createRouter({
       path: '/profile/' + section, component: () => import('../views/ProfilePostsView.vue'),
       meta: { private: true, title, section, back: '/profile', returnScroll: true },
     })),
+    { path: '/messages', component: () => import('../views/ConversationsView.vue'), meta: { private: true, title: '私信', back: '/profile/notifications' } },
+    { path: '/messages/:cid', component: () => import('../views/ConversationView.vue'), meta: { private: true, title: '私信详情', back: '/messages' } },
     { path: '/profile/notifications', component: () => import('../views/NotificationsView.vue'), meta: { private: true, title: '消息通知', back: '/profile', returnScroll: true } },
     ...['following', 'followers'].map(section => ({
       path: '/profile/' + section, component: () => import('../views/ProfileConnectionsView.vue'),

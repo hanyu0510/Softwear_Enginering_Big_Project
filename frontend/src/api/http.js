@@ -15,7 +15,7 @@ export const describeError = error => error?.requestId ? `${error.message}（请
 export async function send(url, { method = 'GET', body, token, signal, binary = false,
   credentials = 'include', headers: extraHeaders } = {}) {
   const headers = new Headers(extraHeaders)
-  headers.set('Accept', binary ? 'image/*' : 'application/json')
+  headers.set('Accept', binary === 'video' ? 'video/mp4' : binary ? 'image/*' : 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
   let payload = body
   if (body !== undefined && !(body instanceof FormData)) {
@@ -30,12 +30,16 @@ export async function send(url, { method = 'GET', body, token, signal, binary = 
     throw new ApiError('network', '连接暂时不可用，请检查服务后重试')
   }
   const type = response.headers.get('content-type') || ''
-  if (binary && response.ok && type.startsWith('image/')) return response.blob()
+  if (binary && response.ok && (binary === 'video' ? type.split(';')[0] === 'video/mp4' : type.startsWith('image/'))) {
+    const blob = await response.blob()
+    if (!blob.size) throw new ApiError('protocol', '媒体响应为空')
+    return blob
+  }
   const data = type.includes('application/json') ? await response.json().catch(() => null) : null
   if (response.ok && data?.code === 0 && !binary) return data.data
   const status = response.status
   throw new ApiError(response.ok ? (data ? 'business' : 'protocol') : 'http',
-    data?.message || (status >= 500 ? '服务暂时不可用，请重试' : binary && response.ok ? '图片响应格式不正确' : `请求未完成（HTTP ${status}）`),
+    data?.message || (status >= 500 ? '服务暂时不可用，请重试' : binary && response.ok ? '媒体响应格式不正确' : `请求未完成（HTTP ${status}）`),
     { status, code: data?.code, requestId: data?.requestId || response.headers.get('x-request-id') })
 }
 

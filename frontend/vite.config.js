@@ -36,7 +36,9 @@ function courseAssets() {
 
 export default defineConfig(({ command, isPreview }) => {
   const course = command === 'serve' && !isPreview && process.env.VITE_COURSE_DEMO === '1'
-  const team = { '/api/v1': { target: 'http://127.0.0.1:8002', changeOrigin: true } }
+  const port = Number(process.env.YIDA_API_PORT ?? 8002)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('YIDA_API_PORT 必须是有效端口')
+  const team = { '/api/v1': { target: 'http://127.0.0.1:' + port, changeOrigin: true } }
   return {
     plugins: [vue(), ...(course ? [courseAssets()] : [])],
     server: {

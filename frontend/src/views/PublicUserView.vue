@@ -1,5 +1,9 @@
 <script setup>
-import { computed, watch } from 'vue'
+import PublicLists from '../components/PublicLists.vue'
+import ReportDialog from '../components/ReportDialog.vue'
+import { openConversation, chatPath } from '../api/messages'
+import { describeError } from '../api/http'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPosts, fetchPublicUser } from '../api/community'
 import { fetchProfilePosts } from '../api/profile'
@@ -21,6 +25,20 @@ const own = computed(() => id === session.user?.id)
 const page = computed(() => pageNumber(route.query.page))
 const supportedAuthor = Array.from(id).length <= 32
 const pageSize = 8
+const report = ref(null)
+const opening = ref(false)
+const problem = ref('')
+async function chat() {
+  if (opening.value || own.value || !session.user) return
+  opening.value = true
+  problem.value = ''
+  const path = route.path
+  try {
+    const conversation = await openConversation(id)
+    if (route.path === path) await router.push(chatPath(conversation.id))
+  } catch (e) { problem.value = describeError(e) }
+  finally { opening.value = false }
+}
 const profile = useRequest(signal => fetchPublicUser(id, signal))
 const user = profile.data
 const works = useRequest((signal, number) => own.value
@@ -61,9 +79,18 @@ function go(number) {
           </dl>
         </div>
         <RouterLink v-if="own" to="/profile" class="button secondary">返回我的</RouterLink>
-        <FollowUserButton v-else :user="user" :refresh="profile.run" />
+        <FollowUserButton v-else-if="session.user" :user="user" :refresh="profile.run" />
         <p v-if="profile.error.value" class="notice is-error wrap" role="alert">{{ profile.error.value }} <button type="button" class="text-button" @click="profile.run()">重试资料读取</button></p>
       </header>
+      <template v-if="session.user && !own">
+        <div class="section actions">
+          <AppButton :busy="opening" @click="chat">发私信</AppButton>
+          <AppButton variant="quiet" @click="report = { type:'user', id }">举报用户</AppButton>
+        </div>
+        <p v-if="problem" class="notice is-error">{{ problem }}</p>
+        <ReportDialog v-model="report" @unavailable="profile.run()" />
+        <PublicLists :id="id" />
+      </template>
       <section class="section stack" aria-labelledby="public-works">
         <h2 id="public-works" class="section-title">公开作品</h2>
         <StatusPanel v-if="!own && !supportedAuthor" title="暂时无法加载该用户的作品"

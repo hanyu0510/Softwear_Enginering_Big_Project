@@ -1,7 +1,10 @@
 <script setup>
+import InboxBadge from './components/InboxBadge.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminSession } from './api/admin'
+import { fetchNotifications } from './api/profile'
+import { conversations } from './api/messages'
 import { session } from './api/session'
 import { feedback } from './composables/useFeedback'
 import { tabs } from './router'
@@ -14,6 +17,19 @@ const router = useRouter()
 const route = useRoute()
 const main = ref()
 const back = computed(() => typeof route.meta.back === 'function' ? route.meta.back(route) : route.meta.back)
+// The inbox and profile pages also refresh these counts on entry.
+watch(() => [session.viewerVersion, session.user?.id], async ([version, id], _, onCleanup) => {
+  if (!id || route.meta.admin) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  const { signal } = controller
+  const counts = await Promise.allSettled([
+    fetchNotifications({ page: 1, pageSize: 1 }, signal), conversations(1, signal, 1),
+  ])
+  if (signal.aborted || version !== session.viewerVersion) return
+  session.interactionUnread ??= counts[0].value?.unreadCount ?? null
+  session.dmUnread ??= counts[1].value?.unreadCount ?? null
+}, { immediate: true })
 watch(() => adminSession.expired, expired => {
   if (expired && route.meta.adminOnly) router.replace({ path: '/admin/login', query: { expired: '1' } })
 })
@@ -59,8 +75,12 @@ function previous(event) {
       <RouterLink v-for="tab in tabs" :key="tab.path" :to="tab.path" class="tab"
         :aria-current="route.path === tab.path || tab.path === '/wardrobe' && route.path === '/wardrobe/wishlist' ? 'page' : undefined">
         <AppIcon :name="tab.icon" /><span>{{ tab.label }}</span>
+        <InboxBadge v-if="tab.path === '/profile'" />
       </RouterLink>
     </nav>
     <div class="toast" role="status" aria-live="polite">{{ feedback }}</div>
   </div>
 </template>
+<style scoped>
+.tab-bar .tab { position:relative }
+</style>

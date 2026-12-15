@@ -78,3 +78,9 @@ export async function prepareImage(file) {
     return new File([blob], 'garment.jpg', { type: 'image/jpeg' })
   } finally { bitmap.close() }
 }
+
+export async function wardrobeRecap(signal) {
+  const result = await api('/wardrobe/recap', { method: 'POST', signal })
+  if (result?.url !== '/api/v1/wardrobe/recap/video') throw Error('未收到有效的衣橱短片地址')
+  return api('/wardrobe/recap/video', { binary: 'video', signal })
+}

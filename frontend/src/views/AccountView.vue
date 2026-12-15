@@ -4,7 +4,9 @@ import { useRouter } from 'vue-router'
 import { changePassword, loadIdentity, session } from '../api/session'
 import { fetchProfile, patchProfile } from '../api/profile'
 import { describeError } from '../api/http'
-import { validEmail } from '../api/validation'
+import EmailVerification from '../components/EmailVerification.vue'
+import PrivacySettings from '../components/PrivacySettings.vue'
+import { passwordError as validatePassword, validEmail } from '../api/validation'
 import { notify } from '../composables/useFeedback'
 import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -12,6 +14,10 @@ import AvatarEditor from '../components/AvatarEditor.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 const router = useRouter()
 const form = reactive({ nickname: '', email: '', bio: '' })
+const emailPassword = ref('')
+const verification = ref()
+const changingEmail = computed(() => form.email.trim().toLowerCase() !== session.user?.email)
+watch(changingEmail, changed => { if (!changed) emailPassword.value = '' })
 const bioLimit = 200
 const bioLength = computed(() => Array.from(form.bio.trim()).length)
 const password = reactive({ oldPassword:'', newPassword:'', confirm:'' })
@@ -34,7 +40,12 @@ async function saveProfile() {
   if (bioLength.value > bioLimit) { error.value = '请将个人简介缩短至 200 字符以内'; return }
   const body = {}
   if (nickname !== session.user.nickname) body.nickname = nickname
-  if (email !== session.user.email) body.email = email
+  if (changingEmail.value) {
+    if (!emailPassword.value) { error.value = '请填写当前密码'; return }
+    const fields = verification.value?.fields()
+    if (!fields) return
+    Object.assign(body, { email, oldPassword: emailPassword.value, ...fields })
+  }
   if (bio !== (session.user.bio ?? '')) body.bio = bio
   if (!Object.keys(body).length) { notify('资料没有变化'); return }
   busy.value = true
@@ -58,8 +69,9 @@ async function saveProfile() {
 }
 async function savePassword() {
   if (busy.value || avatarBusy.value) return
-  const length = Array.from(password.newPassword).length
-  if (!password.oldPassword || length < 8 || length > 128 || password.newPassword !== password.confirm) {
+  const issue = validatePassword(password.newPassword)
+  if (issue) { passwordError.value = issue; return }
+  if (!password.oldPassword || password.newPassword !== password.confirm) {
     passwordError.value = '请填写旧密码、8 至 128 字符的新密码，并确认两次一致。'; return
   }
   busy.value = true
@@ -83,6 +95,10 @@ async function savePassword() {
       <form class="stack" @submit.prevent="saveProfile">
         <div class="field"><label for="account-nickname">昵称</label><input id="account-nickname" class="control" v-model="form.nickname" maxlength="30" :disabled="busy" required></div>
         <div class="field"><label for="account-email">邮箱</label><input id="account-email" class="control" v-model="form.email" type="email" autocomplete="email" maxlength="254" :disabled="busy" required></div>
+        <template v-if="changingEmail">
+          <label class="field">换绑验证 · 当前密码<input class="control" type="password" autocomplete="current-password" v-model="emailPassword" :disabled="busy" required></label>
+          <EmailVerification ref="verification" purpose="change-email" :email="form.email" :old-password="emailPassword" :disabled="busy" />
+        </template>
         <div class="field">
           <div class="bio-heading">
             <label for="account-bio">个人简介</label>
@@ -99,11 +115,13 @@ async function savePassword() {
         <p v-if="error" class="notice is-error" role="alert">{{ error }}</p>
         <AppButton type="submit" :busy="busy" :disabled="avatarBusy || bioLength > bioLimit">{{ busy ? '正在保存资料' : '保存资料' }}</AppButton>
       </form>
+      <PrivacySettings />
       <form class="section stack border-section" @submit.prevent="savePassword">
         <h2 class="section-title">修改密码</h2>
-        <div class="field"><label for="old-password">旧密码</label><input id="old-password" class="control" v-model="password.oldPassword" type="password" maxlength="128" autocomplete="current-password" required></div>
-        <div class="field"><label for="new-password">新密码</label><input id="new-password" class="control" v-model="password.newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>
-        <div class="field"><label for="check-password">确认新密码</label><input id="check-password" class="control" v-model="password.confirm" type="password" maxlength="128" autocomplete="new-password" required></div>
+        <p class="meta">新密码需 8–128 个字符，包含英文大小写字母和数字，不能含空白。</p>
+        <div class="field"><label for="old-password">旧密码</label><input id="old-password" class="control" v-model="password.oldPassword" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="new-password">新密码</label><input id="new-password" class="control" v-model="password.newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+        <div class="field"><label for="check-password">确认新密码</label><input id="check-password" class="control" v-model="password.confirm" type="password" autocomplete="new-password" required></div>
         <p v-if="passwordError" class="notice is-error" role="alert">{{ passwordError }}</p>
         <AppButton type="submit" variant="secondary" :disabled="busy || avatarBusy">修改密码</AppButton>
       </form>
