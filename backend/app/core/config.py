@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     wardrobe_ai_base_url: str = ""
     wardrobe_ai_api_key: str = ""
     wardrobe_ai_model: str = ""
+    wardrobe_ai_reasoning_effort: str = ""
+    wardrobe_ai_unload_after_request: bool = False
     wardrobe_ai_timeout_seconds: float = 20
     wardrobe_ai_daily_limit: int = 3
     weather_base_url: str = "https://api.open-meteo.com"
