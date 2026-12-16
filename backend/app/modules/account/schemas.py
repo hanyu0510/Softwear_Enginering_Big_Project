@@ -1,9 +1,17 @@
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_validator
 
-Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+from app.modules.account.password_policy import validate_new_password
+
+Password = Annotated[
+    str, StringConstraints(strict=True), AfterValidator(validate_new_password),
+    Field(description="8～128位，须含大写字母、小写字母和数字，允许符号，不允许空白字符",
+          json_schema_extra={"minLength": 8, "maxLength": 128}),
+]
+VerificationCode = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9]{6}$")]
+LoginPassword = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=128)]
 Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
 SearchKeyword = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 
@@ -26,6 +34,7 @@ class RegisterBody(StrictBody):
     email: str
     password: Password
     nickname: Nickname
+    verificationCode: VerificationCode | None = None
     _email = field_validator("email")(normalize_email)
 
 
@@ -38,6 +47,7 @@ class LoginBody(StrictBody):
 class ForgotBody(StrictBody):
     email: str
     newPassword: Password
+    verificationCode: VerificationCode | None = None
     _email = field_validator("email")(normalize_email)
 
 
@@ -51,6 +61,8 @@ class ProfilePatch(StrictBody):
     email: str | None = None
     avatarFileId: Annotated[str, StringConstraints(min_length=1, max_length=128)] | None = None
     bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    oldPassword: LoginPassword | None = None
+    verificationCode: VerificationCode | None = None
 
     @field_validator("email")
     @classmethod
@@ -62,3 +74,20 @@ class PreferencesBody(StrictBody):
     styles: list[str] = Field(max_length=7)
     avoid_colors: list[str] = Field(max_length=30)
     notes: str = Field(max_length=500)
+
+
+class EmailCodeBody(StrictBody):
+    email: str
+    purpose: Literal["register", "reset-password", "change-email"]
+    oldPassword: LoginPassword | None = None
+    _email = field_validator("email")(normalize_email)
+
+
+class NotificationReadBody(StrictBody):
+    ids: list[Annotated[str, StringConstraints(strict=True, min_length=1, max_length=128)]] = Field(min_length=1, max_length=100)
+
+
+class PrivacyBody(StrictBody):
+    following_public: StrictBool
+    followers_public: StrictBool
+    favorites_public: StrictBool

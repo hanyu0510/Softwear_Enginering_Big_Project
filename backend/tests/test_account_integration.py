@@ -27,12 +27,12 @@ class SharedBackendTests(unittest.TestCase):
                 conn.commit()
             finally:
                 conn.close()
-            app = create_app(Settings(database_path=path, rate_limit_enabled=False))
+            app = create_app(Settings(require_email_verification=False, database_path=path, rate_limit_enabled=False))
             try:
                 with TestClient(app) as client:
-                    response = client.post('/api/v1/auth/register', json={"email": "one@example.com", "password": "password123", "nickname": "测试"})
+                    response = client.post('/api/v1/auth/register', json={"email": "one@example.com", "password": "Password123", "nickname": "测试"})
                     self.assertEqual(response.status_code, 200, response.text)
-                    login = client.post('/api/v1/auth/login', json={"email": "one@example.com", "password": "password123"}).json()['data']
+                    login = client.post('/api/v1/auth/login', json={"email": "one@example.com", "password": "Password123"}).json()['data']
                     headers = {"Authorization": "Bearer " + login['token']}
                     uid = login['user']['id']
                     self.assertEqual(client.get('/api/v1/posts').json()['data']['list'][0]['id'], 'old_post')
@@ -61,11 +61,11 @@ class SharedBackendTests(unittest.TestCase):
 class BiographyPersistenceTests(unittest.TestCase):
     def test_bio_survives_app_restart(self):
         with tempfile.TemporaryDirectory() as folder:
-            settings = Settings(database_path=Path(folder) / 'restart.db', rate_limit_enabled=False)
+            settings = Settings(require_email_verification=False, database_path=Path(folder) / 'restart.db', rate_limit_enabled=False)
             app = create_app(settings)
             try:
                 with TestClient(app) as client:
-                    body = dict(email='restart@example.com', password='password123', nickname='重启测试')
+                    body = dict(email='restart@example.com', password='Password123', nickname='重启测试')
                     self.assertEqual(client.post('/api/v1/auth/register', json=body).status_code, 200)
                     login = client.post('/api/v1/auth/login', json={k: body[k] for k in ('email', 'password')}).json()['data']
                     header = {'Authorization': 'Bearer ' + login['token']}

@@ -12,12 +12,12 @@ from app.modules.account.settings import Settings
 
 @pytest.fixture
 def env(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / 'avatar.db', rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / 'avatar.db', rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             users = []
             for name in ('alice', 'bob'):
-                body = {'email': f'{name}@example.com', 'password': 'password123', 'nickname': name}
+                body = {'email': f'{name}@example.com', 'password': 'Password123', 'nickname': name}
                 assert client.post('/api/v1/auth/register', json=body).status_code == 200
                 data = client.post('/api/v1/auth/login', json={
                     'email': body['email'], 'password': body['password']}).json()['data']

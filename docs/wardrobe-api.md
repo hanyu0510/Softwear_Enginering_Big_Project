@@ -113,6 +113,14 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 `GET /wardrobe/insights` 继续提供类别、颜色和季节分布，调试页用本地 CSS 绘制环形图和条形图。图表只描述现状，不生成衣橱分数、搭配评价或 AI 建议。
 
+### 衣橱映记
+
+登录后调用 `POST /api/v1/wardrobe/recap`，无需请求体。后端根据本人的已确认衣物生成 26 秒竖屏 MP4，至少要有一张可用的衣物照片。件数按全部已确认衣物统计，画廊最多展示最近的 9 件有图衣物。颜色和季节以衣物标签为准。
+
+首次请求同步生成，请预留渲染时间。成功后按 `data.url` 请求 `GET /api/v1/wardrobe/recap/video`。两次请求都要带登录凭证。网页端可用带认证头的 fetch 读取 Blob 后交给 video 播放。衣橱内容未变时重复生成会返回 `data.cached=true`。内容改变后旧视频不可读，请重新生成。渲染进程忙时返回 409，请稍后再试。
+
+在已安装后端依赖的环境中，从 `backend` 目录运行 `python -m pip install -r requirements-recap.txt`。需要中文字体，例如微软雅黑或 Noto Sans CJK SC。可选用 [U²-Net 小模型](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) 做本地抠图，保存为 `data/tools/recap-u2netp.onnx`。没有模型时展示照片卡片。生成过程不调用付费 API。
+
 ### 批量识图与额度
 
 上传一张含多件衣物的照片后调用 `POST /ai/recognize/batch`，后端用一次模型请求取得候选位置并生成私有裁剪图。前端逐件修改名称、类别等字段，再调用 `confirm` 导入勾选项。

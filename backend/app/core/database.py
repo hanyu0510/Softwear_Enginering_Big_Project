@@ -57,6 +57,37 @@ CREATE TABLE IF NOT EXISTS style_preferences (
 """
 
 
+ACCOUNT_FINAL_SCHEMA = """
+
+CREATE TABLE IF NOT EXISTS account_email_codes (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK(purpose IN ('register','reset-password','change-email')),
+    user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    credential_version TEXT,
+    code_hash TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL CHECK(state IN ('pending','sent','failed','consumed','locked','superseded'))
+);
+CREATE INDEX IF NOT EXISTS ix_account_email_codes_lookup ON account_email_codes(email,purpose,created_at);
+CREATE TABLE IF NOT EXISTS account_email_requests (
+    id TEXT PRIMARY KEY,
+    email_key TEXT NOT NULL,
+    ip_key TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_account_email_requests_email ON account_email_requests(email_key,created_at);
+CREATE INDEX IF NOT EXISTS ix_account_email_requests_ip ON account_email_requests(ip_key,created_at);
+CREATE TABLE IF NOT EXISTS account_privacy_settings (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    following_public INTEGER NOT NULL DEFAULT 0 CHECK(following_public IN (0,1)),
+    followers_public INTEGER NOT NULL DEFAULT 0 CHECK(followers_public IN (0,1)),
+    favorites_public INTEGER NOT NULL DEFAULT 0 CHECK(favorites_public IN (0,1))
+);
+"""
+
 class Database:
     """首版本地适配器。接入团队工程时统一替换此层，不让各模块各建数据库。"""
     def __init__(self, path: Path):
@@ -67,7 +98,10 @@ class Database:
             from app.core.db import init_db
             init_db(conn)
             conn.executescript(SCHEMA)
+            conn.executescript(ACCOUNT_FINAL_SCHEMA)
             self._upgrade_shared_tables(conn)
+            from app.modules.messages.schema import SCHEMA as MESSAGE_SCHEMA
+            conn.executescript(MESSAGE_SCHEMA)
 
     @staticmethod
     def _upgrade_shared_tables(conn):
@@ -77,7 +111,8 @@ class Database:
                      "following_count": "INTEGER NOT NULL DEFAULT 0",
                      "follower_count": "INTEGER NOT NULL DEFAULT 0", "bio": "TEXT",
                      "status": "TEXT NOT NULL DEFAULT 'active'",
-                     "banned_reason": "TEXT", "banned_at": "TEXT"}
+                     "banned_reason": "TEXT", "banned_at": "TEXT",
+                     "email_verified": "INTEGER NOT NULL DEFAULT 0"}
         for name, definition in additions.items():
             if name not in columns:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")

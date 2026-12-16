@@ -16,7 +16,7 @@ LOGIN = {"username": "reviewer", "password": "test-only-123"}
 
 @pytest.fixture
 def client(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / "test.db", rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / "test.db", rate_limit_enabled=False))
     with app.state.database.connection() as conn:
         seed_admin(conn, **LOGIN)
         conn.execute("INSERT INTO users(id,nickname,created_at) VALUES('author','作者','2026-01-01')")
@@ -37,7 +37,7 @@ def admin(client):
 
 
 def login_test_user(client, email):
-    credentials = {"email": email, "password": "password123"}
+    credentials = {"email": email, "password": "Password123"}
     assert client.post(API + "/auth/register", json={**credentials, "nickname": "举报人"}).status_code == 200
     return headers(client.post(API + "/auth/login", json=credentials))
 
@@ -128,7 +128,7 @@ def test_upgrade_preserves_old_comments(tmp_path):
         conn.executescript("""CREATE TABLE comments(id TEXT PRIMARY KEY, post_id TEXT, user_id TEXT,
             text TEXT, parent_id TEXT, created_at TEXT);
             INSERT INTO comments VALUES('old','p','u','原有评论',NULL,'2026-01-01');""")
-    app = create_app(Settings(database_path=path))
+    app = create_app(Settings(require_email_verification=False, database_path=path))
     with app.state.database.connection() as conn:
         assert tuple(conn.execute("SELECT text,status FROM comments WHERE id='old'").fetchone()) == ("原有评论","normal")
     app.state.orm_engine.dispose()
@@ -273,7 +273,7 @@ def test_upgrade_promotes_legacy_admin_to_super_admin(tmp_path):
             INSERT INTO admins VALUES('adm_1','first','hash','active','2026-01-01',NULL);
             INSERT INTO admins VALUES('adm_2','second','hash','active','2026-01-02',NULL);
         """)
-    app = create_app(Settings(database_path=path))
+    app = create_app(Settings(require_email_verification=False, database_path=path))
     with app.state.database.connection() as conn:
         roles = dict(conn.execute("SELECT username, role FROM admins").fetchall())
         assert roles == {"first": "super_admin", "second": "admin"}

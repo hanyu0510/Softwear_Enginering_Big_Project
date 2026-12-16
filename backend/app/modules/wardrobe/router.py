@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
-from app.core.auth import CurrentUserId
+from app.core.auth import CurrentUserId, OptionalUserId
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.errors import ApiError, success
@@ -32,6 +32,7 @@ from app.modules.wardrobe.schemas import (
     WishCreate,
 )
 from app.modules.wardrobe.insights import wardrobe_insights
+from app.modules.wardrobe import recap
 from app.modules.wardrobe.saved_outfits import (
     create_saved_outfit,
     delete_saved_outfit,
@@ -161,13 +162,17 @@ async def upload_image(
 @router.get("/uploads/{file_id}")
 def read_image(
     file_id: str,
-    user_id: CurrentUserId,
+    user_id: OptionalUserId,
     db: DbSession,
     variant: str = Query(default="original", pattern="^(original|thumb)$"),
 ):
+    # 游客（user_id=None）也能走到下面的可见性判断，但只放行
+    # 「已发布（status=normal）帖子关联的原图/缩略图」这一条通路。
+    # 公开衣橱单品图、私人衣橱图、私信图、草稿及已删除/下架帖子的图片一律返回 404。
     stored_file = db.get(UploadedFile, file_id)
     if stored_file is None:
         raise ApiError(40401, "图片不存在或不可见", 404)
+    is_guest = user_id is None
     may_read_public = db.scalar(
         select(Item.id).where(
             Item.image_file_id == file_id,
@@ -179,7 +184,7 @@ def read_image(
     may_read_post = _is_normal_post_attachment(db, file_id, stored_file.owner_id)
     if (
         stored_file.owner_id != user_id
-        and may_read_public is None
+        and (is_guest or may_read_public is None)  # 游客不享有公开单品图通路
         and not may_read_post
     ):
         raise ApiError(40401, "图片不存在或不可见", 404)
@@ -474,6 +479,30 @@ def search_wardrobe_naturally(
             db, user_id, payload.query, payload.page, payload.page_size
         ),
     )
+
+
+@router.post("/wardrobe/recap")
+def create_wardrobe_recap(
+    request: Request, user_id: CurrentUserId, db: DbSession, settings: AppSettings
+):
+    story = recap.snapshot(db, user_id, settings.upload_dir)
+    dest = recap.film_path(settings, user_id, story)
+    cached = dest.is_file()
+    db.rollback()  # Release the SQLite read transaction during CPU rendering.
+    recap.generate(story, dest)
+    return success(request, {"url": "/api/v1/wardrobe/recap/video", "cached": cached})
+
+
+@router.get("/wardrobe/recap/video", response_class=FileResponse)
+def download_wardrobe_recap(
+    user_id: CurrentUserId, db: DbSession, settings: AppSettings
+):
+    story = recap.snapshot(db, user_id, settings.upload_dir)
+    dest = recap.film_path(settings, user_id, story)
+    if not dest.is_file():
+        raise ApiError(40401, "请先生成当前衣橱的短片", 404)
+    return FileResponse(dest, media_type="video/mp4", filename="wardrobe-recap.mp4",
+                        content_disposition_type="inline", headers={"Cache-Control": "private, no-store"})
 
 
 @router.get("/wardrobe/insights")

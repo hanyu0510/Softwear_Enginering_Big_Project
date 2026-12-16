@@ -40,17 +40,24 @@ class BatchRecognition:
 
 
 def recognition_from_dict(data: dict) -> Recognition:
+    def string_list(value) -> list[str]:
+        if isinstance(value, str):
+            return [value]
+        if isinstance(value, list):
+            return [entry for entry in value if isinstance(entry, str)]
+        return []
+
     return Recognition(
         category=data.get("category"),
         color=data.get("color"),
         warmth=data.get("warmth"),
         material=data.get("material"),
         pattern=data.get("pattern"),
-        season=list(data.get("season") or []),
-        style=list(data.get("style") or []),
-        occasion=list(data.get("occasion") or []),
+        season=string_list(data.get("season")),
+        style=string_list(data.get("style")),
+        occasion=string_list(data.get("occasion")),
         confidence=float(data.get("confidence", 0)),
-        low_confidence_fields=list(data.get("low_confidence_fields") or []),
+        low_confidence_fields=string_list(data.get("low_confidence_fields")),
     )
 
 
@@ -102,6 +109,8 @@ class OpenAICompatibleVisionRecognizer:
         self.base_url = (settings.wardrobe_ai_base_url or settings.llm_base_url).rstrip("/")
         self.key = settings.wardrobe_ai_api_key or settings.llm_api_key
         self.model = settings.wardrobe_ai_model or settings.llm_model
+        self.reasoning_effort = settings.wardrobe_ai_reasoning_effort.strip()
+        self.unload_after_request = settings.wardrobe_ai_unload_after_request
         self.timeout = settings.wardrobe_ai_timeout_seconds
 
     @staticmethod
@@ -129,6 +138,8 @@ class OpenAICompatibleVisionRecognizer:
             "temperature": 0,
             "response_format": {"type": "json_object"},
         }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
         request = Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
@@ -158,6 +169,24 @@ class OpenAICompatibleVisionRecognizer:
             raise ApiError(50002, "AI 识别服务暂时无法连接", 503) from exc
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise ApiError(50002, "AI 返回内容无法解析", 503) from exc
+        finally:
+            if self.unload_after_request:
+                self._unload_model()
+
+    def _unload_model(self) -> None:
+        native_base = self.base_url[:-3] if self.base_url.endswith("/v1") else self.base_url
+        request = Request(
+            f"{native_base}/api/generate",
+            data=json.dumps({"model": self.model, "keep_alive": 0}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=min(self.timeout, 5)):
+                pass
+        except Exception:
+            # Cleanup must not replace a valid recognition result with an error.
+            pass
 
     def recognize(self, image_path: str) -> Recognition:
         return recognition_from_dict(self._call(image_path, _single_prompt()))

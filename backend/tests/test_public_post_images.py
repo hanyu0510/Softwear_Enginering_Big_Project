@@ -10,7 +10,7 @@ from app.modules.account.settings import Settings
 def _register(client: TestClient, name: str) -> tuple[str, dict[str, str]]:
     credentials = {
         "email": f"{name}@example.com",
-        "password": "password123",
+        "password": "Password123",
         "nickname": name,
     }
     response = client.post("/api/v1/auth/register", json=credentials)
@@ -63,7 +63,7 @@ def _assert_hidden(client: TestClient, headers: dict[str, str], file_id: str) ->
 
 
 def test_normal_post_attachments_are_visible_then_revoked_after_delete(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / "shared.db", rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / "shared.db", rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             _, author = _register(client, "author")
@@ -97,7 +97,7 @@ def test_normal_post_attachments_are_visible_then_revoked_after_delete(tmp_path)
 
 
 def test_hidden_post_revokes_access_but_another_normal_reference_keeps_it(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / "shared.db", rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / "shared.db", rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             _, author = _register(client, "author2")
@@ -119,7 +119,7 @@ def test_hidden_post_revokes_access_but_another_normal_reference_keeps_it(tmp_pa
 
 
 def test_forged_post_url_cannot_publish_another_users_private_upload(tmp_path):
-    app = create_app(Settings(database_path=tmp_path / "shared.db", rate_limit_enabled=False))
+    app = create_app(Settings(require_email_verification=False, database_path=tmp_path / "shared.db", rate_limit_enabled=False))
     try:
         with TestClient(app) as client:
             _, owner = _register(client, "owner")
