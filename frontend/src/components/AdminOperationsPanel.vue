@@ -131,33 +131,41 @@ async function removeTag(tag) {
 <style scoped>
 .saas-section { display: grid; gap: 18px; }
 .section-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.saas-h2 { font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; }
-.saas-sub { font-size: .82rem; color: #64748b; margin: 2px 0 0; }
+.saas-h2 { font-size: 1.1rem; font-weight: 700; color: #1f141d; margin: 0; }
+.saas-sub { font-size: .82rem; color: #7a6e78; margin: 2px 0 0; }
 .ops-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.kpi-card { display: grid; gap: 6px; padding: 18px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
-.kpi-label { font-size: .78rem; font-weight: 600; color: #64748b; }
-.kpi-num { font-size: 1.65rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
-.kpi-meta { font-size: .76rem; color: #64748b; }
+.kpi-card {
+  display: grid; gap: 6px; padding: 20px 22px; background: #fff;
+  border: 1px solid rgba(38, 16, 34, .06); border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(38, 16, 34, .03);
+}
+.kpi-label { font-size: .78rem; font-weight: 600; color: #7a6e78; }
+.kpi-num { font-size: 1.75rem; font-weight: 800; color: #261022; font-variant-numeric: tabular-nums; }
+.kpi-meta { font-size: .76rem; color: #7a6e78; }
 .ops-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.saas-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; align-content: start; }
-.card-title { font-size: .95rem; font-weight: 700; color: #0f172a; margin: 0; }
-.card-desc { font-size: .78rem; color: #64748b; margin: 0; }
+.saas-card {
+  background: #fff; border: 1px solid rgba(38, 16, 34, .06); border-radius: 20px;
+  padding: 20px 22px; display: grid; gap: 12px; align-content: start;
+  box-shadow: 0 4px 20px rgba(38, 16, 34, .03);
+}
+.card-title { font-size: .96rem; font-weight: 700; color: #1f141d; margin: 0; }
+.card-desc { font-size: .78rem; color: #7a6e78; margin: 0; }
 .tag-form { display: flex; gap: 8px; }
 .tag-form > .control { flex: 1; }
 .tag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.featured-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #0f172a; color: #fff; font-size: .78rem; font-weight: 600; }
-.chip-del { border: 0; background: transparent; color: #cbd5e1; font-size: .95rem; line-height: 1; padding: 0 2px; }
+.featured-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #261022; color: #fff; font-size: .78rem; font-weight: 600; }
+.chip-del { border: 0; background: transparent; color: #fbcfe8; font-size: .95rem; line-height: 1; padding: 0 2px; }
 .chip-del:hover { color: #fff; }
-.hot-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: .78rem; }
-.hot-chip b { color: #0f172a; }
-.sub-block { padding-top: 12px; border-top: 1px solid #f1f5f9; display: grid; gap: 10px; }
-.sub-title { font-size: .82rem; font-weight: 600; color: #475569; margin: 0; }
-.empty-hint { font-size: .82rem; color: #94a3b8; }
+.hot-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; background: #f9e6f2; color: #9d174d; font-size: .78rem; font-weight: 500; }
+.hot-chip b { color: #261022; }
+.sub-block { padding-top: 12px; border-top: 1px solid #f4f1f7; display: grid; gap: 10px; }
+.sub-title { font-size: .82rem; font-weight: 600; color: #5b4d58; margin: 0; }
+.empty-hint { font-size: .82rem; color: #9b8e99; }
 .dist-list { display: grid; gap: 12px; }
 .dist-row { display: grid; gap: 5px; }
-.dist-head { display: flex; justify-content: space-between; font-size: .82rem; color: #334155; }
-.dist-track { height: 8px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
-.dist-bar { display: block; height: 100%; border-radius: 999px; background: #2563eb; }
+.dist-head { display: flex; justify-content: space-between; font-size: .82rem; color: #3f2d3c; }
+.dist-track { height: 8px; border-radius: 999px; background: #f6f5f9; overflow: hidden; }
+.dist-bar { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #261022, #d9327a); }
 @media (max-width: 820px) {
   .ops-kpis, .ops-grid { grid-template-columns: minmax(0, 1fr); }
 }
