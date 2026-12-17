@@ -1,6 +1,6 @@
 # Turbo穿搭可视化与全量素材：组员交接
 
-交接日期：2026-12-13。功能分支：`feature/outfit-visualization`。
+2026-12-17 已合入 `main`。前端联调请看 [双模型配置](#本次功能与配置) 和 [可视化 API](outfit-visualization-api.md)。
 
 ## 测试同学：先完成全量导入
 
@@ -8,12 +8,12 @@
 
 这批图片包括995张小红书单品裁图，以及40件Brandy商品的194张展示图；不是1,189款不同商品。鞋133张、包125张、配饰358张，覆盖本轮重点验证的鞋包配饰场景。
 
-先切到交接分支，避免默认主分支尚未含这次提交：
+同步主分支
 
 ```powershell
 git fetch origin
-git switch feature/outfit-visualization
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 ```
 
 在`backend/`按[现有启动说明](../backend/README.md)安装依赖并启动本地测试后端（下面示例端口8000）。测试账号需要提前注册或由测试环境准备；密码沿用团队私下约定，不在本文或代码里提供。
@@ -56,21 +56,32 @@ git pull --ff-only
 | style | 含义 | 默认实现 |
 |---|---|---|
 | `PIXEL_AVATAR` | 固定短发Everskies成年角色穿搭 | `HYBRID`，Turbo生成人物，侧边使用原图 |
-| `OUTFIT_COLLAGE` | 无人物单品拼贴 | 对比`AI`与`COMPOSITION`两个实现 |
+| `OUTFIT_COLLAGE` | 无人物单品拼贴 | 默认 `COMPOSITION` 免费原图排版，可选 `AI` |
 | `REALISTIC_MODEL` | 东亚成年女性模特穿搭 | `HYBRID`，C1固定文字设定，侧边原图 |
 
-图像模型默认`qwen-image-2.1-turbo`，768×1024，每次1张。固定角色、原图哈希、推荐版本、Prompt及模型配置参与缓存。没有自动重试或自动升级Pro；重启中断的未知付费任务不会自动重发。详细请求、鉴权、轮询、历史和错误码见[可视化API文档](outfit-visualization-api.md)。正式前端尚待负责同学接入。
+新版前端已包含 [接口封装](../frontend/src/api/outfitVisualization.js) 和 [三种风格参数](../frontend/src/visualization.js)。登录后调用 `POST /api/v1/recommendations`，把返回的 `data.id` 和 `data.recommendationVersion` 用作 `recommendationId` 和 `recommendationVersion`。用同一方案切换风格。详见[可视化API文档](outfit-visualization-api.md)。
 
-在本机`backend/.env`中配置，参考`.env.example`。不要覆盖已有环境文件或提交密钥：
+以下为本项目此前实测的第三方平台配置。仅在后端本机 `backend/.env` 补齐对应行，使用该平台签发且有模型权限的密钥。不要把密钥写入前端、仓库或聊天记录。
 
 ```dotenv
+LLM_BASE_URL=https://maas.qianwenaiapi.com/compatible-mode/v1
+LLM_MODEL=qwen3.8-flash
+LLM_API_KEY=替换为本机密钥
+LLM_TIMEOUT_SECONDS=20
+IMAGE_GENERATION_BASE_URL=https://maas.qianwenaiapi.com/api/v1
+IMAGE_GENERATION_API_KEY=
 IMAGE_GENERATION_MODEL=qwen-image-2.1-turbo
+IMAGE_GENERATION_TIMEOUT_SECONDS=180
 VISUALIZATION_WIDTH=768
 VISUALIZATION_HEIGHT=1024
 VISUALIZATION_DAILY_LIMIT=12
 PIXEL_AVATAR_BASE_PATH=
 REALISTIC_MODEL_CONSISTENCY=PROMPT
 ```
+
+图像密钥按 `IMAGE_GENERATION_API_KEY`、`DASHSCOPE_API_KEY` 的顺序读取。两者均为空且文本与图像主机相同时才复用 `LLM_API_KEY`。使用上面的第三方配置时，请确保没有遗留其他平台的密钥。文本密钥留空会使用规则推荐。
+
+保存后重启后端，使用单进程。在 `http://127.0.0.1:8000/docs` 搜索 `/api/v1/outfit/visualizations`。登录后可先查历史或用已确认的本人衣物试原图拼贴，均无需调用 Turbo。像素和真人生成会调用图像服务，遇到超时先查任务状态。
 
 图像端点和Key必须属于同一平台。本次真实实验使用`https://maas.qianwenaiapi.com/api/v1`，现有文本接口为该平台的`/compatible-mode/v1`；使用这个平台时明确设置`IMAGE_GENERATION_BASE_URL`，不要把它的Key转发给官方DashScope。官方Key则使用官方`.env.example`端点。Key继续由各自本机环境提供，仓库不含可用密钥。
 

@@ -1,6 +1,6 @@
 # 穿搭可视化接口与运行交接
 
-2026-12-13 交接更新，遵循《衣搭_开发对齐文档.md》。本轮仅修改后端、测试和交接文档，正式 Vue 页面未修改。补充需求优先：**先保存推荐方案，再可视化；默认 Turbo；C1/C2 真实对照后再决定默认方案**。
+2026-12-17 已合入 `main`。参见 [Qwen 推荐及 Turbo 效果图配置](turbo-visualization-team-handoff.md#本次功能与配置)。先保存推荐方案，再按需生成图片，真人默认使用 PROMPT。
 
 ## 业务链与版本
 
@@ -130,7 +130,7 @@ Idempotency-Key为8～100位字母/数字/下划线/短横线。同一次点击�
 
 执行期GET返回FAILED和下列error.code：`PROVIDER_NOT_CONFIGURED`、`PROVIDER_AUTH`、`PROVIDER_MODEL_UNAVAILABLE`、`PROVIDER_BALANCE`、`PROVIDER_RATE_LIMIT`、`PROVIDER_TIMEOUT`、`PROVIDER_NETWORK`、`PROVIDER_REJECTED`、`PROVIDER_INVALID_RESPONSE`、`IMAGE_DOWNLOAD_FAILED`、`REFERENCE_UNAVAILABLE`、`REFERENCE_INVALID`、`REFERENCE_LIMIT`、`MODEL_UNSUPPORTED`、`AVATAR_REFERENCE_REQUIRED`、`AVATAR_REFERENCE_UNAVAILABLE`、`RECOMMENDATION_CHANGED`、`COMPOSITION_MASK_REQUIRED`、`COMPOSITION_MASK_INVALID`、`DAILY_LIMIT`、`INTERRUPTED`、`INTERNAL_ERROR`。执行期固定像素/真人身份参考不可见或哈希改变均使用AVATAR_REFERENCE_UNAVAILABLE（沿用同一身份输入校验器）。错误不泄露Key、token或上游完整响应。
 
-## 前端交接顺序（正式页面未修改）
+## 前端联调顺序
 
 1. 原`/auth/login`取得Bearer，原`/items`和上传/确认接口管理本人衣物。
 2. 原`POST /recommendations`传需求、locked_items、wardrobeScope=owned；保存返回的id/version。包含wish单品的方案不能做本次真实衣柜可视化。
