@@ -1,4 +1,5 @@
 """A private snapshot of the signed-in user's wardrobe for a short film."""
+from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -35,6 +36,14 @@ class Story:
     seasons: list[tuple[int, int | None]]
     highlight: int
     key: str
+    total: int
+    kinds: int
+    colors: Counter[str]
+
+    def selected(self) -> list[int]:
+        indices = set(self.gallery + [self.highlight])
+        indices.update(i for _, i in self.seasons if i is not None)
+        return sorted(indices)
 
 
 def snapshot(db, user_id: str, uploads: Path) -> Story:
@@ -73,7 +82,9 @@ def snapshot(db, user_id: str, uploads: Path) -> Story:
         used.add(pick)
         picks.append((count, pick))
     gallery = sorted(photos[:9], key=lambda i: items[i].category)
-    return Story(items, gallery, picks, highlight, digest.hexdigest())
+    return Story(items, gallery, picks, highlight, digest.hexdigest(), len(items),
+                 len({item.category for item in items}),
+                 Counter(item.color for item in items if item.color))
 
 
 def film_path(settings, user_id: str, story: Story) -> Path:
@@ -81,20 +92,24 @@ def film_path(settings, user_id: str, story: Story) -> Path:
     return folder / (story.key + ".mp4")
 
 
-def generate(story: Story, dest: Path) -> Path:
+def generate(story: Story, dest: Path, settings) -> Path:
     if dest.is_file():
         return dest
     if not _render_lock.acquire(blocking=False):
         raise ApiError(40901, "有一部衣橱短片正在制作，请稍后重试", 409)
     try:
-        try:
-            from app.modules.wardrobe.film.render import render
-        except ImportError as exc:
-            raise ApiError(50002, "未安装衣橱短片组件，请安装 requirements-recap.txt", 503) from exc
         dest.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=dest.parent) as tmp:
             output = Path(tmp) / "film.mp4"
-            render(story, output)
+            if settings.wardrobe_recap_base_url or settings.wardrobe_recap_api_key:
+                from .recap_remote import render_remote
+                render_remote(story, output, settings)
+            else:
+                try:
+                    from .film.render import render
+                except ImportError as exc:
+                    raise ApiError(50002, "请配置远程短片服务或安装 requirements-recap.txt", 503) from exc
+                render(story, output)
             output.replace(dest)
         for previous in dest.parent.glob("*.mp4"):
             if previous != dest:

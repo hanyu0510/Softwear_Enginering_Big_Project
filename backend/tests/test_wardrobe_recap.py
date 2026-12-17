@@ -26,7 +26,7 @@ def test_film_selects_only_owned_confirmed_photos(client, auth, create_item, db_
 def test_recap_cache_user_isolation_and_expiry(client, auth, create_item, monkeypatch):
     calls = []
 
-    def fake_generate(story, dest):
+    def fake_generate(story, dest, settings):
         calls.append(story.key)
         dest.parent.mkdir(exist_ok=True, parents=True)
         dest.write_bytes(b"film")

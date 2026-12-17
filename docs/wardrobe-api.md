@@ -119,7 +119,25 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 首次请求同步生成，请预留渲染时间。成功后按 `data.url` 请求 `GET /api/v1/wardrobe/recap/video`。两次请求都要带登录凭证。网页端可用带认证头的 fetch 读取 Blob 后交给 video 播放。衣橱内容未变时重复生成会返回 `data.cached=true`。内容改变后旧视频不可读，请重新生成。渲染进程忙时返回 409，请稍后再试。
 
-在已安装后端依赖的环境中，从 `backend` 目录运行 `python -m pip install -r requirements-recap.txt`。需要中文字体，例如微软雅黑或 Noto Sans CJK SC。可选用 [U²-Net 小模型](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) 做本地抠图，保存为 `data/tools/recap-u2netp.onnx`。没有模型时展示照片卡片。生成过程不调用付费 API。
+#### 联调时使用远程短片服务
+
+前端接口不变。启动公共后端之前，在同一个 PowerShell 窗口设置以下变量。用服务提供者私发的值替换占位符，原有数据库和识图配置保留。重启后端生效，组员的电脑只需安装常规 `requirements.txt`。
+
+```powershell
+$env:WARDROBE_RECAP_BASE_URL = 'https://<服务地址>/v1'
+$env:WARDROBE_RECAP_API_KEY = '<独立的短片密钥>'
+$env:WARDROBE_RECAP_TIMEOUT_SECONDS = '360'
+```
+
+只连接受信任的服务。后端按需发送最多 14 张去掉元数据的缩小图，以及出镜衣物信息和衣橱统计。登录凭证、账号 ID、数据库和文件路径留在公共后端。通过临时隧道联调时，建议只用演示图片。地址过期后更新配置，密钥不要发到群里、提交到 Git 或写入前端。首次生成可能需要约两分钟，请为代理和客户端留足时间。生成成功后由原后端校验、缓存并按账号提供视频，播放已缓存的视频无需连接渲染机。
+
+#### 运行渲染服务或本地生成
+
+仅生成视频的电脑需要在 `backend` 目录安装 `python -m pip install -r requirements-recap.txt` 和中文字体（如微软雅黑或 Noto Sans CJK SC）。可选用 [U²-Net 小模型](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) 做本地抠图，保存为 `data/tools/recap-u2netp.onnx`。没有模型时展示照片卡片。生成过程不调用付费 API。
+
+独立启动时将 `WARDROBE_RECAP_API_KEY` 设置为独立的随机密钥（可用 `python -c "import secrets; print(secrets.token_urlsafe(36))"` 生成），运行 `python -m uvicorn app.modules.wardrobe.recap_worker:create_worker --factory --host 127.0.0.1 --port 18168`。服务只处理带有效密钥的 `POST /v1/wardrobe/render`，不加载业务数据库。跨机访问使用 HTTPS，回环测试允许 HTTP。每个进程一次生成一部，临时文件在响应前清理。
+
+公共后端的短片地址和密钥均留空时仍使用本地生成。只设置其中一个会返回 503。识图地址和密钥不会自动用于短片服务。
 
 ### 批量识图与额度
 
