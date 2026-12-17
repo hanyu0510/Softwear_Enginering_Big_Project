@@ -1,0 +1,4 @@
+Render ONLY ONE full-body adult Japanese pixel-art fashion avatar wearing exactly the identified selected garments. Place the avatar alone in the center on pure white. Clear clothing silhouettes, elegant proportions, natural standing pose, refined digital dress-up game aesthetics.
+This is a character asset, not a visualization board: NO side cards, NO isolated items, NO labels, NO letters, NO arrows, NO duplicates. The backend will add original garment photographs separately.
+Include no bags, shoes, jewelry, hats or accessories unless explicitly selected. With no selected shoes, show bare feet. Do not copy incidental shoes, belts, bags or other clothes from reference photographs. Do not copy background objects.
+Preserve the identified garment colors, prints and recognizable construction. Show the entire head and both feet, with empty white margins.

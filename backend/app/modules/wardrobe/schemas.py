@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -75,6 +76,7 @@ class ItemFields(BaseModel):
 
 class ItemCreate(ItemFields):
     image_file_id: str = Field(alias="imageFileId", min_length=1, max_length=40)
+    verify_status: Literal['confirmed', 'pending'] = Field(default='confirmed', alias='verifyStatus')
 
 
 class ItemPatch(BaseModel):

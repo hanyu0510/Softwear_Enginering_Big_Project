@@ -74,7 +74,8 @@ def local_parse(scene: str, style: str) -> dict:
 
 def snapshot(item: dict) -> dict:
     return {'source': item['source'], 'id': item['id'], 'name': item.get('name') or '未命名单品',
-            'imageUrl': item.get('image_url') or item.get('thumb_url') or ''}
+            'imageUrl': item.get('image_url') or item.get('thumb_url') or '',
+            **{key:item[key] for key in ('category','color','material','pattern','warmth','style','season','occasion') if key in item}}
 
 
 def template_reason(items: list[dict], parsed: dict, weather: dict | None) -> str:
@@ -260,6 +261,7 @@ class RecommendationService:
                   'warnings': list(dict.fromkeys(warnings)), 'local_tips': local_tips,
                   'reason': reason, 'weather': weather, 'modelStatus': model_status}
         result['id'] = self.store.save(user_id, result, request, chosen['score'], idempotency_key=idempotency_key)
+        result.update(self.store.get(user_id,result['id'])['visualization_plan'])
         return result
 
     def detail(self, user_id: str, rec_id: str) -> dict:
@@ -270,7 +272,7 @@ class RecommendationService:
                 'warnings': stored['warnings'], 'local_tips': stored['local_tips'],
                 'reason': stored['reason'], 'weather': stored['weather_snapshot'],
                 'modelStatus': stored['model_status'], 'sceneText': stored['scene_text'],
-                'styleText': stored['style_text'], 'createdAt': stored['created_at']}
+                'styleText': stored['style_text'], 'createdAt': stored['created_at'],**stored['visualization_plan']}
 
     def regenerate(self, user_id: str, rec_id: str, body: object,
                    idempotency_key: str | None = None) -> dict:

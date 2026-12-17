@@ -1,0 +1,24 @@
+{
+  "imageCount": 1189,
+  "sources": {
+    "xiaohongshu": 995,
+    "brandy": 194
+  },
+  "categories": {
+    "tops": 225,
+    "bottoms": 240,
+    "shoes": 133,
+    "accessory": 358,
+    "other": 50,
+    "bag": 125,
+    "dress": 10,
+    "outerwear": 48
+  },
+  "reviewStatuses": {
+    "auto_checked": 993,
+    "needs_foreground_review": 2,
+    "pending": 194
+  },
+  "totalBytes": 98404432,
+  "description": "1189 reference images, not 1189 unique product designs; Brandy has 40 products / 194 views."
+}

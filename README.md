@@ -14,6 +14,9 @@
 - [课堂演示初始化、启动和停止](demo/README.md)
 - [前端运行与开发](frontend/README.md)
 - [第一阶段功能边界与待联调项](frontend/docs/feature-status.md)
+- [Turbo三种穿搭示意图与测试同学全量导入说明（1,189张）](docs/turbo-visualization-team-handoff.md)
+- [商品图片与统一索引](garment/README.md)
+- [三种展示类型的实际效果对照与已知问题](docs/visualization-turbo-results.md)
 
 ## 技术栈与代码目录
 

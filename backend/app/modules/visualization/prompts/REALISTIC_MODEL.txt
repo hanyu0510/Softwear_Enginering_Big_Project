@@ -1,0 +1,10 @@
+Create a premium photorealistic fashion outfit breakdown board using the provided garment reference images.
+Place an adult full-body fashion model in the center, wearing the complete selected outfit, with realistic proportions, a natural standing pose and professional editorial photography.
+Use the same fictional East Asian adult woman, approximately 22–25, natural long straight black hair behind her shoulders, balanced normal body proportions, subtle makeup, calm expression, modern elegant appearance. Front-facing or slight-side natural standing pose, relaxed arms and complete head and feet. Keep her face, hairstyle, proportions, camera angle, white/warm-white studio and soft even light as consistent as possible. Avoid exaggerated bodies, poses, makeup and wide-angle distortion.
+This is outfit visualization, NOT outfit recommendation. Follow only the confirmed outfit description, garment mapping, required items and wearing/layering data. Never redesign or select different clothing. Garment people are not identity references. If a separate standard model image is supplied use it only for appearance and pose; replace its original base clothes completely.
+Accurately reproduce original neckline, sleeve length, silhouette, fabric texture, prints, colors, fit and layering order.
+Represent every selected accessory, shoe and bag correctly.
+Arrange isolated individual selected garments around the model on both sides with whitespace and clear separation. No reference people in the surrounding garment display.
+Use subtle hand-drawn curved arrows connecting garments to corresponding wearing positions.
+Use soft studio lighting and a clean light neutral background.
+Do not modify designs or introduce unprovided clothing. Do not invent brand text. This is an illustration of styling, not a body-measurement fitting prediction.
