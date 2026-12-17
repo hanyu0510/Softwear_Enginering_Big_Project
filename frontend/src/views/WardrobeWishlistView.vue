@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError, describeError } from '../api/http'
 import { session } from '../api/session'
 import { copyWishlistItem, fetchItem, fetchWardrobeItems, fetchWishlist, removeWishlistItem } from '../api/wardrobe'
@@ -13,6 +13,20 @@ import WishlistActionSheet from '../components/WishlistActionSheet.vue'
 import WishlistItemCard from '../components/WishlistItemCard.vue'
 
 const route = useRoute()
+const router = useRouter()
+const shared = ref('')
+const linkError = ref('')
+function openSharedItem() {
+  try {
+    const url = new URL(shared.value.trim())
+    const match = /^#\/wardrobe\/items\/([\w-]+)(?:\?.*)?$/.exec(url.hash)
+    if (url.origin === location.origin && match) {
+      linkError.value = ''
+      return router.push(wishlistItemLocation(route.query, match[1]))
+    }
+  } catch { /* No navigation for malformed links. */ }
+  linkError.value = '请粘贴本站的衣物详情链接。'
+}
 const viewer = session.user?.id
 const storageKey = viewer && 'yida.wishlist.copy-pending.' + viewer
 const pendingCopies = ref(readPendingCopies())
@@ -128,6 +142,15 @@ async function confirm() {
       </div>
     </header>
     <WardrobeSectionNav />
+    <details class="wish-add">
+      <summary class="text-button">从公开衣物链接添加</summary>
+      <p class="meta">请好友在已公开的衣物详情中复制链接。打开后可确认是否加入心愿。</p>
+      <form class="actions" @submit.prevent="openSharedItem">
+        <input class="control" v-model="shared" aria-label="公开衣物链接" placeholder="粘贴衣物详情链接" @input="linkError = ''" />
+        <AppButton type="submit" :disabled="!shared.trim()">查看衣物</AppButton>
+      </form>
+      <p v-if="linkError" role="alert" class="notice is-error">{{ linkError }}</p>
+    </details>
 
     <div v-if="feedback" class="wish-result notice" role="status">
       <p>{{ feedback }}</p>
@@ -159,6 +182,10 @@ async function confirm() {
 </template>
 
 <style scoped>
+.wish-add { margin-bottom: 12px; }
+.wish-add summary { cursor: pointer; }
+.wish-add .actions { margin-top: 10px; }
+.wish-add input { flex: 1 1 170px; min-width: 0; }
 .wish-toolbar { margin-bottom: 12px; }
 .wish-result { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
 </style>

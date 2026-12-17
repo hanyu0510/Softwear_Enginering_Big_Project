@@ -1,7 +1,8 @@
 <script setup>
 import AppIcon from '../components/AppIcon.vue'
 import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import { postLocation } from '../router/community'
 import { session } from '../api/session'
 import { describeError } from '../api/http'
 import {
@@ -20,7 +21,8 @@ import PrivateImage from '../components/PrivateImage.vue'
 import AppSheet from '../components/AppSheet.vue'
 import AppButton from '../components/AppButton.vue'
 
-const cid = useRoute().params.cid
+const route = useRoute()
+const cid = route.params.cid
 const controller = new AbortController()
 const signal = controller.signal
 const thread = ref(null)
@@ -29,10 +31,25 @@ const timeline = ref()
 const newMessages = ref(false),
   failedFile = ref(null)
 function jump() {
+  endRestore()
   if (timeline.value) timeline.value.scrollTop = timeline.value.scrollHeight
   newMessages.value = false
 }
-const text = ref('')
+// Keep the draft only in this signed-in session, never in the URL or browser history.
+const resume = session.chatReturn?.cid === cid ? session.chatReturn : null
+session.chatReturn = null
+// Late-loading private images normally follow the bottom. On return they must
+// instead preserve the original reading position until the user moves again.
+const restoring = ref(!!resume)
+function endRestore() {
+  restoring.value = false
+}
+const text = ref(resume?.text || '')
+onBeforeRouteLeave(to => {
+  if (session.user && to.meta.post && to.query.returnTo === route.path) {
+    session.chatReturn = { cid, text: text.value, top: timeline.value?.scrollTop ?? 0 }
+  }
+})
 const more = ref(false)
 const loading = ref(false)
 const sending = ref(false)
@@ -83,6 +100,7 @@ async function updateRead() {
 // Only advance this cursor from a server page. A send receipt can skip incoming messages.
 let cursor
 async function sync(older = false) {
+  if (older) endRestore()
   if (locked.value || signal.aborted) return
   loading.value = true
   error.value = ''
@@ -100,7 +118,8 @@ async function sync(older = false) {
     merge(result.list)
     await nextTick()
     if (signal.aborted) return
-    if (older && box) box.scrollTop += box.scrollHeight - height
+    if (first && restoring.value && timeline.value) timeline.value.scrollTop = resume.top
+    else if (older && box) box.scrollTop += box.scrollHeight - height
     else if (stick && timeline.value) timeline.value.scrollTop = timeline.value.scrollHeight
     const before = thread.value.unreadCount
     await updateRead()
@@ -112,6 +131,7 @@ async function sync(older = false) {
   }
 }
 async function submit(file) {
+  endRestore()
   if (locked.value || restriction.value || (pending.value?.kind === 'image' && !canShare(thread.value)))
     return
   writeError.value = ''
@@ -149,6 +169,10 @@ async function submit(file) {
 }
 function followImage(height) {
   const box = timeline.value
+  if (box && restoring.value) {
+    box.scrollTop = resume.top
+    return
+  }
   if (box && box.scrollHeight - box.scrollTop - box.clientHeight < height + 48)
     box.scrollTop = box.scrollHeight
 }
@@ -213,7 +237,9 @@ onScopeDispose(() => {
         </div>
         <p v-if="restriction" class="notice">{{ restriction }}</p>
         <p v-else-if="!thread.accepted" class="meta">双方互发文字后可继续聊天、发送图片及分享帖子。</p>
-        <div ref="timeline" class="timeline" role="log" aria-label="聊天记录">
+        <div ref="timeline" class="timeline" role="log" aria-label="聊天记录"
+          :style="restoring ? { overflowAnchor: 'none' } : undefined"
+          @wheel.passive="endRestore" @pointerdown="endRestore" @keydown="endRestore">
           <button v-if="more" class="text-button" :disabled="locked" @click="sync(true)">加载更早消息</button>
           <p v-if="!rows.length && !loading && !error" class="meta">发送第一条文字消息吧。</p>
           <article v-for="m in rows" :key="m.id" :class="{ mine: m.sender_id !== thread.peer.id }">
@@ -222,7 +248,7 @@ onScopeDispose(() => {
             <RouterLink
               v-else-if="m.post"
               class="text-button wrap"
-              :to="'/posts/' + encodeURIComponent(m.post.id)"
+              :to="postLocation(m.post.id, { returnTo: route.path })"
               >帖子 · {{ m.post.title }}</RouterLink
             >
             <p v-else>帖子已不可用</p>

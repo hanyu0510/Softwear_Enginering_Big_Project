@@ -1,4 +1,5 @@
 <script setup>
+import PublishedTime from '../components/PublishedTime.vue'
 import { computed, inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onBeforeRouteLeave } from 'vue-router'
@@ -378,9 +379,7 @@ onScopeDispose(() => opening?.cancel())
     </button>
     <section v-if="unavailable || error || (busy && !post)" class="screen narrow">
       <StatusPanel v-if="unavailable" title="帖子已不可用" message="帖子可能已删除或下架。">
-        <RouterLink :to="postBack(route)" class="button secondary">{{
-          postQuery(route.query).source ? '返回列表' : '返回社区'
-        }}</RouterLink>
+        <button type="button" class="button secondary" @click="closeStory">返回上一页</button>
       </StatusPanel>
       <StatusPanel v-else-if="error" error retry title="帖子加载失败" :message="error" @retry="refresh" />
       <StatusPanel v-else loading title="正在读取帖子" />
@@ -424,6 +423,7 @@ onScopeDispose(() => opening?.cancel())
                 >{{ post.author.nickname }}</RouterLink
               >
               <strong v-else class="body-small">{{ post.author?.nickname }}</strong>
+              <PublishedTime :value="post.created_at" />
               <p v-if="courseEnabled && post.id.startsWith('course_')" class="meta">课程样本帖子</p>
             </div>
           </div>
@@ -488,7 +488,7 @@ onScopeDispose(() => opening?.cancel())
             />
             <ul v-else-if="comments?.list.length" class="comment-list">
               <li v-for="entry in comments.list" :key="entry.id" tabindex="-1" :data-comment-id="entry.id">
-                <div class="byline">
+                <div class="byline comment-byline">
                   <AppImage class="avatar" :path="entry.author?.avatar_url" />
                   <RouterLink
                     v-if="entry.author?.id && !courseEnabled"
@@ -497,6 +497,7 @@ onScopeDispose(() => opening?.cancel())
                     >{{ entry.author.nickname }}</RouterLink
                   >
                   <strong v-else class="body-small">{{ entry.author?.nickname }}</strong>
+                  <PublishedTime :value="entry.created_at" />
                   <span v-if="courseEnabled && entry.id.startsWith('course_note_')" class="tag"
                     >课程样本评论</span
                   >
@@ -643,6 +644,9 @@ onScopeDispose(() => opening?.cancel())
 </template>
 
 <style scoped>
+.comment-byline { flex-wrap: wrap; }
+.comment-byline .body-small { min-width: 0; overflow-wrap: anywhere; }
+
 .located-comment {
   animation: locate 3s ease-out;
 }
