@@ -6,6 +6,7 @@ const key = 'yida.access'
 const prefix = '/api/v1'
 export const session = reactive({
   token: sessionStorage.getItem(key) || '', user: null, dictionary: null, config: null,
+  interactionUnread: null, dmUnread: null, notificationTarget: null,
   epoch: 0, viewerVersion: 0, ready: false, expired: false, message: '', detailsError: '',
 })
 let changePending = false
@@ -22,6 +23,7 @@ function storeToken(token) {
 function clearIdentity() {
   clearRecommendationRequestStorage()
   session.viewerVersion++
+  session.notificationTarget = session.interactionUnread = session.dmUnread = null
   storeToken('')
   session.user = session.dictionary = session.config = null
   session.detailsError = ''
@@ -61,7 +63,7 @@ export async function api(path, options = {}) {
     result = await send(prefix + path, { ...options, token })
   } catch (error) {
     checkEpoch(epoch, options.signal)
-    if (!token || !invalidSession(error) || path.startsWith('/auth/')) throw error
+    if (!token || !invalidSession(error) || (path.startsWith('/auth/') && path !== '/auth/email-code')) throw error
     if (session.token === token) await refresh(epoch)
     checkEpoch(epoch, options.signal)
     result = await send(prefix + path, { ...options, token: session.token })
@@ -144,3 +146,8 @@ export async function changePassword(body) {
   session.message = ''
 }
 export const logout = () => changeIdentity('/auth/logout', undefined, { sendsToken: true })
+
+export const authConfig = signal => send(prefix + '/auth/config', { signal })
+export const emailCode = body => body.purpose === 'change-email'
+  ? api('/auth/email-code', { method: 'POST', body })
+  : send(prefix + '/auth/email-code', { method: 'POST', body })

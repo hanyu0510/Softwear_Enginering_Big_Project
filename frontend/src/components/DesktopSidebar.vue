@@ -1,4 +1,5 @@
 <script setup>
+import InboxBadge from './InboxBadge.vue'
 import { useRoute } from 'vue-router'
 import { session } from '../api/session'
 import AppIcon from './AppIcon.vue'
@@ -18,6 +19,7 @@ function selected(path) {
     <nav class="desktop-navigation" aria-label="桌面主要导航">
       <RouterLink v-for="tab in tabs" :key="tab.path" :to="tab.path" :class="{ selected: selected(tab.path) }" :aria-current="selected(tab.path) ? 'page' : undefined">
         <AppIcon :name="tab.icon" /><span>{{ tab.desktopLabel || tab.label }}</span>
+        <InboxBadge v-if="tab.path === '/profile'" />
       </RouterLink>
     </nav>
     <RouterLink to="/posts/new" class="button primary publish-desktop"><AppIcon name="plus" />发布穿搭</RouterLink>

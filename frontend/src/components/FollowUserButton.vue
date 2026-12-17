@@ -5,11 +5,17 @@ import { describeError } from '../api/http'
 import { loadIdentity, session } from '../api/session'
 import AppButton from './AppButton.vue'
 
-const props = defineProps({ user: { type: Object, required: true }, refresh: { type: Function, required: true } })
+const props = defineProps({
+  follower: Boolean,
+  user: { type: Object, required: true },
+  refresh: { type: Function, required: true },
+})
 const busy = ref(false)
 const error = ref('')
 let active = true
-onScopeDispose(() => { active = false })
+onScopeDispose(() => {
+  active = false
+})
 
 async function toggle() {
   if (!session.user?.id || props.user.id === session.user.id || busy.value) return
@@ -26,14 +32,26 @@ async function toggle() {
       await props.refresh()
       if (active) error.value = '关注请求的响应未确认，请以重新读取的状态为准。'
     } else error.value = describeError(problem)
-  } finally { busy.value = false }
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 
 <template>
-  <div v-if="session.user?.id && session.user.id !== user.id && typeof user.is_following === 'boolean'" class="follow-control">
-    <AppButton :variant="user.is_following ? 'secondary' : 'primary'" :busy="busy" :aria-pressed="user.is_following" @click="toggle">
-      {{ user.is_following ? '取消关注' : '关注' }}
+  <div
+    v-if="session.user?.id && session.user.id !== user.id && typeof user.is_following === 'boolean'"
+    class="follow-control"
+  >
+    <AppButton
+      :variant="user.is_following ? 'secondary' : 'primary'"
+      :busy="busy"
+      :aria-pressed="user.is_following"
+      :title="user.is_following ? '取消关注' : undefined"
+      :aria-label="user.is_following ? '取消关注' : undefined"
+      @click="toggle"
+    >
+      {{ follower ? (user.is_following ? '互相关注' : '回关') : user.is_following ? '取消关注' : '关注' }}
     </AppButton>
     <p v-if="error" class="meta wrap" role="alert">{{ error }}</p>
   </div>

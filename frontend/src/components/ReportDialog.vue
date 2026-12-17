@@ -8,7 +8,7 @@ import AppSheet from './AppSheet.vue'
 
 const target = defineModel({ type: Object, default: null })
 const emit = defineEmits(['unavailable'])
-const title = computed(() => target.value?.type === 'comment' ? '举报评论' : '举报帖子')
+const title = computed(() => target.value?.type === 'user' ? '举报用户' : target.value?.type === 'comment' ? '举报评论' : '举报帖子')
 const reason = ref('')
 const error = ref('')
 const sending = ref(false)

@@ -39,4 +39,11 @@ const labels = {
 .quota-values { margin: 0; padding: 8px 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
 .quota-values dt { color: var(--muted); font-size: .75rem; }
 .quota-values dd { margin: 1px 0 0; font: 1.4rem/1.2 var(--serif); }
+.recognition-quota { container-type: inline-size; }
+@container (max-width: 265px) {
+  .quota-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  .quota-icon { display: none; }
+  .quota-heading .button { padding-inline: 12px; }
+  .quota-heading .meta { overflow-wrap: anywhere; }
+}
 </style>

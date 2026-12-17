@@ -2,8 +2,12 @@
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { describeError } from '../api/http'
-import { fetchNotifications, readNotification } from '../api/profile'
-import { labelFor } from '../api/wardrobe'
+import { fetchProfileConnections, fetchNotifications, readPage, readAll } from '../api/profile'
+import { session } from '../api/session'
+import { conversations } from '../api/messages'
+import { fetchPost, fetchComments, fetchPublicUser } from '../api/community'
+import { readNotification } from '../api/profile'
+import FollowUserButton from '../components/FollowUserButton.vue'
 import { useRequest } from '../composables/useRequest'
 import { postLocation, publicUserLocation } from '../router/community'
 import { pageNumber, pageQuery } from '../router/profile'
@@ -16,11 +20,77 @@ const route = useRoute()
 const router = useRouter()
 const path = route.path
 const page = computed(() => pageNumber(route.query.page))
-const pageSize = 8
+const pageSize = 10
+const saved = {}
+const extra = ref({})
+const counts = ref({})
+let controller
+const unread = computed(() => data.value?.list?.filter((x) => !x.is_read).map((x) => x.id) || [])
+function switchTo(key) {
+  saved[group.value] = { page: page.value, top: scrollY }
+  setPage(saved[key]?.page || 1, key)
+}
+async function enrich(rows) {
+  controller?.abort()
+  controller = new AbortController()
+  const { signal } = controller,
+    cache = new Map(),
+    queue = [...rows]
+  function once(key, fetcher) {
+    if (!cache.has(key)) cache.set(key, fetcher())
+    return cache.get(key)
+  }
+  extra.value = {}
+  async function worker() {
+    while (queue.length && !signal.aborted) {
+      const r = queue.shift(),
+        id = r.target_id,
+        info = {}
+      try {
+        if (r.type === 'follow' && r.from_user?.id) {
+          // A past notification cannot prove a current follow. Only use a live match.
+          const followers = await once('followers', () =>
+            fetchProfileConnections('followers', { page: 1, pageSize: 20 }, signal).catch(() => null),
+          )
+          const match = followers?.list.find((person) => person.id === r.from_user.id)
+          info.follower = !!match
+          if (signal.aborted) return
+          info.user = match || (await once(r.from_user.id, () => fetchPublicUser(r.from_user.id, signal)))
+        }
+        if (r.target_type === 'post') {
+          const p = await once('post' + id, () => fetchPost(id, signal))
+          info.thumb = p.images?.[0]?.thumb_url || p.image_urls?.[0]
+          info.title = p.title
+          if (r.comment_id) {
+            const comments = await once('comment' + r.comment_id, () =>
+              fetchComments(id, { page: 1, pageSize: 10, commentId: r.comment_id }, signal),
+            )
+            info.text = comments.list.find((c) => c.id === r.comment_id)?.text || '评论已不可用'
+          }
+        }
+      } catch (e) {
+        info.error = e.status === 404 ? '内容已失效' : '暂时无法读取'
+      }
+      if (!signal.aborted) extra.value[r.id] = info
+    }
+  }
+  await Promise.all(Array.from({ length: 3 }, worker))
+}
+onScopeDispose(() => controller?.abort())
+const groups = { comments: '评论和回复', likes: '赞和收藏', follows: '新增关注' }
+const group = computed(() =>
+  typeof route.query.group === 'string' && Object.hasOwn(groups, route.query.group)
+    ? route.query.group
+    : 'comments',
+)
 const markingId = ref('')
+const { run: countDM, error: dmError } = useRequest((signal) => conversations(1, signal, 1))
+countDM().then((result) => {
+  if (result) session.dmUnread = result.unreadCount
+})
 const mutationError = ref('')
 const { data, busy, error, run, cancel } = useRequest((signal, requested) =>
-  fetchNotifications({ page: requested, pageSize }, signal),
+  fetchNotifications({ group: group.value, page: requested, pageSize }, signal),
 )
 const timeFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 const notificationKinds = {
@@ -31,101 +101,196 @@ const notificationKinds = {
   follow: { icon: 'user', text: '关注了你' },
 }
 let active = true
-onScopeDispose(() => { active = false })
+onScopeDispose(() => {
+  active = false
+})
 
 function localTime(value) {
   const date = new Date(value)
   return Number.isFinite(date.getTime()) ? timeFormat.format(date) : ''
 }
 
-function setPage(number) {
-  mutationError.value = ''
-  cancel()
-  return router.replace({ path, query: pageQuery(number) })
+function setPage(number, key = group.value) {
+  if (number === page.value && key === group.value) return
+  return router.replace({ path, query: { group: key, ...pageQuery(number) } })
 }
 
-async function load() {
-  const requested = page.value
-  const result = await run(requested)
-  if (!result || route.path !== path || page.value !== requested) return
-  const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize))
-  if (requested > lastPage) await setPage(lastPage)
+async function load(autoRead = true) {
+  const result = await run(page.value)
+  if (!result || !active || route.path !== path) return
+  session.interactionUnread = result.unreadCount
+  const last = Math.max(1, Math.ceil(result.total / result.pageSize))
+  if (page.value > last) return setPage(last)
+  counts.value = result.unreadCounts
+  enrich(result.list)
+  await nextTick()
+  if (autoRead && active && result === data.value)
+    window.scrollTo(0, saved[group.value]?.page === page.value ? saved[group.value].top : 0)
 }
+watch(
+  [page, group],
+  () => {
+    if (route.path !== path) return
+    cancel()
+    controller?.abort()
+    mutationError.value = ''
+    load()
+  },
+  { immediate: true },
+)
 
-watch(page, () => { if (route.path === path) load() }, { immediate: true })
-
-async function mark(row, event) {
-  if (row.is_read || markingId.value) return
-  const item = event?.currentTarget?.closest('li')
-  markingId.value = row.id
+async function mark(ids) {
+  if (markingId.value) return
+  markingId.value = ids ? 'page' : 'all'
   mutationError.value = ''
   try {
-    await readNotification(row.id)
-    if (active) {
-      await load()
-      await nextTick()
-      if (item?.isConnected) item.focus({ preventScroll: true })
-    }
+    const result = ids
+      ? ids.length === 1
+        ? await readNotification(ids[0])
+        : await readPage(ids)
+      : await readAll()
+    if (!active) return
+    session.interactionUnread = result.unreadCount ?? session.interactionUnread
+    if (active) await load(false)
   } catch (problem) {
     if (active && problem.kind !== 'stale') mutationError.value = describeError(problem)
-  } finally { markingId.value = '' }
+  } finally {
+    markingId.value = ''
+  }
+}
+
+function location(row) {
+  const target = postLocation(row.target_id, {
+    returnTo: route.fullPath,
+    source: 'notifications',
+    profilePage: page.value,
+    discussion: group.value === 'comments' ? '1' : undefined,
+  })
+  if (group.value === 'comments') {
+    target.query.notice = row.id
+    if (row.comment_id) target.query.commentId = row.comment_id
+  }
+  return target
+}
+function remember(row) {
+  if (!row.is_read && group.value === 'likes')
+    readNotification(row.id)
+      .then((r) => {
+        if (r?.unreadCount != null) session.interactionUnread = r.unreadCount
+      })
+      .catch(() => {})
+  session.notificationTarget =
+    group.value === 'comments' && !row.is_read
+      ? { id: row.id, post: row.target_id, comment: row.comment_id || '' }
+      : null
 }
 </script>
 
 <template>
-  <section class="screen narrow">
-    <header class="page-lead">
-      <h1 class="display">消息通知</h1>
-      <p v-if="data && !error" class="body-small muted" aria-live="polite">共 {{ data.unreadCount }} 条未读</p>
+  <section class="screen notice-screen">
+    <header class="spread">
+      <h1 class="display">通知</h1>
+      <div class="actions">
+        <RouterLink to="/messages" class="text-button"><AppIcon name="dms" />私信</RouterLink>
+        <button
+          class="text-button"
+          :disabled="busy || !!markingId || !session.interactionUnread"
+          @click="mark()"
+        >
+          <AppIcon name="check" />全部已读
+        </button>
+      </div>
     </header>
-    <StatusPanel v-if="busy && !data" title="正在读取通知" loading />
-    <StatusPanel v-else-if="error" title="通知加载失败" :message="error" error retry @retry="load" />
-    <template v-else-if="data?.list.length">
-      <p v-if="mutationError" class="notice is-error wrap" role="alert">{{ mutationError }}。可以再次标记已读。</p>
-      <ul class="notification-list" :aria-busy="busy || undefined">
-        <li v-for="row in data.list" :key="row.id" class="notification-row" tabindex="-1">
-          <div class="notification-copy">
-            <div class="actions">
-              <span class="notification-icon"><AppIcon :name="notificationKinds[row.type]?.icon || 'bell'" /></span>
-              <h2 class="section-title">{{ labelFor('notificationTypes', row.type) }}</h2>
-              <span class="tag" :class="{ 'notification-unread': !row.is_read }">{{ row.is_read ? '已读' : '未读' }}</span>
+    <div class="notice-paper">
+      <div class="spread">
+        <nav class="notice-tabs" aria-label="互动分类">
+          <span :style="{ transform: 'translateX(' + 100 * Object.keys(groups).indexOf(group) + '%)' }" />
+          <button
+            v-for="(label, key) in groups"
+            :key="key"
+            :aria-pressed="key === group"
+            :disabled="!!markingId"
+            @click="switchTo(key)"
+          >
+            {{ label }}<b v-if="counts[key]">{{ counts[key] > 99 ? '99+' : counts[key] }}</b>
+          </button>
+        </nav>
+        <button class="text-button" :disabled="!unread.length || busy || !!markingId" @click="mark(unread)">
+          本页已读
+        </button>
+      </div>
+      <p v-if="mutationError" role="alert" class="notice is-error">{{ mutationError }}</p>
+      <p v-if="dmError" class="meta">私信未读暂不可用</p>
+      <StatusPanel v-if="busy" title="正在读取通知" loading />
+      <StatusPanel v-else-if="error" title="通知加载失败" :message="error" error retry @retry="load()" />
+      <template v-else-if="data?.list.length">
+        <ul class="events" :key="group + page">
+          <li v-for="row in data.list" :key="row.id">
+            <RouterLink
+              v-if="row.from_user?.id"
+              class="event-face"
+              :class="{ unread: !row.is_read }"
+              :to="publicUserLocation(row.from_user.id, route)"
+              ><AppImage
+                class="avatar"
+                :path="row.from_user.avatar_url"
+                :alt="row.from_user.nickname" /></RouterLink
+            ><AppIcon v-else name="user" />
+            <div>
+              <RouterLink v-if="row.from_user?.id" :to="publicUserLocation(row.from_user.id, route)"
+                ><strong>{{ row.from_user.nickname }}</strong></RouterLink
+              ><span v-else>发送者暂不可用</span>
+              <span class="meta">
+                {{ notificationKinds[row.type]?.text }} · {{ localTime(row.created_at) }}</span
+              >
+              <p v-if="extra[row.id]?.error" class="meta">{{ extra[row.id].error }}</p>
+              <p v-else-if="extra[row.id]?.text">{{ extra[row.id].text }}</p>
+              <div class="actions">
+                <RouterLink
+                  v-if="row.target_type === 'post' && row.target_id"
+                  :to="location(row)"
+                  @click="remember(row)"
+                  class="text-button"
+                  >{{ group === 'comments' ? '查看并回复' : '查看帖子' }}</RouterLink
+                >
+                <button
+                  v-if="!row.is_read"
+                  :disabled="!!markingId"
+                  class="text-button"
+                  @click="mark([row.id])"
+                >
+                  标为已读
+                </button>
+              </div>
             </div>
-            <div class="body-small wrap notification-sender">
-              <RouterLink v-if="row.from_user?.id" :to="publicUserLocation(row.from_user.id, route)" class="byline">
-                <AppImage v-if="row.from_user.avatar_url" class="avatar" :path="row.from_user.avatar_url" />
-                <span>{{ row.from_user.nickname }}</span>
-              </RouterLink>
-              <span v-else>发送者暂不可用</span>
-              <span v-if="notificationKinds[row.type]">{{ notificationKinds[row.type].text }}</span>
-            </div>
-            <time v-if="row.created_at" class="meta" :datetime="row.created_at">{{ localTime(row.created_at) }}</time>
-          </div>
-          <div class="actions notification-actions">
-            <RouterLink v-if="row.target_type === 'post' && row.target_id" class="button secondary"
-              :to="postLocation(row.target_id, { source: 'notifications', profilePage: page, discussion: ['comment', 'reply'].includes(row.type) ? '1' : undefined })">查看帖子</RouterLink>
-            <RouterLink v-else-if="row.target_type === 'user' && row.target_id" :to="publicUserLocation(row.target_id, route)" class="button secondary">查看主页</RouterLink>
-            <AppButton v-if="!row.is_read" variant="quiet" :busy="markingId === row.id"
-              :disabled="!!markingId || busy" @click="mark(row, $event)">标记已读</AppButton>
-          </div>
-        </li>
-      </ul>
-      <nav v-if="data.total > data.pageSize" class="section spread" aria-label="通知分页">
-        <AppButton variant="secondary" :disabled="page <= 1 || busy || !!markingId" @click="setPage(page - 1)">上一页</AppButton>
-        <p class="meta">第 {{ page }} 页 · 共 {{ data.total }} 条</p>
-        <AppButton variant="secondary" :disabled="page * data.pageSize >= data.total || busy || !!markingId" @click="setPage(page + 1)">下一页</AppButton>
-      </nav>
-    </template>
-    <StatusPanel v-else-if="data?.total === 0" title="暂无消息通知" />
+            <FollowUserButton
+              v-if="extra[row.id]?.user"
+              :user="extra[row.id].user"
+              :follower="extra[row.id].follower"
+              :refresh="() => load(false)"
+            />
+            <RouterLink v-else-if="extra[row.id]?.thumb" :to="location(row)" @click="remember(row)"
+              ><AppImage class="event-image" :path="extra[row.id].thumb" :alt="extra[row.id].title"
+            /></RouterLink>
+          </li>
+        </ul>
+        <nav v-if="data.total > data.pageSize" class="section spread" aria-label="通知分页">
+          <AppButton
+            variant="secondary"
+            :disabled="page <= 1 || busy || !!markingId"
+            @click="setPage(page - 1)"
+            >上一页</AppButton
+          >
+          <p class="meta">第 {{ page }} 页 · 共 {{ data.total }} 条</p>
+          <AppButton
+            variant="secondary"
+            :disabled="page * data.pageSize >= data.total || busy || !!markingId"
+            @click="setPage(page + 1)"
+            >下一页</AppButton
+          >
+        </nav>
+      </template>
+      <StatusPanel v-else-if="data?.total === 0" title="暂无消息通知" />
+    </div>
   </section>
 </template>
-
-<style scoped>
-.notification-copy { min-width: 0; }
-.notification-icon { display: grid; place-items: center; height: 34px; width: 34px; border-radius: 50%; color: var(--brand-pressed); background: var(--oat); }
-.notification-sender { display: flex; align-items: center; flex-wrap: wrap; column-gap: 7px; margin: 5px 0; }
-.notification-sender a { color: var(--brand-pressed); font-weight: 600; min-height: var(--touch); }
-@media (max-width: 420px) {
-  .notification-copy, .notification-actions { flex-basis: 100%; }
-  .notification-actions > .button { flex: 1 1 auto; }
-}
-</style>

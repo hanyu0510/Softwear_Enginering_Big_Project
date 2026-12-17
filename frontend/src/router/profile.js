@@ -25,7 +25,13 @@ export function postProfileQuery(values) {
   return { source, ...(page > 1 && { profilePage: String(page) }), ...(keyword && { profileKeyword: keyword }) }
 }
 
+export function profileLocation(section, page = 1, keyword = '') {
+  const tab = Object.hasOwn(profilePostTitles, section) ? section : 'posts'
+  return { path: '/profile', query: { ...(tab !== 'posts' && { tab }), ...profileListQuery(pageNumber(page), keyword) } }
+}
+
 export function profilePostBack(values) {
   const { source, profilePage, profileKeyword: keyword } = postProfileQuery(values)
-  if (source) return { path: '/profile/' + source, query: profileListQuery(pageNumber(profilePage), keyword) }
+  if (source === 'notifications') return { path: '/profile/notifications', query: pageQuery(pageNumber(profilePage)) }
+  if (source) return profileLocation(source, profilePage, keyword)
 }
