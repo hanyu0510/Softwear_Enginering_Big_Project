@@ -191,6 +191,7 @@ const retry = () => {
         <p class="body-small muted" v-if="inventory">{{ inventory.total }} 件衣物</p>
       </div>
       <div class="actions wardrobe-banner-actions">
+        <WardrobeRecap />
         <RouterLink :to="withContext('/wardrobe/new')" class="button primary"
           ><AppIcon name="plus" />添加衣物</RouterLink
         >
@@ -206,7 +207,6 @@ const retry = () => {
     </header>
     <div v-show="toolsOpen" class="closet-menu actions">
       <RouterLink :to="withContext('/wardrobe/insights')" class="button secondary">衣橱体检</RouterLink>
-      <WardrobeRecap />
       <RouterLink :to="imageSearchLocation(route)" class="button secondary"
         ><AppIcon name="image" />以图搜衣</RouterLink
       >
@@ -419,14 +419,20 @@ const retry = () => {
 </template>
 
 <style scoped>
-@media (max-width: 400px) {
-  .wardrobe-banner-actions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.wardrobe-banner-actions .button {
+  min-width: 0;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .wardrobe-banner.compact-banner {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .wardrobe-banner-actions .primary {
-    grid-column: 1 / -1;
+  .wardrobe-banner-actions.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px;
+    width: 100%;
   }
 }
 .wardrobe-tools {

@@ -35,6 +35,17 @@ const backLabel = computed(
       route.query.from
     ] || '返回衣橱',
 )
+const shareLink = ref('')
+async function sharePublicItem() {
+  const href = router.resolve('/wardrobe/items/' + encodeURIComponent(id)).href
+  const link = new URL(href, window.location.href).href
+  try {
+    await navigator.clipboard.writeText(link)
+    notify('已复制公开衣物链接')
+  } catch {
+    shareLink.value = link
+  }
+}
 const pending = ref(false)
 const removing = ref(false)
 const showRemoval = ref(false)
@@ -192,6 +203,9 @@ async function remove() {
         >
           <AppIcon name="heart" />{{ item.is_favorite ? '已收藏' : '收藏' }}
         </button>
+        <AppButton v-if="item.visibility === 'public' && item.verify_status === 'confirmed'"
+          variant="secondary" @click="sharePublicItem">复制公开衣物链接</AppButton>
+        <input v-if="shareLink" class="control" readonly :value="shareLink" aria-label="公开衣物链接" @focus="$event.target.select()" />
         <AppButton variant="danger" :disabled="pending || removing" @click="showRemoval = true"
           >删除衣物</AppButton
         >

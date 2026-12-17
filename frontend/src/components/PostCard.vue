@@ -1,4 +1,5 @@
 <script setup>
+import PublishedTime from './PublishedTime.vue'
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { publicUserLocation } from '../router/community'
@@ -51,6 +52,7 @@ function measure(e) {
         <span v-else class="meta">{{ post.author?.nickname }}</span>
       </div>
       <PostActions :post="post" @update="$emit('update', $event)" @unavailable="$emit('unavailable')" />
+      <PublishedTime :value="post.created_at" />
     </div>
   </article>
 </template>

@@ -3,10 +3,10 @@ import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { describeError } from '../api/http'
 import { fetchProfileConnections, fetchNotifications, readPage, readAll } from '../api/profile'
+import { applyRead, pageUnread } from '../noticeRead'
 import { session } from '../api/session'
 import { conversations } from '../api/messages'
 import { fetchPost, fetchComments, fetchPublicUser } from '../api/community'
-import { readNotification } from '../api/profile'
 import FollowUserButton from '../components/FollowUserButton.vue'
 import { useRequest } from '../composables/useRequest'
 import { postLocation, publicUserLocation } from '../router/community'
@@ -25,7 +25,7 @@ const saved = {}
 const extra = ref({})
 const counts = ref({})
 let controller
-const unread = computed(() => data.value?.list?.filter((x) => !x.is_read).map((x) => x.id) || [])
+const unread = computed(() => pageUnread(data.value?.list))
 function switchTo(key) {
   saved[group.value] = { page: page.value, top: scrollY }
   setPage(saved[key]?.page || 1, key)
@@ -115,17 +115,28 @@ function setPage(number, key = group.value) {
   return router.replace({ path, query: { group: key, ...pageQuery(number) } })
 }
 
+let revision = 0
+let pendingRead
 async function load(autoRead = true) {
+  const current = ++revision
+  if (pendingRead) await pendingRead
+  if (!active || current !== revision || route.path !== path) return
   const result = await run(page.value)
-  if (!result || !active || route.path !== path) return
+  if (!result || !active || current !== revision || route.path !== path) return
   session.interactionUnread = result.unreadCount
   const last = Math.max(1, Math.ceil(result.total / result.pageSize))
   if (page.value > last) return setPage(last)
   counts.value = result.unreadCounts
   enrich(result.list)
   await nextTick()
-  if (autoRead && active && result === data.value)
-    window.scrollTo(0, saved[group.value]?.page === page.value ? saved[group.value].top : 0)
+  if (!autoRead || !active || current !== revision || result !== data.value) return
+  window.scrollTo(0, saved[group.value]?.page === page.value ? saved[group.value].top : 0)
+  if (group.value === 'comments') return
+  // Wait for a paint. Never mark a page replaced before it could be seen.
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  if (!active || document.hidden || current !== revision || route.path !== path || result !== data.value) return
+  const ids = pageUnread(result.list, group.value)
+  if (ids.length) mark(ids, true)
 }
 watch(
   [page, group],
@@ -139,24 +150,26 @@ watch(
   { immediate: true },
 )
 
-async function mark(ids) {
-  if (markingId.value) return
-  markingId.value = ids ? 'page' : 'all'
+function mark(ids, automatic = false) {
+  if (pendingRead || busy.value) return
+  const current = revision
+  const key = group.value
+  const viewer = session.viewerVersion
+  markingId.value = automatic ? 'auto' : ids ? 'page' : 'all'
   mutationError.value = ''
-  try {
-    const result = ids
-      ? ids.length === 1
-        ? await readNotification(ids[0])
-        : await readPage(ids)
-      : await readAll()
-    if (!active) return
-    session.interactionUnread = result.unreadCount ?? session.interactionUnread
-    if (active) await load(false)
-  } catch (problem) {
-    if (active && problem.kind !== 'stale') mutationError.value = describeError(problem)
-  } finally {
+  pendingRead = (ids ? readPage(ids) : readAll()).then(result => {
+    if (viewer !== session.viewerVersion) return
+    session.interactionUnread = result.unreadCount
+    if (!active || current !== revision) return
+    const updated = applyRead(data.value?.list || [], counts.value, key, ids)
+    counts.value = updated.counts
+    if (data.value) data.value = { ...data.value, list: updated.list }
+  }).catch(problem => {
+    if (active && current === revision && problem.kind !== 'stale') mutationError.value = describeError(problem)
+  }).finally(() => {
+    pendingRead = null
     markingId.value = ''
-  }
+  })
 }
 
 function location(row) {
@@ -173,12 +186,6 @@ function location(row) {
   return target
 }
 function remember(row) {
-  if (!row.is_read && group.value === 'likes')
-    readNotification(row.id)
-      .then((r) => {
-        if (r?.unreadCount != null) session.interactionUnread = r.unreadCount
-      })
-      .catch(() => {})
   session.notificationTarget =
     group.value === 'comments' && !row.is_read
       ? { id: row.id, post: row.target_id, comment: row.comment_id || '' }
@@ -209,7 +216,7 @@ function remember(row) {
             v-for="(label, key) in groups"
             :key="key"
             :aria-pressed="key === group"
-            :disabled="!!markingId"
+            :disabled="!!markingId && markingId !== 'auto'"
             @click="switchTo(key)"
           >
             {{ label }}<b v-if="counts[key]">{{ counts[key] > 99 ? '99+' : counts[key] }}</b>
@@ -277,14 +284,14 @@ function remember(row) {
         <nav v-if="data.total > data.pageSize" class="section spread" aria-label="通知分页">
           <AppButton
             variant="secondary"
-            :disabled="page <= 1 || busy || !!markingId"
+            :disabled="page <= 1 || busy || (!!markingId && markingId !== 'auto')"
             @click="setPage(page - 1)"
             >上一页</AppButton
           >
           <p class="meta">第 {{ page }} 页 · 共 {{ data.total }} 条</p>
           <AppButton
             variant="secondary"
-            :disabled="page * data.pageSize >= data.total || busy || !!markingId"
+            :disabled="page * data.pageSize >= data.total || busy || (!!markingId && markingId !== 'auto')"
             @click="setPage(page + 1)"
             >下一页</AppButton
           >

@@ -31,7 +31,7 @@ async function generate() {
         e.status === 409
           ? '短片正在制作，请稍后再试'
           : e.status === 503
-            ? '短片渲染服务暂不可用'
+            ? '短片渲染服务暂不可用，请稍后重试。'
             : describeError(e)
   } finally {
     if (request === current) busy.value = false
@@ -43,8 +43,10 @@ watch(open, (value) => {
 onScopeDispose(clear)
 </script>
 <template>
-  <button class="button secondary" type="button" @click="open = true">衣橱短片</button>
-  <AppSheet v-model="open" title="衣橱配乐短片">
+  <button class="button secondary recap-entry" type="button" @click="open = true">
+    <AppIcon name="hanger" />衣橱映记
+  </button>
+  <AppSheet v-model="open" title="衣橱映记">
     <div class="stack recap">
       <div v-if="!url" class="recap-symbol" :class="{ rendering: busy }"><AppIcon name="hanger" /></div>
       <p>使用已确认入库的衣物照片生成配乐短片。制作需要一些时间。</p>
@@ -64,3 +66,11 @@ onScopeDispose(clear)
     </div>
   </AppSheet>
 </template>
+<style scoped>
+.wardrobe-banner-actions .recap-entry.button {
+  background: var(--oat);
+  color: var(--ink);
+  border-radius: 24px;
+  font-weight: 600;
+}
+</style>

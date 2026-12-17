@@ -12,7 +12,7 @@ export function communityQuery(values) {
 }
 
 function localReturn(value) {
-  return typeof value === 'string' && /^\/(home|posts\/[\w-]+|users\/[\w-]+|profile(?:\/(following|followers|notifications|posts|likes|favorites))?)(?:\?|$)/.test(value)
+  return typeof value === 'string' && /^\/(home|messages\/[\w-]+|posts\/[\w-]+|users\/[\w-]+|profile(?:\/(following|followers|notifications|posts|likes|favorites))?)(?:\?|$)/.test(value)
     ? value : undefined
 }
 

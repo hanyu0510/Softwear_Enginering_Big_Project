@@ -26,7 +26,12 @@ function generate() {
 const body = ref()
 const imageKey = ref(0)
 const generating = computed(() => screen.value === 'generate')
-const date = value => new Date(value).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
+// SQLite drops the offset of the visualization service's UTC timestamps.
+function date(value) {
+  if (!value) return ''
+  const instant = new Date(/(?:Z|[+-]\d\d:?\d\d)$/i.test(value) ? value : value + 'Z')
+  return Number.isFinite(+instant) ? instant.toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+}
 const picture = url => /^\/api\/v1\/uploads\/[\w-]+$/.test(url) ? url : ''
 const title = computed(() => generating.value ? '穿搭效果图' : screen.value === 'history' ? '效果图历史' : '效果图详情')
 let opener

@@ -6,7 +6,7 @@ const key = 'yida.access'
 const prefix = '/api/v1'
 export const session = reactive({
   token: sessionStorage.getItem(key) || '', user: null, dictionary: null, config: null,
-  interactionUnread: null, dmUnread: null, notificationTarget: null,
+  interactionUnread: null, dmUnread: null, notificationTarget: null, chatReturn: null,
   epoch: 0, viewerVersion: 0, ready: false, expired: false, message: '', detailsError: '',
 })
 let changePending = false
@@ -23,7 +23,7 @@ function storeToken(token) {
 function clearIdentity() {
   clearRecommendationRequestStorage()
   session.viewerVersion++
-  session.notificationTarget = session.interactionUnread = session.dmUnread = null
+  session.chatReturn = session.notificationTarget = session.interactionUnread = session.dmUnread = null
   storeToken('')
   session.user = session.dictionary = session.config = null
   session.detailsError = ''

@@ -61,6 +61,10 @@ export function visualizationError(error, operation) {
 
 export function taskFailure(task) {
   const { code, message } = task.error || {}
+  if (code === 'PROVIDER_NOT_CONFIGURED') return '人物效果图服务尚未配置，可以切换到单品拼贴。'
+  if (code === 'INTERRUPTED' || code === 'PROVIDER_TIMEOUT') {
+    return (message || '服务中断，生成结果未确认。') + ' 请先核对历史与费用，不会自动重试。'
+  }
   if (code === 'DAILY_LIMIT') return '今日图像调用额度已用完。' + (message || '')
   return message || code || '生成失败，请查看任务记录。'
 }

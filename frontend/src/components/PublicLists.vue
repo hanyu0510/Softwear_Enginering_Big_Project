@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, onMounted, onScopeDispose } from 'vue'
 import { publicList } from '../api/profile'
 import { useRequest } from '../composables/useRequest'
 import PublicUserRow from './PublicUserRow.vue'
@@ -17,6 +17,7 @@ const size = 8
 let applied = ''
 const { data, error, failure, busy, run, cancel } = useRequest(signal =>
   publicList(props.id, section.value, { page: page.value, pageSize: size, keyword: applied }, signal))
+const privateList = computed(() => failure.value?.status === 403 && failure.value.code === 40301)
 function load(number = page.value) {
   cancel()
   page.value = number
@@ -28,6 +29,12 @@ function select(key) {
   keyword.value = applied = ''
   if (section.value) load(1)
 }
+// The public profile has no privacy flags. Revalidate the open list after returning to the tab.
+function refreshVisible() {
+  if (!document.hidden && section.value && !busy.value) load()
+}
+onMounted(() => document.addEventListener('visibilitychange', refreshVisible))
+onScopeDispose(() => document.removeEventListener('visibilitychange', refreshVisible))
 function search() {
   applied = keyword.value.trim()
   load(1)
@@ -44,7 +51,7 @@ function search() {
       <AppButton type="submit" :busy="busy">搜索</AppButton>
     </form>
     <StatusPanel v-if="busy" loading title="正在读取列表" />
-    <StatusPanel v-else-if="error" retry :title="failure?.status === 403 ? '对方未公开该列表' : failure?.status === 404 ? '用户或内容不可用' : '读取失败'" :message="error" @retry="load()" />
+    <StatusPanel v-else-if="error" retry :title="privateList ? '对方未公开该列表' : failure?.status === 403 ? '无权查看该列表' : failure?.status === 404 ? '用户或内容不可用' : '读取失败'" :message="privateList ? '' : error" @retry="load()" />
     <template v-else-if="data">
       <p v-if="!data.list.length" class="meta">暂无匹配内容</p>
       <div v-else-if="section === 'favorites'" class="favorites">

@@ -93,11 +93,11 @@ function go(number) {
           <dl class="public-counts">
             <div>
               <dt>关注</dt>
-              <dd>{{ typeof followingCount === 'number' ? followingCount : '未公开' }}</dd>
+              <dd>{{ typeof followingCount === 'number' ? followingCount : '—' }}</dd>
             </div>
             <div>
               <dt>粉丝</dt>
-              <dd>{{ user.follower_count ?? '未公开' }}</dd>
+              <dd>{{ user.follower_count ?? '—' }}</dd>
             </div>
             <div>
               <dt>公开作品</dt>
