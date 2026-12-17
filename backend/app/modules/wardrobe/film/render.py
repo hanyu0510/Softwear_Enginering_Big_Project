@@ -14,11 +14,9 @@ FPS = 30
 
 
 def render(story, dest: Path, width=720, *, sheet=False):
-    indices = set(story.gallery + [story.highlight])
-    indices.update(i for _, i in story.seasons if i is not None)
     net = segmenter()
     photos = {}
-    for i in sorted(indices):
+    for i in story.selected():
         item = story.items[i]
         try:
             photos[i] = sticker(item.photo, net, item.category)

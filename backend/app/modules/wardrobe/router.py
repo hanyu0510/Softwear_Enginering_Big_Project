@@ -489,7 +489,7 @@ def create_wardrobe_recap(
     dest = recap.film_path(settings, user_id, story)
     cached = dest.is_file()
     db.rollback()  # Release the SQLite read transaction during CPU rendering.
-    recap.generate(story, dest)
+    recap.generate(story, dest, settings)
     return success(request, {"url": "/api/v1/wardrobe/recap/video", "cached": cached})
 
 

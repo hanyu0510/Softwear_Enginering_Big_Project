@@ -1,5 +1,3 @@
-from collections import Counter
-
 import skia
 from math import cos, sin, tau
 
@@ -31,10 +29,10 @@ class Film(Stage):
         self.story = story
         self.pieces = story.items
         self.ids = story.gallery
-        self.colors = Counter(i.color for i in story.items if i.color)
+        self.colors = story.colors
         self.main = next(iter(self.colors.most_common(1)), ("", 0))
         self.color_ids = [i for i in reversed(images) if self.pieces[i].color == self.main[0]]
-        self.kinds = len({piece.category for piece in story.items})
+        self.kinds = story.kinds
 
     def frame(self, t):
         if t < 3:
@@ -108,7 +106,7 @@ class Film(Stage):
         self.box(0, 138, 109, 151, ORANGE, 14)
         self.box(0, 138, 109, 151, INK, 14, 5)
         self.circle(0, 80, 7, INK)
-        self.label(f"{len(self.pieces):02}", 0, 130, 66, WHITE, "number", 92)
+        self.label(f"{self.story.total:02}", 0, 130, 66, WHITE, "number", 92)
         self.label("PIECES", 0, 186, 16, WHITE, "en")
         self.end()
         self.end()
@@ -126,14 +124,14 @@ class Film(Stage):
             self.circle(0, 0, 319, "EFDFBD", 2)
             self.circle(0, 0, 276, BLUE, 2)
             self.circle(0, 0, 205, LIME)
-            self.label(f"{len(self.pieces):02d}", 0, -34, 266, BLUE, "number", 330)
+            self.label(f"{self.story.total:02d}", 0, -34, 266, BLUE, "number", 330)
             self.label("件衣物", 0, 118, 39, INK)
             self.end()
             self.label("我的衣橱里有", 360, 175-330*k, 54, INK)
             self.label("T H E    C O L L E C T I O N", 360, 1132+300*k, 20, BLUE, "en")
         if k > 0:
             self.label(f"一共 {self.kinds} 个类别", 360, -120+312*k, 66, INK)
-            self.label("按类别排排站" if len(self.pieces) <= n else f"最近入库的 {n} 件", 360, 1360-203*k, 32, BLUE)
+            self.label("按类别排排站" if self.story.total <= n else f"最近入库的 {n} 件", 360, 1360-203*k, 32, BLUE)
         for j, i in enumerate(self.ids):
             a = tau*(j/n-.25)+t*.47
             b = pop((t-j*.047)/.48)
