@@ -1,0 +1,545 @@
+.yida .t-button::after {
+  border-radius: inherit;
+  border: none;
+}
+.yida .events .meta {
+  margin-left: 7px;
+}
+.yida .screen.wardrobe-screen,
+.yida .saved-library {
+  width: 100%;
+  max-width: 1580px;
+}
+.yida .wardrobe-banner.compact-banner,
+.yida .outfit-library-heading {
+  background: none;
+  padding: 4px 0 20px;
+  border: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.yida .wardrobe-banner-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.yida .wardrobe-banner-actions .icon-button {
+  background: white;
+}
+.yida .closet-menu {
+  background: white;
+  padding: 12px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+  animation: yida-enter 0.2s;
+}
+.yida .wardrobe-section-nav {
+  border: none;
+  gap: 24px;
+  max-width: 100%;
+  overflow: auto;
+  margin-bottom: 14px;
+}
+.yida .wardrobe-section-nav a {
+  position: relative;
+  white-space: nowrap;
+  padding: 0 3px;
+  border: none;
+  font-size: 16px;
+}
+.yida .wardrobe-section-nav a[aria-current='page']:after {
+  content: '';
+  position: absolute;
+  inset: auto 30% 0;
+  height: 4px;
+  background: #e28bcb;
+  border-radius: 6px;
+}
+.yida .wardrobe-modes {
+  margin: 0;
+  justify-content: end;
+  gap: 6px;
+}
+.yida .wardrobe-modes button {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: none;
+  background: none;
+}
+.yida .wardrobe-modes button[aria-pressed='true'] {
+  background: var(--oat);
+  border-radius: 24px;
+}
+.yida .wardrobe-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  padding: 0;
+  border: 0;
+  margin: 0 0 18px;
+}
+.yida .wardrobe-controls .underline-nav {
+  order: 2;
+  flex: 1 0 100%;
+  overflow: auto;
+  white-space: nowrap;
+  border: none;
+  gap: 5px;
+}
+.yida .wardrobe-controls .underline-nav button,
+.yida .choice {
+  flex: none;
+  border: 0;
+  min-height: 38px;
+  padding: 0 16px;
+  background: none;
+  border-radius: 30px;
+  color: var(--ink);
+}
+.yida :is(.wardrobe-controls .underline-nav button, .choice)[aria-pressed='true'] {
+  color: white;
+  background: var(--ink);
+}
+.yida .wardrobe-search {
+  max-width: 490px;
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.yida .wardrobe-search input {
+  background: white;
+  border-radius: 30px;
+  min-width: 0;
+  flex: 1;
+}
+.yida .wardrobe-search .button {
+  border: none;
+  white-space: nowrap;
+}
+.yida .wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: 18px;
+  align-items: stretch;
+  position: relative;
+}
+.yida .wardrobe-grid .item-card {
+  position: relative;
+  min-width: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background: white;
+  border: none;
+  padding: clamp(10px, 1.15vw, 18px);
+}
+.yida .wardrobe-grid .item-card > a {
+  display: block;
+  min-width: 0;
+}
+.yida .wardrobe-grid .item-image {
+  background: white;
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.yida .wardrobe-grid .item-image img,
+.yida .item-detail-photo img,
+.yida .item-form-media img,
+.yida .recognition-preview img,
+.yida .preview-image img {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.32s var(--ease);
+}
+.yida .wardrobe-grid .item-image:hover img {
+  transform: scale(1.04);
+}
+.yida .item-card-copy {
+  padding: 10px 0 0;
+  margin: 0;
+}
+.yida .item-card-copy :is(h2, h3) {
+  font-size: 14px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.55;
+  margin: 0 0 3px;
+  overflow-wrap: anywhere;
+}
+.yida .item-card .fav-item {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 36px;
+  height: 36px;
+  background: #faf9fcdd;
+  min-height: 36px;
+  min-width: 36px;
+}
+.yida .fav-item .icon {
+  width: 18px;
+}
+.yida .fav-item[aria-pressed='true'] .icon {
+  color: #db4080;
+  fill: currentColor;
+  animation: yida-like 0.2s;
+}
+.yida .wardrobe-grid .reorder-leave-active {
+  position: absolute;
+  pointer-events: none;
+  max-width: 18%;
+}
+.yida .batch-toolbar {
+  background: white;
+  top: 8px;
+  box-shadow: 0 7px 24px #210b1d12;
+}
+.yida .batch-selected {
+  outline: 2px solid var(--pink);
+}
+.yida
+  :is(
+    .item-detail-layout,
+    .item-form-layout,
+    .intake-layout,
+    .recognition-upload,
+    .search-reference,
+    .batch-reference,
+    .candidate-copy,
+    .audit-details,
+    .editor-panel,
+    .insights-panel
+  ) {
+  background: white;
+  border: none;
+  border-radius: 24px;
+  padding: clamp(16px, 2vw, 32px);
+  min-width: 0;
+}
+.yida .item-detail-layout,
+.yida .item-form-layout,
+.yida .recognition-upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 44px);
+  align-items: start;
+}
+.yida .item-form-screen {
+  max-width: 1210px;
+}
+.yida .item-detail-layout .attributes {
+  background: #faf9fc;
+  border: none;
+  padding: 18px;
+  border-radius: 18px;
+}
+.yida .item-detail-layout .item-detail-photo,
+.yida .item-form-layout .upload-preview,
+.yida .recognition-photo .recognition-preview {
+  background: white;
+  max-height: 68dvh;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 18px;
+}
+.yida .item-form-fields .border-section {
+  padding-top: 0;
+  margin-top: 0;
+  border: none;
+}
+.yida .upload-drop {
+  background: var(--paper);
+  min-height: clamp(200px, 40dvh, 430px);
+  border: none;
+  border-radius: 22px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+}
+.yida .upload-drop .icon,
+.yida .option-icon,
+.yida .recap-symbol .icon {
+  width: 58px;
+  height: 58px;
+  padding: 14px;
+  background: var(--oat);
+  color: var(--ink);
+  border-radius: 50%;
+}
+.yida .intake-layout {
+  display: grid;
+  gap: 22px;
+}
+.yida .intake-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.yida .intake-option {
+  background: #faf9fc;
+  border: 0;
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+}
+.yida .intake-option:hover {
+  background: var(--oat);
+}
+.yida .intake-option .option-icon {
+  display: grid;
+  place-items: center;
+}
+.yida .recognition-photo,
+.yida .recap-symbol {
+  position: relative;
+  overflow: hidden;
+}
+.yida .scanning:after,
+.yida .rendering:after {
+  content: '';
+  background: #e36fbe;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  animation: yida-scan 1.4s ease-in-out infinite alternate;
+}
+@keyframes yida-scan {
+  to {
+    top: 90%;
+  }
+}
+.yida .recap-symbol {
+  padding: 36px;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+}
+.yida .recap video {
+  border-radius: 16px;
+}
+.yida .candidate-grid {
+  gap: 18px;
+}
+.yida .candidate-copy {
+  border-radius: 0 0 18px 18px;
+}
+.yida .insights-screen .audit-count,
+.yida .insights-switch a {
+  border: none;
+  background: white;
+  border-radius: 18px;
+  transition: background 0.2s;
+}
+.yida .insights-screen .audit-count[aria-pressed='true'],
+.yida .insights-screen .insights-switch a[aria-current='page'] {
+  background: var(--ink);
+  color: white;
+}
+.yida .insights-switch {
+  border: none;
+}
+.yida .distribution-track {
+  background: var(--paper);
+}
+.yida .outfit-covers {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.yida .saved-stage {
+  padding: 20px;
+  background: white;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  margin: 16px auto 24px;
+}
+.yida .saved-stage .outfit-preview {
+  height: min(56dvh, 520px);
+  width: min(100%, 670px);
+  max-width: 100%;
+  margin: auto;
+}
+.yida .editor-screen .editor-panel {
+  padding: 20px;
+}
+.yida .editor-screen .editor-preview {
+  border: none;
+  background: #faf9fc;
+  border-radius: 18px;
+}
+.yida .editor-screen .editor-footer {
+  bottom: calc(var(--bottom) + var(--safe-bottom));
+}
+.yida .editor-fields .choice,
+.yida .item-form-fields .choice {
+  background: var(--paper);
+}
+.yida .editor-fields .choice[aria-pressed='true'],
+.yida .item-form-fields .choice[aria-pressed='true'] {
+  background: var(--oat);
+  color: var(--ink);
+}
+@media (min-width: 1100px) {
+  .yida .wardrobe-screen > .wardrobe-modes {
+    margin-top: -54px;
+  }
+  .yida .wardrobe-screen > .wardrobe-controls {
+    margin-top: 10px;
+  }
+  .yida .wardrobe-screen > .wardrobe-controls .underline-nav {
+    flex: auto;
+    order: 0;
+  }
+}
+@media (max-width: 1099px) {
+  .yida .wardrobe-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .yida .wardrobe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .yida .wardrobe-grid .item-card {
+    border-radius: 17px;
+    padding: 10px;
+  }
+  .yida .item-card-copy h2 {
+    font-size: 13px;
+  }
+  .yida .wardrobe-section-nav {
+    gap: 14px;
+    justify-content: start;
+  }
+  .yida .wardrobe-section-nav a {
+    font-size: 14px;
+  }
+  .yida .wardrobe-banner.compact-banner .display {
+    font-size: 21px;
+  }
+  .yida .wardrobe-banner-actions .button,
+  .yida .wardrobe-search .button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .yida .wardrobe-search {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .yida .wardrobe-search .control {
+    width: 0;
+  }
+  .yida .wardrobe-modes {
+    justify-content: start;
+  }
+  .yida .wardrobe-controls .underline-nav button {
+    font-size: 13px;
+    padding: 0 12px;
+  }
+  .yida .wardrobe-controls {
+    margin-top: 8px;
+  }
+  .yida :is(.item-detail-layout, .item-form-layout) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .yida .item-form-layout .upload-preview,
+  .yida .item-detail-layout .item-detail-photo {
+    max-height: 45dvh;
+  }
+  .yida .wardrobe-grid .reorder-leave-active {
+    max-width: 47%;
+  }
+  .yida .saved-stage .outfit-preview {
+    height: 320px;
+  }
+  .yida .editor-screen .editor-panel {
+    padding: 12px;
+  }
+  .yida .batch-toolbar {
+    max-height: 38dvh;
+    overflow: auto;
+  }
+}
+@media (min-width: 881px) {
+  .yida:has(.compose-screen) .return-bar {
+    display: none;
+  }
+}
+.yida .saved-stage {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.yida .saved-stage .outfit-preview {
+  aspect-ratio: auto;
+  min-width: 0;
+  width: 100%;
+  max-width: 670px;
+}
+.yida .outfit-preview .preview-image,
+.yida .outfit-preview-tile,
+.yida .preview-cover {
+  background: white;
+}
+.yida .insights-screen .audit-count[aria-pressed='true'] :is(small, span, strong) {
+  color: white;
+}
+.yida .queue-list > .spread {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.yida .queue-list button.wrap {
+  min-width: 0;
+  text-align: start;
+}
+.yida .queue-list .selected-job {
+  border-left: 4px solid var(--pink);
+  padding-left: 12px;
+}
+/* Preserve a real text column even when lazy-loaded view styles arrive last. */
+@media (max-width: 1099px) {
+  .yida .intake .intake-layout,
+  .yida .intake .intake-options,
+  .yida .recognition-upload {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .yida .intake .intake-option {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  .yida .intake .intake-option > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .yida .intake .intake-option h2 { margin-bottom: 4px; }
+  .yida .recognition-upload .recognition-alternatives {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .yida .intake .intake-layout { grid-template-columns: minmax(0, 1fr) minmax(240px, 30%); }
+  .yida .intake .intake-option { display: flex; padding: clamp(14px, 1.4vw, 22px); height: 100%; }
+}

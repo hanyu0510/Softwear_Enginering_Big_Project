@@ -1,0 +1,59 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  buildVisualization, matchesTask, unavailable, waiting, canCompose, visualizationError, notDeployed,
+} from '../src/visualization.js'
+import { recommendationRequest } from '../src/recommendationConditions.js'
+
+const items = Array.from({length: 10}, (_, i) => ({ source: 'owned', id: 'item_' + i, available: true }))
+const plan = { id: 'rec_1', recommendationVersion: 'v1', items: items.slice(0, 3) }
+
+test('selected garments alone serialize without invented scene or style', () => {
+  const request = recommendationRequest({ sceneText: '', styleText: '', scope: 'owned', locks: [items[0]] })
+  assert.deepEqual(request, {
+    wardrobeScope: 'owned', sceneText: '', styleText: '', locked_items: [{ source: 'owned', id: 'item_0' }],
+  })
+})
+
+test('all three visualization styles retain the exact plan and owned garment set', () => {
+  for (const style of ['PIXEL_AVATAR', 'OUTFIT_COLLAGE', 'REALISTIC_MODEL']) {
+    const body = buildVisualization(plan, style)
+    assert.deepEqual(body.garmentIds, ['item_0', 'item_1', 'item_2'])
+    assert.equal(body.implementation, style === 'OUTFIT_COLLAGE' ? 'COMPOSITION' : 'HYBRID')
+    assert.equal(body.modelConsistency, style === 'REALISTIC_MODEL' ? 'PROMPT' : undefined)
+    assert.equal(body.forceRegenerate, false)
+    assert.equal(body.recommendationVersion, plan.recommendationVersion)
+    assert(matchesTask({ ...body, garmentIds: body.garmentIds.toReversed() }, body))
+    for (const change of [{ recommendationId: 'other' }, { recommendationVersion: 'v2' },
+      { garmentIds: ['extra'] }, { style: 'other' }]) assert(!matchesTask({ ...body, ...change }, body))
+  }
+})
+
+test('invalid input cannot start a visualization', () => {
+  for (const change of [{ id: '' }, { recommendationVersion: '' }, { items: [] },
+    { items: [items[0], items[0]] }, { items: [{ ...items[0], source: 'wish' }] },
+    { items: [{ ...items[0], available: false }] }, { items }]) {
+    assert.throws(() => buildVisualization({ ...plan, ...change }, 'PIXEL_AVATAR'))
+  }
+  assert.equal(unavailable({ ...plan, items }, 'REALISTIC_MODEL'), '')
+})
+
+test('poll only pending tasks, and recompose successful hybrids with subject assets', () => {
+  const hybrid = { status: 'SUCCESS', implementation: 'HYBRID', subjectImageUrl: '/api/v1/uploads/1' }
+  assert(canCompose(hybrid))
+  assert(!canCompose({ ...hybrid, subjectImageUrl: null }))
+  assert(!canCompose({ ...hybrid, implementation: 'COMPOSITION' }))
+  for (const status of ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED']) {
+    assert.equal(waiting({ status }), ['PENDING', 'PROCESSING'].includes(status))
+    assert.equal(canCompose({ ...hybrid, status }), status === 'SUCCESS')
+  }
+})
+
+test('missing collection, missing task and invalid references get distinct messages', () => {
+  const missing = { status: 404, code: 40401, message: '衣物不可用' }
+  assert.equal(visualizationError({ status: 404 }, 'history'), notDeployed)
+  assert.match(visualizationError(missing, 'detail'), /任务/)
+  assert.equal(visualizationError(missing, 'create'), missing.message)
+  for (const status of [401, 403, 409, 429, 503])
+    assert.notEqual(visualizationError({ status }, 'create'), notDeployed)
+})

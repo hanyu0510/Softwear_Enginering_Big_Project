@@ -1,3 +1,16 @@
+<script>
+// B5 throttles by mailbox across purposes. Never retain codes or passwords here.
+import { reactive } from 'vue'
+const cooldowns = reactive(new Map())
+function rememberCooldown(email, seconds) {
+  const until = Date.now() + seconds * 1000
+  cooldowns.set(email, until)
+  setTimeout(() => {
+    if (cooldowns.get(email) === until) cooldowns.delete(email)
+  }, seconds * 1000)
+}
+</script>
+
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { authConfig, emailCode } from '../api/session'
@@ -18,14 +31,13 @@ const code = ref('')
 const sending = ref(false)
 const problem = ref('')
 const now = ref(Date.now())
-const resend = ref(0)
 const expires = ref(0)
-const wait = computed(() => Math.max(0, Math.ceil((resend.value - now.value) / 1000)))
+const wait = computed(() => Math.max(0, Math.ceil(((cooldowns.get(address.value) || 0) - now.value) / 1000)))
 const timer = setInterval(() => { now.value = Date.now() }, 1000)
 onUnmounted(() => clearInterval(timer))
 watch(address, () => {
   code.value = problem.value = ''
-  expires.value = resend.value = 0
+  expires.value = 0
 })
 run()
 
@@ -41,10 +53,10 @@ async function request() {
   problem.value = ''
   try {
     const result = await emailCode(body)
-    if (body.email !== address.value) return
     if (!(result?.expiresIn > 0 && result.resendAfter >= 0)) throw Error('发送状态未知，请稍后重试')
     now.value = Date.now()
-    resend.value = now.value + result.resendAfter * 1000
+    rememberCooldown(body.email, result.resendAfter)
+    if (body.email !== address.value) return
     expires.value = now.value + result.expiresIn * 1000
     code.value = ''
   } catch (e) {
@@ -62,7 +74,7 @@ function fields() {
   problem.value = ''
   return { verificationCode: code.value }
 }
-defineExpose({ fields })
+defineExpose({ fields, clearCode: () => { code.value = '' } })
 </script>
 <template>
   <p v-if="busy" role="status">读取邮箱验证配置…</p>

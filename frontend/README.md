@@ -1,8 +1,14 @@
 # 衣搭前端运行与开发
 
-第四阶段分支为 `feature/frontend-phase4`，B4 为 `39e2dbb124111bd4a230eb9e3c0dc0fe61862ce8`。使用 Vue 3、Vite、Vue Router 和公共 FastAPI。下列步骤从已包含 IV-1 的工作区开始。[功能状态](docs/feature-status.md)
+第四阶段分支为 `feature/frontend-phase4`，IV-3 按 B5 `c155346f14b511521aa197884f611f35b75c97df` 对齐。使用 Vue 3、Vite、Vue Router 和公共 FastAPI。普通用户端使用独立的 `.yida` 样式作用域，管理端保留独立登录与权限。[功能状态](docs/feature-status.md)
 
 Windows 已验证 Python 3.13.4、Node.js 24.14.1、npm 11.11.0。前端依赖按锁文件安装。建议组员用同一工具版本开始联调。
+
+## IV-3 体验与检查
+
+普通用户的起点为 `/#/home`。游客可以关闭登录窗口浏览公开帖子，受保护操作会请求登录。登录后可在「我」中编辑资料及隐私，查看作品、点赞与收藏。桌面端从侧栏进入通知与私信，手机端使用顶部入口。衣橱内可切换已保存穿搭和心愿衣橱，右上角管理菜单提供批量操作和衣橱短片。
+
+开发时设置 `VITE_COURSE_DEMO=0` 和独立的 `YIDA_API_PORT`。运行 `npm.cmd test` 检查接口边界、媒体保护、危险写入门控和拼贴位置，运行 `npm.cmd run build` 检查生产产物。正式前端无需启动设计原型。不要向仓库添加测试账号、邮箱验证码、令牌、数据库或用户上传的文件。
 
 ## 启动公共后端
 

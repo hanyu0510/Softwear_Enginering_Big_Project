@@ -1,0 +1,493 @@
+.yida .notice-screen {
+  max-width: 1060px;
+}
+.yida .notice-screen > header {
+  margin: 8px 0 20px;
+}
+.yida .notice-paper,
+.yida .member-hero,
+.yida .account-block,
+.yida .public-profile .public-profile-hero,
+.yida .social-links {
+  background: white;
+  border-radius: 24px;
+  padding: clamp(18px, 2vw, 32px);
+  border: none;
+}
+.yida .notice-paper > .spread {
+  padding-bottom: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.yida .notice-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+}
+.yida .notice-tabs span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 33.3333%;
+  background: var(--paper);
+  border-radius: 30px;
+  transition: transform 0.3s var(--ease);
+}
+.yida .notice-tabs button {
+  border: 0;
+  background: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--muted);
+  padding: 0 20px;
+  position: relative;
+  gap: 5px;
+}
+.yida .notice-tabs button[aria-pressed='true'] {
+  font-weight: bold;
+  color: var(--ink);
+}
+.yida .notice-tabs b {
+  font-size: 11px;
+  min-width: 18px;
+  border-radius: 20px;
+  background: #bd285d;
+  color: white;
+  padding: 1px 4px;
+}
+.yida .events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  animation: yida-enter 0.2s;
+}
+.yida .events li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  min-height: 102px;
+  padding: 18px 0;
+}
+.yida .events li + li {
+  border-top: 1px solid var(--line);
+}
+.yida .event-image {
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
+}
+.yida .event-face {
+  position: relative;
+}
+.yida .event-face .avatar {
+  width: 52px;
+  height: 52px;
+}
+.yida .event-face:after {
+  position: absolute;
+  content: '';
+  top: 0;
+  right: 0;
+  border-radius: 50%;
+  background: #bd285d;
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 2px white;
+  transition: opacity 0.2s;
+  opacity: 0;
+}
+.yida .event-face.unread:after {
+  opacity: 1;
+}
+.yida .events .text-button {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--muted);
+}
+.yida .events p {
+  margin: 5px 0;
+}
+.yida .events .button {
+  min-width: 104px;
+}
+.yida .inbox {
+  display: grid;
+  grid-template-columns: minmax(260px, 29%) minmax(0, 1fr);
+  background: white;
+  overflow: hidden;
+  border-radius: 24px;
+  height: calc(100dvh - 56px);
+  max-width: 1460px;
+}
+.yida .chat-index {
+  min-height: 0;
+  overflow: auto;
+}
+.yida .thread-list {
+  padding: 24px;
+  align-content: start;
+  gap: 8px;
+  overflow: auto;
+}
+.yida .thread-list .thread {
+  padding: 14px 9px;
+  border: none;
+  border-radius: 16px;
+}
+.yida .thread-list .thread:hover,
+.yida .thread-list .thread.selected {
+  background: var(--paper);
+}
+.yida .chat-idle,
+.yida .chat-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+.yida .chat-idle {
+  justify-content: center;
+  background: #faf9fc;
+}
+.yida .chat-pane > .spread {
+  padding: 0 20px;
+}
+.yida .chat-pane .timeline {
+  flex: 1;
+  height: auto;
+  min-height: 120px;
+  border: 0;
+  border-radius: 0;
+  background: #faf9fc;
+  padding: 20px;
+  gap: 20px;
+}
+.yida .timeline article {
+  animation: yida-enter 0.18s;
+  max-width: min(75%, 580px);
+}
+.yida .timeline time {
+  font-size: 10px;
+  color: var(--muted);
+}
+.yida .chat-image {
+  display: block;
+  border-radius: 12px;
+  border: 0;
+  overflow: hidden;
+  padding: 0;
+  background: none;
+}
+.yida .chat-input {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  gap: 10px;
+  border-radius: 20px;
+  margin: 10px;
+  border: 2px solid var(--line);
+}
+.yida .chat-input:focus-within {
+  border-color: var(--pink);
+}
+.yida .chat-input textarea.control {
+  border: 0;
+  box-shadow: none;
+  padding: 8px;
+  background: none;
+  resize: none;
+}
+.yida .chat-input .spread {
+  gap: 10px;
+  flex: none;
+}
+.yida .chat-input label {
+  padding: 8px;
+  background: var(--paper);
+  cursor: pointer;
+  border-radius: 50%;
+}
+.yida .member-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 26px;
+  align-items: center;
+  padding: clamp(22px, 3vw, 46px);
+}
+.yida .member-hero > .avatar,
+.yida .public-profile .public-profile-avatar {
+  width: 118px;
+  height: 118px;
+}
+.yida .member-copy > p {
+  margin: 10px 0;
+  white-space: pre-wrap;
+}
+.yida .member-stats,
+.yida .member .interaction-counts {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.yida .member .profile-interactions {
+  border: none;
+  padding-top: 10px;
+}
+.yida .member .profile-interactions h2,
+.yida .member .profile-interactions h3 {
+  display: none;
+}
+.yida .member .interaction-counts > div {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 5px;
+  border: none;
+  padding: 0;
+}
+.yida .member .interaction-counts dd {
+  font: bold 15px var(--sans);
+}
+.yida .member-actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px;
+}
+.yida .member-actions .icon-button {
+  background: var(--paper);
+}
+.yida .profile-sections {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  width: min(100%, 330px);
+  margin: 20px 0 16px;
+}
+.yida .profile-sections button {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--muted);
+  min-height: 44px;
+  padding: 0;
+  transition: color .18s;
+}
+.yida .profile-sections button[aria-pressed='true'] {
+  font-weight: bold;
+  color: var(--ink);
+}
+.yida .profile-sections span {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 33.333333%;
+  transition: transform .23s var(--ease);
+}
+.yida .profile-sections span::after {
+  content: '';
+  display: block;
+  margin: auto;
+  width: 32px;
+  height: 3px;
+  background: var(--pink);
+  border-radius: 4px;
+}
+.yida .profile-posts-screen { container-type: inline-size; }
+.yida .profile-posts-screen .profile-search-area {
+  max-width: 550px;
+  margin: 0 0 22px;
+}
+.yida .profile-search .control {
+  background: white;
+  border-radius: 30px;
+}
+.yida .profile-post-grid,
+.yida .public-profile .public-works {
+  display: block;
+  columns: 4;
+  column-gap: var(--gap);
+  list-style: none;
+  padding: 0;
+}
+.yida :is(.profile-post-grid, .public-works) .post-card {
+  break-inside: avoid;
+  margin-bottom: 18px;
+}
+.yida .account-block {
+  margin: 16px auto;
+  display: grid;
+  gap: 18px;
+}
+.yida .account-block .section {
+  margin-top: 0;
+  border: none;
+  padding-top: 0;
+}
+.yida .social-links {
+  padding-block: 12px;
+  justify-content: end;
+  margin-top: 8px;
+}
+.yida .public-user-row {
+  border: none;
+  border-radius: 0;
+  background: white;
+  padding: 15px 14px;
+}
+.yida .public-user-row + .public-user-row {
+  border-top: 1px solid var(--line);
+}
+.yida .community-people {
+  max-width: 860px;
+  margin: 12px auto;
+  border-radius: 24px;
+  overflow: hidden;
+}
+@media (max-width: 1040px) {
+  .yida .public-profile .public-works {
+    columns: 3;
+  }
+  .yida .member-hero {
+    grid-template-columns: auto 1fr;
+  }
+  .yida .member-actions {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .yida .notice-paper {
+    padding: 12px;
+  }
+  .yida .notice-tabs {
+    width: 100%;
+  }
+  .yida .notice-tabs button {
+    font-size: clamp(11px, 3.35vw, 14px);
+    gap: 3px;
+    padding: 0;
+  }
+  .yida .notice-paper > .spread {
+    padding: 0;
+    gap: 0;
+    justify-content: end;
+  }
+  .yida .events li {
+    gap: 10px;
+    font-size: 13px;
+    padding: 16px 0;
+  }
+  .yida .event-face .avatar {
+    width: 39px;
+    height: 39px;
+  }
+  .yida .event-image {
+    width: 46px;
+    height: 54px;
+  }
+  .yida .events .button {
+    min-width: 68px;
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .yida .notice-screen .text-button {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+  .yida .notice-screen > header {
+    margin: 0 0 10px;
+  }
+  .yida .inbox {
+    display: block;
+    height: auto;
+  }
+  .yida .chat-idle,
+  .yida .has-chat .chat-index {
+    display: none;
+  }
+  .yida .inbox.has-chat {
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .yida .chat-pane {
+    height: 100%;
+    padding-bottom: var(--safe-bottom);
+  }
+  .yida .chat-input {
+    margin: 6px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .yida .chat-input .button {
+    padding: 0 12px;
+  }
+  .yida .thread-list {
+    padding: 14px;
+  }
+  .yida .member-hero {
+    gap: 14px;
+    padding: 16px;
+    grid-template-columns: 66px 1fr;
+  }
+  .yida .member-hero > .avatar,
+  .yida .public-profile .public-profile-avatar {
+    width: 66px;
+    height: 66px;
+  }
+  .yida .member-copy {
+    display: contents;
+  }
+  .yida .member-copy > :not(h1) {
+    grid-column: 1/-1;
+  }
+  .yida .member-copy > p {
+    margin: 0;
+  }
+  .yida .member .interaction-counts,
+  .yida .member-stats {
+    gap: 12px;
+    font-size: 13px;
+  }
+  .yida .member-actions {
+    gap: 4px;
+  }
+  .yida .member-actions .button {
+    padding: 0 12px;
+  }
+  .yida .member-actions .text-button {
+    font-size: 12px;
+  }
+  .yida .public-profile .public-works {
+    columns: 2;
+  }
+  .yida .profile-sections button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .yida .public-profile .public-profile-hero {
+    padding: 14px;
+    gap: 12px;
+  }
+  .yida .public-profile-hero .follow-control {
+    grid-column: 1/-1;
+  }
+  .yida .account-block {
+    padding: 16px;
+  }
+}
+.yida .profile-post-grid { columns: 2; animation: yida-enter .18s; }
+@container (min-width: 630px) {
+  .yida .profile-post-grid { columns: 3; }
+}
+@container (min-width: 910px) {
+  .yida .profile-post-grid { columns: 4; }
+}
+@container (min-width: 1250px) {
+  .yida .profile-post-grid { columns: 5; }
+}
