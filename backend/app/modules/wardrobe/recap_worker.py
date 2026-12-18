@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.core.errors import ApiError
-from .recap import CATEGORIES, Piece, Story
+from .recap import CATEGORIES, WALL_LIMIT, Piece, Story
 from .recap_remote import MAX_REQUEST, MAX_VIDEO, ROUTE
 
 Index = Annotated[int, Field(ge=0, lt=14)]
@@ -42,6 +42,8 @@ class Job(BaseModel):
     gallery: list[Index] = Field(min_length=1, max_length=9)
     seasons: list[tuple[Count, Index | None]] = Field(min_length=4, max_length=4)
     highlight: Index
+    categories: dict[str, Count] = Field(default_factory=dict, max_length=8)
+    wall: list[Annotated[str, Field(max_length=250_000)]] = Field(default_factory=list, max_length=WALL_LIMIT)
 
     def story(self, folder: Path) -> Story:
         refs = set(self.gallery + [self.highlight])
@@ -59,8 +61,21 @@ class Job(BaseModel):
                     raise ValueError("Invalid photo")
                 photo.convert("RGBA").save(path, compress_level=1)
             pieces.append(Piece(card.name, card.category, card.color, (), card.favorite, path))
+        if self.wall and (not 15 <= len(self.wall) <= self.total or
+                          len(self.categories) != self.kinds or
+                          sum(self.categories.values()) != self.total or
+                          any(c not in CATEGORIES.values() or not n for c, n in self.categories.items())):
+            raise ValueError("Invalid wall")
+        wall = []
+        for j, encoded in enumerate(self.wall):
+            path = folder / f"wall-{j}.png"
+            with Image.open(BytesIO(b64decode(encoded, validate=True)), formats=["WEBP"]) as photo:
+                if max(photo.size) > 224 or getattr(photo, "is_animated", False):
+                    raise ValueError("Invalid thumbnail")
+                photo.convert("RGBA").save(path, compress_level=1)
+            wall.append(path)
         return Story(pieces, self.gallery, self.seasons, self.highlight, "",
-                     self.total, self.kinds, Counter(self.colors))
+                     self.total, self.kinds, Counter(self.colors), Counter(self.categories), wall)
 
 
 def _render(raw: bytearray) -> Response:

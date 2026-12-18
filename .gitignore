@@ -14,3 +14,6 @@ __pycache__/
 /outfit_visualization_test/
 /backend/outfit_visualization_test/
 *.local.json
+wardrobe-pair*.json
+host.key
+tunnel.key

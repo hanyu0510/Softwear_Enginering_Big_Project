@@ -115,9 +115,28 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 ### 衣橱映记
 
-登录后调用 `POST /api/v1/wardrobe/recap`，无需请求体。后端根据本人的已确认衣物生成 26 秒竖屏 MP4，至少要有一张可用的衣物照片。件数按全部已确认衣物统计，画廊最多展示最近的 9 件有图衣物。颜色和季节以衣物标签为准。
+登录后调用 `POST /api/v1/wardrobe/recap`，无需请求体。后端根据本人的已确认衣物生成竖屏 MP4，至少要有一张可用的衣物照片。总件数、类别、颜色和季节按全部已确认衣物统计。画廊从整个衣橱选出最多 9 件，优先覆盖不同类别、款式和颜色。另有四季和常用单品特写。有至少 4 件带图衣物且完全没有季节标签时，四季页改为单品展示，不推测季节。
+
+基础版 26 秒。使用本地渲染或下方配对服务时，有至少 15 件带图衣物会自动生成 38 秒版，增加分类数量动画和翻页照片墙。照片墙最多展示 36 张缩略图，优先挑选正片特写以外的照片。配对生成仅额外传输分类计数和这些去除元数据的缩略图，最长边 224 像素。旧版外部渲染服务沿用原有协议与时长。
 
 首次请求同步生成，请预留渲染时间。成功后按 `data.url` 请求 `GET /api/v1/wardrobe/recap/video`。两次请求都要带登录凭证。网页端可用带认证头的 fetch 读取 Blob 后交给 video 播放。衣橱内容未变时重复生成会返回 `data.cached=true`。内容改变后旧视频不可读，请重新生成。渲染进程忙时返回 409，请稍后再试。
+
+#### 网站在云服务器，识图和短片在个人电脑
+
+网站和 API 仍由服务器提供。个人电脑主动建立 SSH 反向转发，云端后端只访问本机回环端口 18170，随后通过固定证书的 HTTPS 请求个人电脑上的衣橱服务。两台机器可以在不同网络。无需在公网开放 18169、18170 或 Ollama 的 11434 端口。
+
+以下命令均在 `backend` 目录的 Python 虚拟环境内执行。
+
+1. **个人电脑**安装 `requirements.txt`、`requirements-recap.txt`、中文字体、OpenSSH 客户端和 Ollama，运行 `ollama pull qwen3.5:4b`。执行 `python -m scripts.wardrobe_host --prepare-cloud`，只把 `data/wardrobe-host/cloud/` 里的两个文件私发给部署负责人。保留原目录，重启复用同一身份。不要发送 `host.key` 和 `tunnel.key`。
+2. **部署负责人**使用专用非管理员 SSH 账号，把 `authorized_key.pub` 整行追加到该账号的 `~/.ssh/authorized_keys`。在该账号的 sshd 配置中限制 `AllowTcpForwarding remote`、`GatewayPorts no`、`PermitListen 127.0.0.1:18170`、`AllowStreamLocalForwarding no` 和 `MaxSessions 0`。确认主机策略允许该反向转发。通过可信私聊告知个人电脑负责人账号、服务器地址、SSH 端口，并发送服务器的 **主机公钥** `/etc/ssh/ssh_host_ed25519_key.pub`。无需提供登录密码或私钥。
+3. **个人电脑**将收到的主机公钥保存为 `data/wardrobe-host/cloud-server.pub`，运行 `python -m scripts.wardrobe_host --cloud 用户名@服务器地址 --port 22`，按实际信息替换。运行期间断线自动重试。重启电脑后重新启动此命令。关机或休眠期间无法生成新结果。
+4. **部署负责人**将收到的 `wardrobe-pair.json` 放到网站后端的 `backend/data/wardrobe-pair.json`，仅后端运行账号可读。后端使用普通 `requirements.txt`，重启后运行 `python -m scripts.wardrobe_host --check` 验证两个接口，不消耗识图额度。用正式网页上传演示图片并生成一次短片。使用 Nginx 时给长请求留足时间，例如 `proxy_read_timeout 420s`。以上假定后端与 SSH 服务共享主机网络。Docker 默认桥接网络中的 127.0.0.1 指向容器自身，不能直接使用宿主机的转发端口。
+
+配对文件包含两把独立密钥，禁止放在前端、公开目录或 Git。配对启用后自动选择 `qwen3.5:4b` 和两个服务地址，仍遵守识图每日额度。移走配对文件并重启可恢复原来的环境变量配置。前端调用方式不变，网站访客无需配对。演示前在**实际网站**用同一账号、同一张原图和同一识图模式预热，短片生成后保持相关衣橱数据不变。个人电脑测试库的缓存不会自动同步到云端。
+
+#### 两台电脑在可互访的局域网
+
+个人电脑改用 `python -m scripts.wardrobe_host --lan`，只向可信网络开放 TCP 和 UDP 18169。将 `data/wardrobe-host/wardrobe-pair.json` 私发给运行后端的同学，按上面第 4 步放置并检查。此文件与 `cloud/` 下的版本用途不同。局域网优先广播发现服务，失败时使用配对时的地址。网络隔离时可换到能互访的热点，重启服务后重新复制最新的局域网配对文件。
 
 #### 联调时使用远程短片服务
 

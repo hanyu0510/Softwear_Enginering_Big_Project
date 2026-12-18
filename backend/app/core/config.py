@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import field_validator
+from pydantic import PrivateAttr, field_validator
 
 
 ROOT = BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     wardrobe_recap_base_url: str = ""
     wardrobe_recap_api_key: str = ""
     wardrobe_recap_timeout_seconds: float = 360
+    _wardrobe_pair: object | None = PrivateAttr(default=None)
+
+    @property
+    def wardrobe_pair(self):
+        return self._wardrobe_pair
+
     weather_base_url: str = "https://api.open-meteo.com"
     weather_timeout_seconds: float = 20
     llm_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -65,4 +71,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    from app.modules.wardrobe.lan import apply_pair
+    return apply_pair(Settings(), BACKEND_DIR / "data" / "wardrobe-pair.json")

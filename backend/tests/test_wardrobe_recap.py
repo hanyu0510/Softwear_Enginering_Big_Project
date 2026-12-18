@@ -23,6 +23,35 @@ def test_film_selects_only_owned_confirmed_photos(client, auth, create_item, db_
     assert story.items[story.seasons[-1][1]].name == second["name"]
 
 
+def test_large_catalog_uses_full_counts_and_varied_photos(db_session, tmp_path):
+    from app.modules.wardrobe.models import UploadedFile
+
+    photo = tmp_path / "catalog.jpg"
+    photo.write_bytes(b"snapshot checks the path only")
+    categories = list(recap.CATEGORIES)
+    for j in range(1189):
+        key = f"{j:04}"
+        category = categories[min(j // 150, len(categories) - 1)]
+        db_session.add(UploadedFile(
+            id=key, owner_id="catalog", original_name=photo.name, mime_type="image/jpeg",
+            stored_path=str(photo), thumb_path=str(photo), size=photo.stat().st_size,
+        ))
+        db_session.add(Item(
+            id=key, user_id="catalog", name=key, image_file_id=key, category=category,
+            color="蓝" if j < 700 else "灰", season=[],
+        ))
+    db_session.commit()
+    story = recap.snapshot(db_session, "catalog", tmp_path)
+    assert story.total == 1189 and story.kinds == 8
+    assert story.colors == {"蓝": 700, "灰": 489}
+    assert len(story.gallery) == 9
+    assert len({story.items[i].category for i in story.gallery}) == 8
+    assert len(story.selected()) == 14
+    assert len(story.wall) == 36
+    assert sum(story.categories.values()) == 1189
+    assert all(n == 0 and i is not None for n, i in story.seasons)
+
+
 def test_recap_cache_user_isolation_and_expiry(client, auth, create_item, monkeypatch):
     calls = []
 

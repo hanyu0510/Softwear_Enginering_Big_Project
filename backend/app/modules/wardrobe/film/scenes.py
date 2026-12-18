@@ -31,14 +31,23 @@ class Film(Stage):
         self.ids = story.gallery
         self.colors = story.colors
         self.main = next(iter(self.colors.most_common(1)), ("", 0))
-        self.color_ids = [i for i in reversed(images) if self.pieces[i].color == self.main[0]]
+        self.color_ids = [i for i in reversed(images) if i >= 0 and self.pieces[i].color == self.main[0]]
         self.kinds = story.kinds
+        self.duration = DURATION + (12 if story.wall else 0)
 
     def frame(self, t):
+        extended = bool(self.story.wall)
+        if extended and t >= 21.5:
+            t -= 12
+            extended = False
         if t < 3:
             self.cabinet(t)
         elif t < 9.5:
             self.collection(t-3)
+        elif extended and t < 14.5:
+            self.breakdown(t-9.5)
+        elif extended:
+            self.album(t-14.5)
         elif t < 13:
             self.palette(t-9.5)
         elif t < 21:
@@ -48,8 +57,9 @@ class Film(Stage):
         else:
             self.cabinet(t-24, True)
         # A paper iris grows out of the current shot and opens onto the next.
-        for cut, accent, base in [(3, LIME, PAPER), (9.5, PINK, INK), (13, LIME, SEASON_ART[0][2]),
-                                  (21, SKY, PINK), (24, ORANGE, BLUE)]:
+        cuts = ([(9.5, PINK, LIME), (14.5, ORANGE, BLUE), (21.5, PINK, INK)] if extended else
+                [(9.5, PINK, INK), (13, LIME, SEASON_ART[0][2]), (21, SKY, PINK), (24, ORANGE, BLUE)])
+        for cut, accent, base in [(3, LIME, PAPER), *cuts]:
             if cut-.4 < t < cut:
                 u = (t-cut+.4)/.4
                 self.circle(360, 640, 800*ease(u*1.18), accent)
@@ -131,7 +141,7 @@ class Film(Stage):
             self.label("T H E    C O L L E C T I O N", 360, 1132+300*k, 20, BLUE, "en")
         if k > 0:
             self.label(f"一共 {self.kinds} 个类别", 360, -120+312*k, 66, INK)
-            self.label("按类别排排站" if self.story.total <= n else f"最近入库的 {n} 件", 360, 1360-203*k, 32, BLUE)
+            self.label("按类别排排站" if self.story.total <= n else f"从衣橱里挑出的 {n} 件", 360, 1360-203*k, 32, BLUE)
         for j, i in enumerate(self.ids):
             a = tau*(j/n-.25)+t*.47
             b = pop((t-j*.047)/.48)
@@ -150,6 +160,80 @@ class Film(Stage):
             self.pic(i, 0, -22*q, s, s, 4*sin(t*3+j))
             self.end()
         self.dust(t, ORANGE, 6)
+
+    def breakdown(self, t):
+        counts = self.story.categories.most_common()
+        leader, peak = counts[0]
+        self.box(360, 640, 730, 1290, LIME)
+        self.brand(t, INK)
+        self.push(360, 201, -3, pop(t/.45))
+        self.box(5, 8, 575, 125, INK, 27)
+        self.box(0, 0, 575, 125, WHITE, 27)
+        self.box(0, 0, 575, 125, INK, 27, 5)
+        self.label("衣橱里有什么", 0, -3, 66, INK)
+        self.end()
+        self.sparkle(88, 269, 43, ORANGE, t*52)
+        self.sparkle(630, 155, 39, BLUE, -t*38)
+        step = min(144, 720/len(counts))
+        for j, (category, count) in enumerate(counts):
+            y = 670 + (j-(len(counts)-1)/2)*step
+            k = ease((t-.26-j*.09)/.84)
+            self.label(category, 110, y, 34, INK, limit=145)
+            self.box(383, y, 366, 48, WHITE, 24)
+            width = 366*count/peak*k
+            if width > 1:
+                self.box(200+width/2, y, width, 48, [BLUE, ORANGE, PINK, SKY][j%4], 24)
+            self.box(383, y, 366, 48, INK, 24, 3)
+            self.label(str(round(k*count)), 629, y-2, 46, INK, "number", 104)
+        self.push(360, 1140, 0, pop((t-1.35)/.42))
+        self.box(0, 0, 546, 88, INK, 44)
+        if len(counts) == 1:
+            line = f"这 {peak} 件都是{leader}"
+        elif counts[1][1] == peak:
+            line = f"数量最多的类别有 {peak} 件"
+        else:
+            line = f"{leader}最多，占了 {peak/self.story.total:.0%}"
+        self.label(line, 0, -2, 37, WHITE, limit=500)
+        self.end()
+
+    def album(self, t):
+        self.box(360, 640, 730, 1290, BLUE)
+        self.brand(t, WHITE)
+        self.label("翻翻我的衣橱", 360, 180, 60, WHITE)
+        self.sparkle(92, 182, 31, LIME, 42*t)
+        self.sparkle(628, 182, 31, PINK, -42*t)
+        n = len(self.story.wall)
+        pages = (n+11)//12
+        # Split evenly so the final page never contains just one photo.
+        per_page = (n+pages-1)//pages
+        active = min(pages-1, int(t*pages/7))
+        for p in range(pages):
+            start = p*per_page
+            count = min(per_page, n-start)
+            columns = 3
+            rows = (count+2)//3
+            local = t-p*7/pages
+            if local < 0 or local > 7/pages+.6:
+                continue
+            for j in range(count):
+                col, row = j%columns, j//columns
+                x = 360+(col-(min(3, count-row*3)-1)/2)*212
+                y = 674+(row-(rows-1)/2)*211
+                progress = local-.048*(row+col)
+                # Hinge the card around its vertical axis before revealing the next.
+                k = ease((progress-.14)/.32) - ease((progress-7/pages+.14)/.28)
+                if k <= .001:
+                    continue
+                self.push(x, y, 2*sin(j*7+t*.9))
+                self.c.scale(k, 1)
+                self.box(4, 7, 194, 192, INK, 19)
+                self.box(0, 0, 194, 192, "FFFFFF", 19)
+                self.pic(-1-start-j, 0, 0, 174, 172)
+                self.box(0, 0, 194, 192, INK, 19, 3)
+                self.end()
+        for p in range(pages):
+            self.box(360+(p-(pages-1)/2)*84, 1150, 70, 11, LIME if p == active else SKY, 6)
+        self.label(f"{active+1:02}   /   {pages:02}", 360, 1201, 31, WHITE, "number")
 
     def palette(self, t):
         self.box(360, 640, 730, 1290, INK)
@@ -194,6 +278,10 @@ class Film(Stage):
         local = t-2*j
         title, word, bg, ink, accent = SEASON_ART[j]
         count, i = self.story.seasons[j]
+        showcase = i is not None and not any(n for n, _ in self.story.seasons)
+        if showcase:
+            word = "PICK " + str(j + 1).zfill(2)
+            title = str(j + 1).zfill(2)
         self.box(360, 640, 730, 1290, bg)
         self.brand(t, ink)
         q = pop(local/.45)
@@ -230,8 +318,8 @@ class Film(Stage):
         self.end()
         self.sparkle(594, 848, 60, ink, 40*t)
         self.label(self.pieces[i].name if i is not None else title+"季衣橱", 360, 1065, 51, ink, limit=630)
-        self.label(f"适合{title}天的有 {count} 件" if count else f"还没有标记{title}季的衣物",
-                   360, 1162, 31, ink)
+        caption = f"适合{title}天的有 {count} 件" if count else f"还没有标记{title}季的衣物"
+        self.label(self.pieces[i].category if showcase else caption, 360, 1162, 31, ink)
         if j < 3 and local > 1.67:
             x = mix(840, -95, ease((local-1.67)/.33))
             self.box(x+490, 640, 980, 1400, SEASON_ART[j+1][2])
