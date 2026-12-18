@@ -125,18 +125,29 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 网站和 API 仍由服务器提供。个人电脑主动建立 SSH 反向转发，云端后端只访问本机回环端口 18170，随后通过固定证书的 HTTPS 请求个人电脑上的衣橱服务。两台机器可以在不同网络。无需在公网开放 18169、18170 或 Ollama 的 11434 端口。
 
-以下命令均在 `backend` 目录的 Python 虚拟环境内执行。
+**服务器负责人**先将模型负责人私发的 `wardrobe-setup.json` 上传到自己在服务器上的主目录，例如 `~/wardrobe-setup.json`。文件含密钥，不要放在仓库或网站公开目录。登录 Ubuntu 服务器，在项目根目录运行
 
-1. **个人电脑**安装 `requirements.txt`、`requirements-recap.txt`、中文字体、OpenSSH 客户端和 Ollama，运行 `ollama pull qwen3.5:4b`。执行 `python -m scripts.wardrobe_host --prepare-cloud`，只把 `data/wardrobe-host/cloud/` 里的两个文件私发给部署负责人。保留原目录，重启复用同一身份。不要发送 `host.key` 和 `tunnel.key`。
-2. **部署负责人**使用专用非管理员 SSH 账号，把 `authorized_key.pub` 整行追加到该账号的 `~/.ssh/authorized_keys`。在该账号的 sshd 配置中限制 `AllowTcpForwarding remote`、`GatewayPorts no`、`PermitListen 127.0.0.1:18170`、`AllowStreamLocalForwarding no` 和 `MaxSessions 0`。确认主机策略允许该反向转发。通过可信私聊告知个人电脑负责人账号、服务器地址、SSH 端口，并发送服务器的 **主机公钥** `/etc/ssh/ssh_host_ed25519_key.pub`。无需提供登录密码或私钥。
-3. **个人电脑**将收到的主机公钥保存为 `data/wardrobe-host/cloud-server.pub`，运行 `python -m scripts.wardrobe_host --cloud 用户名@服务器地址 --port 22`，按实际信息替换。运行期间断线自动重试。重启电脑后重新启动此命令。关机或休眠期间无法生成新结果。
-4. **部署负责人**将收到的 `wardrobe-pair.json` 放到网站后端的 `backend/data/wardrobe-pair.json`，仅后端运行账号可读。后端使用普通 `requirements.txt`，重启后运行 `python -m scripts.wardrobe_host --check` 验证两个接口，不消耗识图额度。用正式网页上传演示图片并生成一次短片。使用 Nginx 时给长请求留足时间，例如 `proxy_read_timeout 420s`。以上假定后端与 SSH 服务共享主机网络。Docker 默认桥接网络中的 127.0.0.1 指向容器自身，不能直接使用宿主机的转发端口。
+```bash
+git pull --ff-only origin main
+sudo bash deploy/setup-wardrobe.sh
+```
+
+- 适用于已运行 OpenSSH 的 Ubuntu 主机，网站后端和 SSH 服务须共享网络。Docker 默认桥接网络下的后端无法直接访问宿主机的回环端口，请先确认部署方式。
+- 脚本默认将 `backend/data/wardrobe-pair.json` 交给执行 sudo 的用户。如果后端由其他账号运行，在命令末尾加 `--app-user 实际用户名`。服务器只需安装常规 `requirements.txt`。
+- 脚本备份现有 SSH 配置，创建专用账号 `yida-wardrobe`，只允许反向监听 `127.0.0.1:18170`，校验配置后重载 SSH。同一配对文件可以重复使用。发现已有账号或密钥冲突时停止，不覆盖旧配置。脚本不重启项目，不修改数据库和防火墙。
+- 成功后，将输出中以 `yida-wardrobe` 开头的那一行和服务器地址私发给模型负责人。若有端口映射，发实际外部 SSH 端口。无需发送登录密码或私钥。重启网站后端，妥善保管传输文件。若使用 Nginx，建议为视频等长请求设置 `proxy_read_timeout 420s`。
+
+**模型负责人**在个人电脑的 `backend` 虚拟环境安装 `requirements.txt` 和 `requirements-recap.txt`，准备中文字体、OpenSSH 客户端和 Ollama，运行 `ollama pull qwen3.5:4b`。执行 `python -m scripts.wardrobe_host --prepare-cloud`，只私发 `data/wardrobe-host/wardrobe-setup.json`。保留本地目录，勿发送 `host.key` 或 `tunnel.key`。
+
+收到服务器回复后，把从 `ssh-ed25519` 开始的完整公钥保存为 `backend/data/wardrobe-host/cloud-server.pub`，在 `backend` 虚拟环境执行 `python -m scripts.wardrobe_host --cloud yida-wardrobe@服务器地址 --port 22`，按实际信息替换。运行期间断线会自动重试。重启电脑后需要重新启动该命令。个人电脑关机或休眠期间无法生成新结果。
+
+**检查连接** 等个人电脑启动后，在服务器的 `backend` 虚拟环境运行 `python -m scripts.wardrobe_host --check` 验证两个接口，不消耗识图额度。然后用正式网页上传演示图片并生成一次短片。
 
 配对文件包含两把独立密钥，禁止放在前端、公开目录或 Git。配对启用后自动选择 `qwen3.5:4b` 和两个服务地址，仍遵守识图每日额度。移走配对文件并重启可恢复原来的环境变量配置。前端调用方式不变，网站访客无需配对。演示前在**实际网站**用同一账号、同一张原图和同一识图模式预热，短片生成后保持相关衣橱数据不变。个人电脑测试库的缓存不会自动同步到云端。
 
 #### 两台电脑在可互访的局域网
 
-个人电脑改用 `python -m scripts.wardrobe_host --lan`，只向可信网络开放 TCP 和 UDP 18169。将 `data/wardrobe-host/wardrobe-pair.json` 私发给运行后端的同学，按上面第 4 步放置并检查。此文件与 `cloud/` 下的版本用途不同。局域网优先广播发现服务，失败时使用配对时的地址。网络隔离时可换到能互访的热点，重启服务后重新复制最新的局域网配对文件。
+个人电脑改用 `python -m scripts.wardrobe_host --lan`，只向可信网络开放 TCP 和 UDP 18169。将 `data/wardrobe-host/wardrobe-pair.json` 私发给运行后端的同学，放到后端的 `backend/data/wardrobe-pair.json`，重启后按上面的检查步骤验证。此文件与 `cloud/` 下的版本用途不同。局域网优先广播发现服务，失败时使用配对时的地址。网络隔离时可换到能互访的热点，重启服务后重新复制最新的局域网配对文件。
 
 #### 联调时使用远程短片服务
 

@@ -17,3 +17,6 @@ __pycache__/
 wardrobe-pair*.json
 host.key
 tunnel.key
+wardrobe-setup*.json
+authorized_key.pub
+cloud-server.pub
