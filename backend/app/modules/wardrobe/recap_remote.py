@@ -16,12 +16,12 @@ MAX_VIDEO = 48 * 1024 * 1024
 ROUTE = "/wardrobe/render"
 
 
-def _photo(item: Piece) -> str:
+def _photo(item: Piece, size=840) -> str:
     try:
         with Image.open(item.photo) as source:
-            source.draft("RGB", (900, 900))
+            source.draft("RGB", (size, size))
             photo = ImageOps.exif_transpose(source).convert("RGBA")
-        photo.thumbnail((840, 840), Image.Resampling.LANCZOS)
+        photo.thumbnail((size, size), Image.Resampling.LANCZOS)
         photo.info.clear()  # Do not forward EXIF, identifiers or embedded thumbnails.
         out = BytesIO()
         photo.save(out, "WEBP", quality=88, method=3)
@@ -30,20 +30,25 @@ def _photo(item: Piece) -> str:
         raise ApiError(40001, f"无法读取「{item.name}」的照片，请更换图片再试") from exc
 
 
-def payload(story: Story) -> dict:
+def payload(story: Story, *, paired=False) -> dict:
     positions = {i: j for j, i in enumerate(story.selected())}
     cards = []
     for i in positions:
         item = story.items[i]
         cards.append(dict(name=item.name, category=item.category, color=item.color,
                           favorite=item.favorite, photo=_photo(item)))
-    return {
+    data = {
         "cards": cards, "total": story.total, "kinds": story.kinds,
         "colors": dict(story.colors),
         "gallery": [positions[i] for i in story.gallery],
         "seasons": [(n, positions[i] if i is not None else None) for n, i in story.seasons],
         "highlight": positions[story.highlight],
     }
+    # Keep the existing protocol and photo limit for external renderers.
+    if paired and story.wall:
+        data["categories"] = dict(story.categories)
+        data["wall"] = [_photo(Piece("照片墙", "", "", (), False, path), 224) for path in story.wall]
+    return data
 
 
 def _save(response: httpx.Response, dest: Path):
@@ -89,7 +94,7 @@ def render_remote(story: Story, dest: Path, settings: Settings):
             options["verify"] = settings.wardrobe_pair.context()
             extensions = EXTENSIONS
         with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False, **options) as client:
-            with client.stream("POST", base + ROUTE, json=payload(story),
+            with client.stream("POST", base + ROUTE, json=payload(story, paired=settings.wardrobe_pair is not None),
                                extensions=extensions,
                                headers={"Authorization": f"Bearer {key}", "Accept-Encoding": "identity"}) as response:
                 _save(response, dest)

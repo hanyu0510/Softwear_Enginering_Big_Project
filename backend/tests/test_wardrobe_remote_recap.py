@@ -92,6 +92,30 @@ def test_small_remote_payload_preserves_full_statistics(tmp_path, image_bytes):
         recap_worker.Job.model_validate_json(json.dumps(data)).story(tmp_path)
 
 
+def test_wall_only_sent_to_paired_worker_and_validated(tmp_path, image_bytes):
+    from collections import Counter
+
+    photo = tmp_path / "not-for-the-wire.jpg"
+    photo.write_bytes(image_bytes)
+    piece = recap.Piece("上衣", "上装", "蓝", (), False, photo)
+    story = recap.Story([piece]*50, list(range(9)), [(0, i) for i in range(9, 13)],
+                        13, "secret", 50, 1, Counter({"蓝": 50}),
+                        Counter({"上装": 50}), [photo]*36)
+    assert "wall" not in recap_remote.payload(story)
+    data = recap_remote.payload(story, paired=True)
+    assert len(data["cards"]) == 14 and len(data["wall"]) == 36
+    assert "not-for-the-wire" not in json.dumps(data)
+    restored = recap_worker.Job.model_validate_json(json.dumps(data)).story(tmp_path)
+    assert restored.categories == story.categories
+    assert all(path.is_file() for path in restored.wall)
+    data["categories"]["上装"] = 51
+    with pytest.raises(ValueError, match="Invalid wall"):
+        recap_worker.Job.model_validate_json(json.dumps(data)).story(tmp_path)
+    data["wall"].append(data["wall"][0])
+    with pytest.raises(ValueError):
+        recap_worker.Job.model_validate_json(json.dumps(data))
+
+
 @pytest.mark.parametrize("status,expected", [(401, 503), (409, 409), (302, 503), (200, 503)])
 def test_bad_response_is_never_cached(status, expected, client, auth, create_item, settings, monkeypatch):
     def reject(req):

@@ -23,7 +23,7 @@ def test_film_selects_only_owned_confirmed_photos(client, auth, create_item, db_
     assert story.items[story.seasons[-1][1]].name == second["name"]
 
 
-def test_large_catalog_uses_full_counts_and_varied_photos(db_session, settings, tmp_path):
+def test_large_catalog_uses_full_counts_and_varied_photos(db_session, tmp_path):
     from app.modules.wardrobe.models import UploadedFile
 
     photo = tmp_path / "catalog.jpg"
@@ -47,6 +47,8 @@ def test_large_catalog_uses_full_counts_and_varied_photos(db_session, settings, 
     assert len(story.gallery) == 9
     assert len({story.items[i].category for i in story.gallery}) == 8
     assert len(story.selected()) == 14
+    assert len(story.wall) == 36
+    assert sum(story.categories.values()) == 1189
     assert all(n == 0 and i is not None for n, i in story.seasons)
 
 

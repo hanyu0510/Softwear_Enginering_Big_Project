@@ -36,16 +36,17 @@ def score(path, seconds):
     # Bass roots and electric piano voicings.
     chords = [(41, (57, 60, 64, 67)), (40, (55, 59, 62, 67)),
               (38, (53, 57, 60, 64)), (43, (55, 57, 60, 64))]
-    for bar in range(13):
+    last = seconds // 2 - 1
+    for bar in range(last + 1):
         at = bar*2
         root, chord = chords[bar%4]
         for offset, duration, gain in [(0, .8, .051), (.87, .4, .037), (1.43, .47, .05)]:
-            if bar == 12 and offset:
+            if bar == last and offset:
                 break
             for j, key in enumerate(chord):
-                note(at+offset+.014*j, key, 1.9 if bar == 12 else duration, gain, j*.33-.5)
+                note(at+offset+.014*j, key, 1.9 if bar == last else duration, gain, j*.33-.5)
         for off, step, dur in [(0, 0, .37), (.76, 12, .16), (1., 0, .27), (1.63, 7, .24)]:
-            if not bar or (bar == 12 and off):
+            if not bar or (bar == last and off):
                 break
             note(at+off, root+step, dur, .205)
         melody = [
@@ -56,12 +57,12 @@ def score(path, seconds):
         ][bar%4]
         if bar in (4, 10):
             melody = [(0, 72), (.25, 76), (.5, 79), (1.25, 81)]
-        if bar == 12:
+        if bar == last:
             melody = [(0, 72), (.12, 76), (.24, 79), (.36, 84)]
         for j, (off, midi) in enumerate(melody):
             note(at+off, midi, .85, .091, (-1)**j*.26, True)
 
-    for beat in range(49):
+    for beat in range(last*4+1):
         at = beat/2
         if beat%2 == 0 or beat in (11, 19, 25, 41, 47):
             t = time(.43)
@@ -71,11 +72,14 @@ def score(path, seconds):
             t = time(.21)
             clap = np.diff(rng.standard_normal(len(t)+1))
             place(at, (.05*clap+.062*np.sin(TAU*184*t))*np.exp(-22*t))
-        if 3 < beat < 48:
+        if 3 < beat < last*4:
             for off, amp in [(0, .012), (.256, .034)]:
                 t = time(.09)
                 place(at+off, amp*np.diff(rng.standard_normal(len(t)+1))*np.exp(-50*t), .3)
-    for at in (3, 6.5, 9.5, 13, 15, 17, 19, 21, 24):
+    cuts = [3, 6.5, 9.5]
+    if seconds > 26:
+        cuts.extend([14.5, 17, 19, 21.5])
+    for at in cuts + [seconds-n for n in (13, 11, 9, 7, 5, 2)]:
         t = time(.46)
         swoosh = np.convolve(rng.standard_normal(len(t)), np.ones(15)/15, "same")
         place(at-.35, swoosh*np.sin(t*np.pi/.46)**3*.13)

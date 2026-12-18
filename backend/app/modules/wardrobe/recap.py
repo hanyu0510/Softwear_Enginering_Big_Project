@@ -1,6 +1,6 @@
 """A private snapshot of the signed-in user's wardrobe for a short film."""
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,7 +14,8 @@ from app.modules.wardrobe.models import Item, UploadedFile
 CATEGORIES = {"tops": "上装", "bottoms": "下装", "outerwear": "外套", "dress": "连衣裙",
               "shoes": "鞋", "bag": "包", "accessory": "配饰", "other": "其他"}
 SEASONS = ("spring", "summer", "autumn", "winter")
-RENDER_VERSION = "film-2"
+RENDER_VERSION = "film-3"
+WALL_LIMIT = 36
 _render_lock = Lock()
 
 
@@ -39,6 +40,8 @@ class Story:
     total: int
     kinds: int
     colors: Counter[str]
+    categories: Counter[str] = field(default_factory=Counter)
+    wall: list[Path] = field(default_factory=list)
 
     def selected(self) -> list[int]:
         indices = set(self.gallery + [self.highlight])
@@ -112,9 +115,19 @@ def snapshot(db, user_id: str, uploads: Path) -> Story:
         choices = extras + gallery
         picks = [(0, i) for i in choices[:4]]
     gallery.sort(key=lambda i: items[i].category)
-    return Story(items, gallery, picks, highlight, digest.hexdigest(), len(items),
-                 len({item.category for item in items}),
-                 Counter(item.color for item in items if item.color))
+    categories = Counter(item.category for item in items)
+    story = Story(items, gallery, picks, highlight, digest.hexdigest(), len(items),
+                  len(categories), Counter(item.color for item in items if item.color),
+                  categories)
+    if len(photos) >= 15:
+        # Keep the wall separate from the full-size cutouts. Prefer fresh photos.
+        shown = set(story.selected())
+        available = [i for i in photos if i not in shown]
+        if len(available) < WALL_LIMIT:
+            available = photos
+        indices = _representatives(items, available, WALL_LIMIT, shown)
+        story.wall = [items[i].photo for i in indices]
+    return story
 
 
 def film_path(settings, user_id: str, story: Story) -> Path:
