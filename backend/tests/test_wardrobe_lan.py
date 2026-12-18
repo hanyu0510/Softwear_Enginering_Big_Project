@@ -1,4 +1,5 @@
 import argparse
+import json
 
 import httpx
 import pytest
@@ -38,6 +39,12 @@ def test_persistent_identity_and_cloud_restrictions(home):
         "wardrobe-pair.json",
     }
     assert (wardrobe_tunnel.prepare(home) / "authorized_key.pub").read_text() == public
+    bundle = json.loads((home / "wardrobe-setup.json").read_text())
+    assert set(bundle) == {"version", "public", "pair"}
+    assert bundle["version"] == 1
+    assert bundle["pair"] == json.loads((folder / "wardrobe-pair.json").read_text())
+    assert bundle["public"] == " ".join(public.split()[-3:-1])
+    assert "PRIVATE KEY" not in json.dumps(bundle)
     cfg = lan.apply_pair(
         Settings(_env_file=None), folder / "wardrobe-pair.json"
     ).model_copy()

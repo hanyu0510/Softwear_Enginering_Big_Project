@@ -64,6 +64,11 @@ def prepare(home: Path):
     with pair.open("w", encoding="utf8") as f:
         pair.chmod(0o600)
         json.dump(data, f, indent=2)
+    # Retain the two individual files for existing manual installations.
+    bundle = home / "wardrobe-setup.json"
+    with bundle.open("w", encoding="utf8") as f:
+        bundle.chmod(0o600)
+        json.dump({"version": 1, "public": public.decode("ascii"), "pair": data}, f)
     return target
 
 

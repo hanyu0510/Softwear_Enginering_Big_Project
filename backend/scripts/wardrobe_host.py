@@ -158,7 +158,8 @@ def main():
         return
     pair = identity(HOME)
     if args.prepare_cloud:
-        print("只将此目录内的两个文件私发给服务器负责人", wardrobe_tunnel.prepare(HOME))
+        wardrobe_tunnel.prepare(HOME)
+        print("只将这个文件私发给服务器负责人", HOME / "wardrobe-setup.json")
         return
     import uvicorn
 
