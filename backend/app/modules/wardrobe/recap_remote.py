@@ -81,8 +81,16 @@ def render_remote(story: Story, dest: Path, settings: Settings):
     except (httpx.InvalidURL, ValueError) as exc:
         raise ApiError(50002, "远程短片服务配置不完整或无效", 503) from exc
     try:
-        with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
+        options = {}
+        extensions = {}
+        if settings.wardrobe_pair is not None:
+            from .lan import EXTENSIONS, locate
+            base = locate(settings.wardrobe_pair)
+            options["verify"] = settings.wardrobe_pair.context()
+            extensions = EXTENSIONS
+        with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False, **options) as client:
             with client.stream("POST", base + ROUTE, json=payload(story),
+                               extensions=extensions,
                                headers={"Authorization": f"Bearer {key}", "Accept-Encoding": "identity"}) as response:
                 _save(response, dest)
     except httpx.HTTPError as exc:

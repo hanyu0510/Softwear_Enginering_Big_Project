@@ -14,7 +14,7 @@ from app.modules.wardrobe.models import Item, UploadedFile
 CATEGORIES = {"tops": "上装", "bottoms": "下装", "outerwear": "外套", "dress": "连衣裙",
               "shoes": "鞋", "bag": "包", "accessory": "配饰", "other": "其他"}
 SEASONS = ("spring", "summer", "autumn", "winter")
-RENDER_VERSION = "film-1"
+RENDER_VERSION = "film-2"
 _render_lock = Lock()
 
 
@@ -44,6 +44,27 @@ class Story:
         indices = set(self.gallery + [self.highlight])
         indices.update(i for _, i in self.seasons if i is not None)
         return sorted(indices)
+
+
+def _representatives(items, photos, count, avoid):
+    """Prefer different categories, names and colors over adjacent catalog views."""
+    available = set(photos)
+    selected = []
+    categories, colors = Counter(), Counter()
+    names = {items[i].name for i in avoid}
+    while available and len(selected) < count:
+        def rank(i):
+            piece = items[i]
+            return (categories[piece.category], i in avoid, piece.name in names,
+                    colors[piece.color], i)
+
+        i = min(available, key=rank)
+        available.remove(i)
+        selected.append(i)
+        categories[items[i].category] += 1
+        colors[items[i].color] += 1
+        names.add(items[i].name)
+    return selected
 
 
 def snapshot(db, user_id: str, uploads: Path) -> Story:
@@ -79,9 +100,18 @@ def snapshot(db, user_id: str, uploads: Path) -> Story:
         # Prefer a different, season-specific piece for each page.
         pick = min(eligible, key=lambda i: (i in used, items[i].category != preferred,
                                            len(items[i].seasons), i), default=None)
-        used.add(pick)
+        if pick is not None:
+            used.add(pick)
         picks.append((count, pick))
-    gallery = sorted(photos[:9], key=lambda i: items[i].category)
+    gallery = _representatives(items, photos, 9, used)
+    if len(photos) >= 4 and not any(count for count, _ in picks):
+        # With no season tags, use these four frames for a separate selection.
+        # Keep every seasonal count at zero and never infer missing tags.
+        rest = [i for i in photos if i not in gallery and i != highlight]
+        extras = _representatives(items, rest, 4, {*gallery, highlight})
+        choices = extras + gallery
+        picks = [(0, i) for i in choices[:4]]
+    gallery.sort(key=lambda i: items[i].category)
     return Story(items, gallery, picks, highlight, digest.hexdigest(), len(items),
                  len({item.category for item in items}),
                  Counter(item.color for item in items if item.color))

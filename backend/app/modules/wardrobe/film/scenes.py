@@ -131,7 +131,7 @@ class Film(Stage):
             self.label("T H E    C O L L E C T I O N", 360, 1132+300*k, 20, BLUE, "en")
         if k > 0:
             self.label(f"一共 {self.kinds} 个类别", 360, -120+312*k, 66, INK)
-            self.label("按类别排排站" if self.story.total <= n else f"最近入库的 {n} 件", 360, 1360-203*k, 32, BLUE)
+            self.label("按类别排排站" if self.story.total <= n else f"从衣橱里挑出的 {n} 件", 360, 1360-203*k, 32, BLUE)
         for j, i in enumerate(self.ids):
             a = tau*(j/n-.25)+t*.47
             b = pop((t-j*.047)/.48)
@@ -194,6 +194,10 @@ class Film(Stage):
         local = t-2*j
         title, word, bg, ink, accent = SEASON_ART[j]
         count, i = self.story.seasons[j]
+        showcase = i is not None and not any(n for n, _ in self.story.seasons)
+        if showcase:
+            word = "PICK " + str(j + 1).zfill(2)
+            title = str(j + 1).zfill(2)
         self.box(360, 640, 730, 1290, bg)
         self.brand(t, ink)
         q = pop(local/.45)
@@ -230,8 +234,8 @@ class Film(Stage):
         self.end()
         self.sparkle(594, 848, 60, ink, 40*t)
         self.label(self.pieces[i].name if i is not None else title+"季衣橱", 360, 1065, 51, ink, limit=630)
-        self.label(f"适合{title}天的有 {count} 件" if count else f"还没有标记{title}季的衣物",
-                   360, 1162, 31, ink)
+        caption = f"适合{title}天的有 {count} 件" if count else f"还没有标记{title}季的衣物"
+        self.label(self.pieces[i].category if showcase else caption, 360, 1162, 31, ink)
         if j < 3 and local > 1.67:
             x = mix(840, -95, ease((local-1.67)/.33))
             self.box(x+490, 640, 980, 1400, SEASON_ART[j+1][2])

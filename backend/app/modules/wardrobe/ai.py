@@ -7,6 +7,7 @@ from io import BytesIO
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import httpx
 from PIL import Image
 
 from app.core.config import Settings
@@ -112,6 +113,7 @@ class OpenAICompatibleVisionRecognizer:
         self.reasoning_effort = settings.wardrobe_ai_reasoning_effort.strip()
         self.unload_after_request = settings.wardrobe_ai_unload_after_request
         self.timeout = settings.wardrobe_ai_timeout_seconds
+        self.pair = settings.wardrobe_pair
 
     @staticmethod
     def _image_data_url(image_path: str) -> str:
@@ -147,8 +149,12 @@ class OpenAICompatibleVisionRecognizer:
             method="POST",
         )
         try:
-            with urlopen(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+            if self.pair is not None:
+                from .lan import recognize
+                payload = recognize(self.pair, body, self.timeout)
+            else:
+                with urlopen(request, timeout=self.timeout) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
             content = payload["choices"][0]["message"]["content"]
             if isinstance(content, list):
                 content = "".join(
@@ -165,7 +171,7 @@ class OpenAICompatibleVisionRecognizer:
             if exc.code == 429:
                 raise ApiError(42901, "AI 额度不足或请求过多，请稍后手动重试", 429) from exc
             raise ApiError(50002, "AI 识别服务返回错误", 503) from exc
-        except (URLError, TimeoutError) as exc:
+        except (URLError, TimeoutError, httpx.HTTPError) as exc:
             raise ApiError(50002, "AI 识别服务暂时无法连接", 503) from exc
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise ApiError(50002, "AI 返回内容无法解析", 503) from exc

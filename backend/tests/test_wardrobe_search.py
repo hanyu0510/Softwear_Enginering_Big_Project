@@ -1,3 +1,12 @@
+def test_natural_search_skips_filler_after_season():
+    from app.modules.wardrobe.search import parse_natural_query
+
+    intent = parse_natural_query("秋天穿的蓝色裤子")
+    assert intent.category == "bottoms"
+    assert "autumn" in intent.seasons
+    assert not intent.keyword
+
+
 def test_natural_search_parses_autumn_commute_light_tops(
     client, auth, create_item
 ):
