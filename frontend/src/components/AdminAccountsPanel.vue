@@ -236,7 +236,7 @@ function when(value) {
       <ul class="account-grid" :class="{ 'is-single': accounts.length === 1 }">
         <li v-for="row in accounts" :key="row.id" class="account-card" :class="{ 'is-disabled-card': row.status === 'disabled' }">
           <div class="account-card-head">
-            <div class="account-avatar" :class="{ 'is-super': row.role === 'super_admin' }" aria-hidden="true">
+            <div class="admin-member-avatar" :class="{ 'is-super': row.role === 'super_admin' }" aria-hidden="true">
               {{ initials(row.username) }}
             </div>
             <div class="account-heading">
@@ -390,8 +390,16 @@ function when(value) {
 .account-card.is-disabled-card { background: #faf8fb; }
 
 .account-card-head { display: flex; align-items: center; gap: 12px; }
-.account-avatar { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1rem; background: #f9e6f2; color: #9d174d; }
-.account-avatar.is-super { background: #261022; color: #fff; }
+.admin-member-avatar {
+  width: 46px; height: 46px; flex: 0 0 46px;
+  margin: 0; padding: 0; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1; text-align: center;
+  font-weight: 700; font-size: 1.05rem;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: #f9e6f2; color: #9d174d;
+}
+.admin-member-avatar.is-super { background: #261022; color: #fff; }
 .account-heading { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .account-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .account-name { font-size: 1.05rem; font-weight: 700; color: #1f141d; margin: 0; }
@@ -415,16 +423,23 @@ function when(value) {
 .admin-account-confirm { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
 @media (max-width: 780px) {
-  .account-grid { grid-template-columns: minmax(0, 1fr); }
-  .summary-card { padding: 12px; text-align: center; border-radius: 16px; }
+  .account-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .account-summary { gap: 8px; }
+  .summary-card { padding: 12px 8px; text-align: center; border-radius: 16px; gap: 4px; }
+  .summary-card .kpi-label { font-size: .7rem; }
   .summary-card .kpi-meta { display: none; }
-  .summary-value { font-size: 1.35rem; }
+  .summary-value { font-size: 1.3rem; }
 }
-@media (max-width: 600px) {
-  .admin-toolbar-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .accounts-panel { gap: 12px; }
+  .admin-toolbar-card { padding: 12px 14px; border-radius: 16px; gap: 10px; }
+  .admin-toolbar-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 1 1 100%; }
   .admin-toolbar-filters > .field { max-width: none; }
-  .accounts-actions { width: 100%; justify-content: space-between; }
+  .accounts-actions { width: 100%; }
   .accounts-actions > .button { flex: 1; }
+  .admin-refresh { display: none; }
+  .account-card { padding: 16px; border-radius: 18px; gap: 12px; }
+  .account-meta-grid { padding: 10px 12px; border-radius: 12px; }
   .card-foot-btns { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

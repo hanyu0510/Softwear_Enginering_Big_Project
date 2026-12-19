@@ -243,13 +243,15 @@ async function submit() {
 .alert-box.is-warn { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
 .alert-box.is-err { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
 
-.yida-submit {
+.yida-submit,
+.login-card :deep(.brand-button.t-button) {
   background: #261022 !important;
   color: #fff !important;
   border-color: #261022 !important;
   border-radius: 999px !important;
   min-height: 48px;
 }
+.login-card :deep(.t-button::after) { display: none !important; border: 0 !important; }
 .yida-submit:hover { background: #3b1935 !important; }
 
 .login-footer { padding-top: 14px; border-top: 1px solid #f2eff5; text-align: center; }

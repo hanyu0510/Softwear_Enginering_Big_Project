@@ -205,7 +205,22 @@ function when(value) {
 .chip-btn { padding: 6px 12px; font-size: .76rem; border-radius: 999px; border: 0; background: #f6f5f9; color: #4a3a47; font-weight: 500; }
 .chip-btn:hover { background: #f9e6f2; color: #9d174d; }
 @media (max-width: 720px) {
-  .saas-row { display: grid; gap: 12px; padding: 16px; }
+  .saas-section { gap: 12px; }
+  .saas-toolbar {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px; gap: 10px; border-radius: 16px;
+  }
+  .saas-toolbar > .field { flex: none; }
+  .search-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .search-form > .text-button { grid-column: 1 / -1; justify-self: start; min-height: 28px; }
+  .refresh-btn { display: none; }
+  .saas-table-card { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .saas-list { display: grid; gap: 10px; }
+  .saas-row {
+    display: grid; gap: 12px; padding: 15px 16px;
+    background: #fff; border: 1px solid rgba(38, 16, 34, .06);
+    border-radius: 18px; box-shadow: 0 2px 12px rgba(38, 16, 34, .04);
+  }
   .row-actions > .button { width: 100%; }
 }
 </style>

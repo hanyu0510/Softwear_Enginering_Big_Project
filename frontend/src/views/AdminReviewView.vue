@@ -32,6 +32,7 @@ import StatusPanel from '../components/StatusPanel.vue'
 const router = useRouter()
 const route = useRoute()
 const sidebarCollapsed = ref(false)
+const mobileMenuSheet = ref(false)
 const identity = useRequest(getAdminProfile)
 const profile = identity.data
 const isSuperAdmin = computed(() => profile.value?.role === 'super_admin')
@@ -49,8 +50,15 @@ const sections = [
   { key: 'settings', label: '账号设置', mobileLabel: '设置', icon: 'settings', mobilePrimary: true },
 ]
 const navigation = computed(() => sections.filter(s => !s.superOnly || isSuperAdmin.value))
-const mobileNav = computed(() => navigation.value.filter(s => s.mobilePrimary))
+const mobilePrimaryNav = computed(() => navigation.value.filter(s => ['dashboard', 'reports', 'content', 'users'].includes(s.key)))
+const mobileMoreNav = computed(() => navigation.value.filter(s => !['dashboard', 'reports', 'content', 'users'].includes(s.key)))
+const isMoreActive = computed(() => mobileMoreNav.value.some(s => s.key === tab.value))
 const currentSection = computed(() => sections.find(s => s.key === tab.value) || sections[0])
+
+function goMobileSection(key) {
+  mobileMenuSheet.value = false
+  router.push('/admin/' + key)
+}
 
 // 举报审核与日志状态
 const status = ref('pending')
@@ -421,29 +429,22 @@ function when(value) {
     <div class="saas-main">
       <header class="saas-topbar">
         <div class="topbar-left">
+          <AdminBrandLogo compact class="mobile-topbar-logo" />
           <h1 class="topbar-title">{{ currentSection.label }}</h1>
           <span class="breadcrumb">YIDA 运营管理工作台</span>
         </div>
         <div v-if="profile" class="topbar-right">
-          <span class="role-pill" :class="{ 'is-super': isSuperAdmin }">
+          <span class="role-pill desktop-role" :class="{ 'is-super': isSuperAdmin }">
             {{ profile.username }} · {{ roleLabels[profile.role] || '管理员' }}
           </span>
-          <button type="button" class="topbar-signout" :disabled="leaving" @click="signOut">退出</button>
+          <button type="button" class="mobile-profile-btn" @click="mobileMenuSheet = true">
+            <span class="mobile-avatar" :class="{ 'is-super': isSuperAdmin }">
+              {{ (Array.from(String(profile.username || 'A'))[0] || 'A').toUpperCase() }}
+            </span>
+            <span>{{ isSuperAdmin ? '超管' : '管理' }}</span>
+          </button>
         </div>
       </header>
-
-      <!-- 手机端辅助横向菜单（快速触达运营/日志/账号） -->
-      <nav v-if="profile" class="mobile-subnav" aria-label="更多管理功能">
-        <RouterLink
-          v-for="entry in navigation"
-          :key="'sub-' + entry.key"
-          :to="'/admin/' + entry.key"
-          class="subnav-pill"
-          :aria-current="entry.key === tab ? 'page' : undefined"
-        >
-          {{ entry.label }}
-        </RouterLink>
-      </nav>
 
       <div class="saas-content">
         <p v-if="logoutError" class="notice is-error wrap" role="alert">{{ logoutError }}</p>
@@ -505,7 +506,7 @@ function when(value) {
 
         <!-- 举报审核 & 审计日志 -->
         <template v-else>
-          <div class="saas-toolbar">
+          <div class="saas-toolbar" :class="{ 'is-log-toolbar': !isQueue }">
             <template v-if="isQueue">
               <div class="field">
                 <label for="report-status">处理状态</label>
@@ -520,42 +521,49 @@ function when(value) {
                   <option v-for="(label, value) in kinds" :key="value" :value="value">{{ label }}</option>
                 </select>
               </div>
+              <button type="button" class="icon-button refresh-btn" aria-label="刷新列表" :disabled="busy" @click="load">
+                <AppIcon name="refresh" />
+              </button>
             </template>
             <template v-else>
-              <div class="log-mode-switch">
-                <button type="button" :class="{ active: logMode === 'audit' && !reportId }" @click="logMode = 'audit'; if (reportId) filterLogs('')">全量审计日志</button>
-                <button type="button" :class="{ active: logMode === 'reports' || Boolean(reportId) }" @click="logMode = 'reports'">举报处置明细</button>
+              <div class="log-toolbar-top">
+                <div class="log-mode-switch">
+                  <button type="button" :class="{ active: logMode === 'audit' && !reportId }" @click="logMode = 'audit'; if (reportId) filterLogs('')">全量审计日志</button>
+                  <button type="button" :class="{ active: logMode === 'reports' || Boolean(reportId) }" @click="logMode = 'reports'">举报处置明细</button>
+                </div>
+                <div class="log-toolbar-actions">
+                  <AppButton variant="secondary" @click="exportLogsCsv">导出 CSV</AppButton>
+                  <button type="button" class="icon-button refresh-btn" aria-label="刷新列表" :disabled="busy" @click="load">
+                    <AppIcon name="refresh" />
+                  </button>
+                </div>
               </div>
-              <template v-if="logMode === 'audit' && !reportId">
-                <div class="field">
+              <div v-if="logMode === 'audit' && !reportId" class="log-toolbar-filters">
+                <div class="field log-type-field">
                   <label for="audit-type">操作类型</label>
                   <select id="audit-type" v-model="auditActionType" class="control">
                     <option value="">全部操作</option>
                     <option v-for="(label, key) in auditTypeLabels" :key="key" :value="key">{{ label }}</option>
                   </select>
                 </div>
-                <form class="search-form" @submit.prevent="auditKeyword = auditKeywordInput.trim()">
+                <form class="search-form log-search-form" @submit.prevent="auditKeyword = auditKeywordInput.trim()">
                   <div class="field">
                     <label for="audit-kw">关键词</label>
-                    <input id="audit-kw" v-model="auditKeywordInput" class="control" placeholder="操作人/对象编号/理由">
+                    <input id="audit-kw" v-model="auditKeywordInput" class="control" placeholder="操作人 / 对象编号 / 理由">
                   </div>
                   <AppButton variant="secondary" type="submit">筛选</AppButton>
-                  <button v-if="auditKeyword" type="button" class="text-button" @click="auditKeywordInput = auditKeyword = ''">清除</button>
+                  <button v-if="auditKeyword" type="button" class="text-button clear-btn" @click="auditKeywordInput = auditKeyword = ''">清除</button>
                 </form>
-              </template>
-              <form v-else class="search-form" @submit.prevent="filterLogs(search)">
-                <div class="field">
+              </div>
+              <form v-else class="log-toolbar-filters" @submit.prevent="filterLogs(search)">
+                <div class="field log-id-field">
                   <label for="log-search">按举报编号查询</label>
                   <input id="log-search" v-model="search" class="control" placeholder="输入举报编号">
                 </div>
                 <AppButton variant="secondary" type="submit">查询</AppButton>
-                <button v-if="reportId" type="button" class="text-button" @click="filterLogs('')">清除</button>
+                <button v-if="reportId" type="button" class="text-button clear-btn" @click="filterLogs('')">清除</button>
               </form>
-              <AppButton variant="secondary" @click="exportLogsCsv">导出 CSV</AppButton>
             </template>
-            <button type="button" class="icon-button refresh-btn" aria-label="刷新列表" :disabled="busy" @click="load">
-              <AppIcon name="refresh" />
-            </button>
           </div>
 
           <StatusPanel v-if="busy" loading title="正在读取数据" />
@@ -716,18 +724,56 @@ function when(value) {
       </form>
     </AppSheet>
 
-    <!-- 手机端底部 TabBar -->
+    <!-- 手机端「更多功能」原生菜单抽屉 -->
+    <AppSheet v-model="mobileMenuSheet" title="更多管理功能">
+      <div v-if="profile" class="mobile-more-sheet">
+        <div class="mobile-more-user">
+          <span class="sidebar-avatar">{{ (Array.from(String(profile.username || 'A'))[0] || 'A').toUpperCase() }}</span>
+          <div>
+            <strong>{{ profile.username }}</strong>
+            <small>{{ roleLabels[profile.role] || '管理员' }} · YIDA 管理台</small>
+          </div>
+        </div>
+        <div class="mobile-more-grid">
+          <button
+            v-for="entry in mobileMoreNav"
+            :key="'more-' + entry.key"
+            type="button"
+            class="mobile-more-card"
+            :class="{ 'is-active': entry.key === tab }"
+            @click="goMobileSection(entry.key)"
+          >
+            <span class="mobile-more-icon"><AppIcon :name="entry.icon" /></span>
+            <span>{{ entry.label }}</span>
+          </button>
+        </div>
+        <button type="button" class="mobile-more-logout" :disabled="leaving" @click="mobileMenuSheet = false; signOut()">
+          退出管理端登录
+        </button>
+      </div>
+    </AppSheet>
+
+    <!-- 手机端原生底部 TabBar（4 核心项 + 更多抽屉） -->
     <nav v-if="profile" class="admin-mobile-nav" aria-label="移动端管理导航">
       <RouterLink
-        v-for="entry in mobileNav"
+        v-for="entry in mobilePrimaryNav"
         :key="'mob-' + entry.key"
         :to="'/admin/' + entry.key"
         class="admin-mobile-tab"
         :aria-current="entry.key === tab ? 'page' : undefined"
       >
-        <AppIcon :name="entry.icon" />
+        <span class="mob-tab-icon"><AppIcon :name="entry.icon" /></span>
         <span>{{ entry.mobileLabel }}</span>
       </RouterLink>
+      <button
+        type="button"
+        class="admin-mobile-tab"
+        :aria-current="isMoreActive ? 'page' : undefined"
+        @click="mobileMenuSheet = true"
+      >
+        <span class="mob-tab-icon"><AppIcon name="settings" /></span>
+        <span>更多</span>
+      </button>
     </nav>
   </div>
 </template>
@@ -800,7 +846,7 @@ function when(value) {
 
 .sidebar-foot { padding-top: 14px; border-top: 1px solid #f2eff5; display: grid; gap: 8px; }
 .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 14px; background: #f6f5f9; }
-.sidebar-avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #261022; color: #fff; font-weight: 700; font-size: .82rem; flex: none; }
+.sidebar-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; background: #261022; color: #fff; font-weight: 700; font-size: .82rem; flex: none; }
 .sidebar-user strong { display: block; font-size: .84rem; color: #1f141d; }
 .sidebar-user small { display: block; font-size: .72rem; color: #7a6e78; }
 .collapse-btn {
@@ -839,10 +885,20 @@ function when(value) {
   border: 1px solid rgba(38, 16, 34, .06); border-radius: 20px;
   box-shadow: 0 4px 20px rgba(38, 16, 34, .03);
 }
-.saas-toolbar > .field { flex: 0 1 160px; }
-.search-form { display: flex; align-items: end; gap: 8px; flex: 1 1 240px; }
+.saas-toolbar.is-log-toolbar { display: grid; gap: 14px; align-items: stretch; }
+.log-toolbar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.log-toolbar-actions { display: flex; align-items: center; gap: 8px; }
+.log-toolbar-filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.log-type-field { flex: 0 0 190px; }
+.log-id-field { flex: 1 1 280px; }
+.log-search-form { flex: 1 1 320px; display: flex; align-items: flex-end; gap: 10px; }
+.log-search-form > .field { flex: 1; min-width: 0; }
+.clear-btn { height: 42px; min-height: 42px; }
+.log-toolbar-actions .refresh-btn { margin-left: 0; width: 42px; height: 42px; min-width: 42px; min-height: 42px; }
+.saas-toolbar > .field { flex: 0 1 180px; }
+.search-form { display: flex; align-items: flex-end; gap: 10px; flex: 1 1 240px; }
 .search-form > .field { flex: 1; }
-.refresh-btn { margin-left: auto; border-radius: 50%; background: #f6f5f9; }
+.refresh-btn { margin-left: auto; border-radius: 50%; background: #f6f5f9; width: 42px; height: 42px; min-width: 42px; min-height: 42px; }
 .refresh-btn:hover { background: #f9e6f2; color: #261022; }
 
 .log-mode-switch { display: inline-flex; padding: 4px; border-radius: 999px; background: #f6f5f9; align-self: center; }
@@ -883,7 +939,7 @@ function when(value) {
   box-shadow: 0 4px 20px rgba(38, 16, 34, .03);
 }
 .settings-head { display: flex; align-items: center; gap: 14px; }
-.settings-avatar { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #f9e6f2; color: #9d174d; }
+.settings-avatar { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; font-weight: 700; font-size: 1.15rem; background: #f9e6f2; color: #9d174d; flex: none; }
 .settings-avatar.is-super { background: #261022; color: #fff; }
 .settings-dl { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: #f6f5f9; margin: 0; }
 .settings-dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: .85rem; }
@@ -905,46 +961,141 @@ function when(value) {
 .review-reason { white-space: pre-wrap; }
 .admin-mobile-nav { display: none; }
 
-/* 统一按钮与表单控件为衣搭胶囊风格 */
-.yida-console :deep(.button.primary) { background: #261022; border-color: #261022; border-radius: 999px; color: #fff; }
-.yida-console :deep(.button.primary:hover) { background: #3b1935; }
-.yida-console :deep(.button.secondary) { border-radius: 999px; border-color: rgba(38, 16, 34, .14); color: #261022; background: #fff; }
-.yida-console :deep(.button.secondary:hover) { background: #f9e6f2; border-color: rgba(217, 50, 122, .3); }
-.yida-console :deep(.button.danger) { border-radius: 999px; background: #be185d; border-color: #be185d; color: #fff; }
-.yida-console :deep(.control) { border-radius: 12px; border-color: transparent; background: #f6f5f9; color: #1f141d; }
+/* 统一按钮与表单控件为衣搭胶囊风格，彻底移除 TDesign ::after 方形边框 */
+.yida-console :deep(.brand-button.t-button) {
+  border-radius: 999px !important;
+  min-height: 42px;
+  height: 42px;
+  padding-inline: 18px;
+  font-size: .86rem;
+  font-weight: 600;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: none;
+}
+.yida-console :deep(.brand-button.t-button::after),
+.yida-console :deep(.t-button::after) {
+  display: none !important;
+  border: 0 !important;
+}
+.yida-console :deep(.brand-button.t-button.primary) { background: #261022; border-color: #261022; color: #fff; }
+.yida-console :deep(.brand-button.t-button.primary:hover) { background: #3b1935; border-color: #3b1935; }
+.yida-console :deep(.brand-button.t-button.secondary) { border-color: rgba(38, 16, 34, .16); color: #261022; background: #fff; }
+.yida-console :deep(.brand-button.t-button.secondary:hover) { background: #f9e6f2; border-color: rgba(217, 50, 122, .32); }
+.yida-console :deep(.brand-button.t-button.danger) { background: #be185d; border-color: #be185d; color: #fff; }
+.yida-console :deep(.brand-button.t-button.danger:hover) { background: #9d174d; border-color: #9d174d; }
+.yida-console :deep(.control) {
+  height: 42px;
+  border-radius: 12px;
+  border-color: transparent;
+  background: #f6f5f9;
+  color: #1f141d;
+}
+.yida-console :deep(textarea.control) { height: auto; }
 .yida-console :deep(.control:focus) { background: #fff; border-color: #d9327a; outline: none; box-shadow: 0 0 0 3px rgba(217, 50, 122, .12); }
+.yida-console :deep(.field) { display: grid; gap: 6px; margin: 0; }
+.yida-console :deep(.field label) { font-size: .78rem; font-weight: 600; color: #5b4d58; line-height: 1.2; }
+
+.mobile-topbar-logo { display: none; }
+.mobile-profile-btn { display: none; }
+.mobile-more-sheet { display: grid; gap: 16px; }
+.mobile-more-user { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #f6f5f9; }
+.mobile-more-user strong { display: block; font-size: .92rem; color: #1f141d; }
+.mobile-more-user small { display: block; font-size: .75rem; color: #7a6e78; }
+.mobile-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mobile-more-card {
+  display: flex; align-items: center; gap: 10px; padding: 14px 14px;
+  border-radius: 16px; border: 1px solid rgba(38, 16, 34, .08); background: #fff;
+  color: #1f141d; font-size: .88rem; font-weight: 600; text-align: left;
+}
+.mobile-more-card.is-active { border-color: #261022; background: #f9e6f2; color: #261022; }
+.mobile-more-icon { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #f6f5f9; color: #261022; }
+.mobile-more-card.is-active .mobile-more-icon { background: #261022; color: #fff; }
+.mobile-more-icon .icon { width: 17px; height: 17px; }
+.mobile-more-logout {
+  width: 100%; padding: 12px; border-radius: 999px; border: 0;
+  background: #fdf2f8; color: #be185d; font-size: .88rem; font-weight: 600;
+}
 
 @media (max-width: 900px) {
   .yida-console, .yida-console.is-collapsed { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; }
   .yida-sidebar { display: none; }
-  .saas-topbar { padding: 14px 16px; background: #fff; border-bottom: 1px solid #f0ecf4; }
-  .topbar-title { font-size: 1.2rem; }
-  .breadcrumb { display: none; }
-  .topbar-signout { display: inline-flex; }
-  .mobile-subnav {
-    display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px;
-    background: #fff; border-bottom: 1px solid #f0ecf4;
+  .saas-topbar {
+    position: sticky; top: 0; z-index: 8;
+    padding: 10px 16px; min-height: 56px;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(38, 16, 34, .06);
   }
-  .subnav-pill {
-    flex: none; padding: 6px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600;
-    color: #5b4d58; background: #f6f5f9;
+  .topbar-left { align-items: center; gap: 8px; }
+  .mobile-topbar-logo { display: inline-flex; }
+  .topbar-title { font-size: 1.08rem; font-weight: 700; }
+  .breadcrumb, .desktop-role { display: none; }
+  .mobile-profile-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px 4px 4px; border-radius: 999px;
+    border: 1px solid rgba(38, 16, 34, .1); background: #fff;
+    font-size: .76rem; font-weight: 600; color: #261022;
   }
-  .subnav-pill[aria-current=page] { background: #261022; color: #fff; }
-  .saas-content { padding: 16px 16px calc(90px + var(--safe-bottom)); }
-  .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .mobile-avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0;
+    background: #f9e6f2; color: #9d174d; font-size: .72rem; font-weight: 700;
+  }
+  .mobile-avatar.is-super { background: #261022; color: #fff; }
+  .saas-content { padding: 14px 14px calc(92px + var(--safe-bottom)); gap: 14px; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .admin-mobile-nav {
     position: fixed; inset: auto 0 0 0; z-index: 10;
-    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-    padding: 6px 10px calc(6px + var(--safe-bottom));
-    border-top: 1px solid #f0ecf4; background: rgba(255, 255, 255, .96); backdrop-filter: blur(12px);
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px 8px calc(6px + var(--safe-bottom));
+    border-top: 1px solid rgba(38, 16, 34, .06);
+    background: rgba(255, 255, 255, .96);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 -4px 20px rgba(38, 16, 34, .04);
   }
-  .admin-mobile-tab { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 14px; color: #7a6e78; font-size: .72rem; font-weight: 600; }
-  .admin-mobile-tab .icon { width: 19px; height: 19px; }
-  .admin-mobile-tab[aria-current=page] { color: #261022; background: #f9e6f2; }
+  .admin-mobile-tab {
+    display: grid; justify-items: center; align-content: center; gap: 3px;
+    padding: 4px 2px; border: 0; background: transparent;
+    color: #7a6e78; font-size: .68rem; font-weight: 600;
+  }
+  .mob-tab-icon {
+    width: 32px; height: 28px; border-radius: 999px;
+    display: grid; place-items: center; transition: background .15s, color .15s;
+  }
+  .mob-tab-icon .icon { width: 18px; height: 18px; }
+  .admin-mobile-tab[aria-current=page] { color: #261022; font-weight: 700; }
+  .admin-mobile-tab[aria-current=page] .mob-tab-icon { background: #261022; color: #fff; }
 }
-@media (max-width: 600px) {
-  .saas-row { display: grid; gap: 12px; padding: 16px; }
+@media (max-width: 640px) {
+  .yida-console :deep(.button) { min-height: 40px; padding: 0 14px; font-size: .84rem; }
+  .yida-console :deep(.control) { height: 40px; font-size: .85rem; }
+  .yida-console :deep(.field label) { font-size: .74rem; color: #7a6e78; }
+  .saas-toolbar {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px 14px; gap: 10px; border-radius: 16px;
+  }
+  .saas-toolbar.is-log-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .log-toolbar-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .log-toolbar-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .log-toolbar-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .log-type-field, .log-id-field { flex: none; }
+  .log-search-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .saas-toolbar > .field { flex: none; min-width: 0; }
+  .log-mode-switch { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .search-form { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .search-form > .text-button { grid-column: 1 / -1; justify-self: start; min-height: 28px; }
+  .saas-toolbar > .button { grid-column: 1 / -1; width: 100%; }
+  .refresh-btn { display: none; }
+  .saas-table-card { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .saas-list { display: grid; gap: 10px; }
+  .saas-row {
+    display: grid; gap: 12px; padding: 15px 16px;
+    background: #fff; border: 1px solid rgba(38, 16, 34, .06);
+    border-radius: 18px; box-shadow: 0 2px 12px rgba(38, 16, 34, .04);
+  }
   .saas-row > .button { width: 100%; }
+  .saas-card { padding: 18px 16px; border-radius: 18px; }
   .admin-options { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
