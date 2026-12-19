@@ -167,6 +167,16 @@ async function removeTag(tag) {
 .dist-track { height: 8px; border-radius: 999px; background: #f6f5f9; overflow: hidden; }
 .dist-bar { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #261022, #d9327a); }
 @media (max-width: 820px) {
-  .ops-kpis, .ops-grid { grid-template-columns: minmax(0, 1fr); }
+  .ops-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 640px) {
+  .saas-section { gap: 12px; }
+  .section-bar { display: none; }
+  .ops-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kpi-card { padding: 12px 8px; border-radius: 16px; text-align: center; gap: 4px; }
+  .kpi-label { font-size: .68rem; }
+  .kpi-num { font-size: 1.2rem; }
+  .kpi-meta { display: none; }
+  .saas-card { padding: 16px; border-radius: 18px; }
 }
 </style>

@@ -214,10 +214,20 @@ function when(value) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-two-col { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 600px) {
-  .kpi-card { padding: 16px; border-radius: 16px; }
-  .kpi-num { font-size: 1.45rem; }
-  .compact-row { display: grid; gap: 10px; }
+@media (max-width: 640px) {
+  .saas-section { gap: 12px; }
+  .section-bar { display: none; }
+  .kpi-grid { gap: 10px; }
+  .kpi-card { padding: 14px 14px; border-radius: 16px; gap: 4px; }
+  .kpi-label { font-size: .72rem; }
+  .kpi-num { font-size: 1.5rem; }
+  .kpi-meta { font-size: .7rem; line-height: 1.35; }
+  .saas-card { padding: 16px; border-radius: 18px; gap: 12px; }
+  .bar-pair { height: 84px; gap: 3px; }
+  .bar-track { width: 8px; }
+  .bar-label { font-size: .68rem; }
+  .bar-nums { font-size: .64rem; }
+  .compact-row { display: grid; gap: 10px; padding: 12px 0; }
   .compact-row > .button { width: 100%; }
 }
 </style>
