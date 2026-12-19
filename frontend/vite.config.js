@@ -41,6 +41,9 @@ export default defineConfig(({ command, isPreview }) => {
   const team = { '/api/v1': { target: 'http://127.0.0.1:' + port, changeOrigin: true } }
   return {
     plugins: [vue(), ...(course ? [courseAssets()] : [])],
+    build: {
+      cssTarget: 'chrome80',
+    },
     server: {
       host: '127.0.0.1', port: 5173, strictPort: true,
       ...(course ? { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/analysis/**', '**/backend/**'] } } : {}),
