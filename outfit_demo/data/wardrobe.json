@@ -1,0 +1,1351 @@
+[
+  {
+    "id": "pink_camisole",
+    "name": "粉色细条纹吊带",
+    "number": "01",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/pink_camisole.png",
+    "pixel_ready": true,
+    "why": "夏日与约会的甜美上装，粉色辨识度高",
+    "category": "tops",
+    "color": "粉",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "casual"
+    ],
+    "occasion": [
+      "date",
+      "casual",
+      "party"
+    ],
+    "material": "棉",
+    "aliases": [
+      "粉色细条纹吊带",
+      "粉色吊带",
+      "细条纹吊带"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "blue_knit_sweater",
+    "name": "雾蓝麻花针织衫",
+    "number": "02",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/blue_knit_sweater.png",
+    "pixel_ready": true,
+    "why": "秋冬针织，适合通勤与温柔风，厚于短袖吊带",
+    "category": "tops",
+    "color": "蓝",
+    "warmth": 4,
+    "season": [
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "sweet",
+      "minimal",
+      "casual"
+    ],
+    "occasion": [
+      "commute",
+      "date",
+      "casual"
+    ],
+    "material": "针织",
+    "aliases": [
+      "雾蓝麻花针织衫",
+      "雾蓝针织衫",
+      "麻花针织衫"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_offshoulder_top",
+    "name": "奶白蕾丝一字肩",
+    "number": "03",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_offshoulder_top.png",
+    "pixel_ready": true,
+    "why": "约会拍照的甜美感亮点，浅色蕾丝辨识度高",
+    "category": "tops",
+    "color": "白",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "vintage"
+    ],
+    "occasion": [
+      "date",
+      "party"
+    ],
+    "material": "蕾丝",
+    "aliases": [
+      "奶白蕾丝一字肩",
+      "白色一字肩",
+      "蕾丝一字肩"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "mint_square_neck_top",
+    "name": "薄荷方领短袖",
+    "number": "04",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/mint_square_neck_top.png",
+    "pixel_ready": true,
+    "why": "夏季清新休闲，薄荷色可组成冷色系搭配",
+    "category": "tops",
+    "color": "绿",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "casual",
+      "vintage"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "travel"
+    ],
+    "material": "棉",
+    "aliases": [
+      "薄荷方领短袖",
+      "薄荷短袖",
+      "方领短袖"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "black_star_long_sleeve",
+    "name": "星点黑长袖T恤",
+    "number": "05",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/black_star_long_sleeve.png",
+    "pixel_ready": true,
+    "why": "深色基础长袖，街头、休闲和叠穿都容易",
+    "category": "tops",
+    "color": "黑",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "street",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "date"
+    ],
+    "material": "棉",
+    "aliases": [
+      "星点黑长袖T恤",
+      "星点黑长袖",
+      "黑色长袖T恤"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_turtleneck",
+    "name": "白色高领毛衣",
+    "number": "06",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_turtleneck.png",
+    "pixel_ready": true,
+    "why": "秋冬保暖内搭，补足原有上装中缺少的厚实基本款",
+    "category": "tops",
+    "color": "白",
+    "warmth": 4,
+    "season": [
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "minimal",
+      "sweet",
+      "casual"
+    ],
+    "occasion": [
+      "commute",
+      "date",
+      "casual"
+    ],
+    "material": "针织",
+    "aliases": [
+      "白色高领毛衣",
+      "白高领毛衣",
+      "高领毛衣"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_long_sleeve_shirt",
+    "name": "白色长袖衬衫",
+    "number": "07",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_long_sleeve_shirt.png",
+    "pixel_ready": true,
+    "why": "补足通勤、面试、正式场合的衬衫品类，比原先的粉色和绿色甜系长袖更有风格对比",
+    "category": "tops",
+    "color": "白",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "formal",
+      "minimal"
+    ],
+    "occasion": [
+      "commute",
+      "formal"
+    ],
+    "material": "棉",
+    "aliases": [
+      "白色长袖衬衫",
+      "白衬衫",
+      "长袖衬衫"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "pink_long_sleeve_top",
+    "name": "粉色长袖吊带上衣",
+    "number": "08",
+    "group": "上装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/pink_long_sleeve_top.png",
+    "pixel_ready": true,
+    "why": "替换棕色连帽卫衣；浅粉荡领、链饰吊带与褶皱长袖，增加甜美约会和春秋造型",
+    "category": "tops",
+    "color": "粉",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "autumn",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "street",
+      "minimal"
+    ],
+    "occasion": [
+      "date",
+      "party",
+      "casual",
+      "travel"
+    ],
+    "material": "弹力针织棉",
+    "aliases": [
+      "粉色长袖吊带上衣",
+      "粉色长袖吊带",
+      "粉色长袖",
+      "粉色修身上衣",
+      "粉长袖"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "flared_jeans",
+    "name": "炭灰微喇牛仔裤",
+    "number": "09",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/flared_jeans.png",
+    "pixel_ready": true,
+    "why": "保留唯一的牛仔裤，可演示“今天想穿这条牛仔裤”的锁定需求",
+    "category": "bottoms",
+    "color": "深灰",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "street",
+      "vintage",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "commute",
+      "travel"
+    ],
+    "material": "牛仔布",
+    "aliases": [
+      "炭灰微喇牛仔裤",
+      "微喇牛仔裤",
+      "炭灰牛仔裤",
+      "牛仔裤"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_pleated_skirt",
+    "name": "白色百褶短裙",
+    "number": "10",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_pleated_skirt.png",
+    "pixel_ready": true,
+    "why": "替代牛仔短裙，保留短裙与百褶的甜美学院感，也适合做网球运动风",
+    "category": "bottoms",
+    "color": "白",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "sporty",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "sport",
+      "travel"
+    ],
+    "material": "聚酯纤维",
+    "aliases": [
+      "白色百褶短裙",
+      "百褶短裙",
+      "白色短裙"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "cargo_pants",
+    "name": "浅卡其工装阔腿裤",
+    "number": "11",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/cargo_pants.png",
+    "pixel_ready": true,
+    "why": "工装裤与灰色运动裤二选一，保留更有街头、旅行和口袋细节的工装裤",
+    "category": "bottoms",
+    "color": "卡其",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "street",
+      "casual",
+      "vintage"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "sport"
+    ],
+    "material": "棉",
+    "aliases": [
+      "浅卡其工装阔腿裤",
+      "浅卡其工装裤",
+      "工装阔腿裤",
+      "工装裤"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "brown_flared_pants",
+    "name": "棕色喇叭裤",
+    "number": "12",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/brown_flared_pants.png",
+    "pixel_ready": true,
+    "why": "替代灰色运动裤，增加暖棕色与利落长裤，可做复古、通勤或轻熟搭配",
+    "category": "bottoms",
+    "color": "棕",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "vintage",
+      "formal",
+      "minimal"
+    ],
+    "occasion": [
+      "commute",
+      "date",
+      "formal",
+      "casual"
+    ],
+    "material": "西装料",
+    "aliases": [
+      "棕色喇叭裤",
+      "棕喇叭裤"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_wide_leg_pants",
+    "name": "白色阔腿裤",
+    "number": "13",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_wide_leg_pants.png",
+    "pixel_ready": true,
+    "why": "替代绿色纱裙，提供干净、轻松的春夏长裤和通勤极简轮廓",
+    "category": "bottoms",
+    "color": "白",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "minimal",
+      "formal",
+      "casual"
+    ],
+    "occasion": [
+      "commute",
+      "travel",
+      "date",
+      "formal"
+    ],
+    "material": "垂感混纺",
+    "aliases": [
+      "白色阔腿裤",
+      "白阔腿裤"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "beige_pencil_skirt",
+    "name": "燕麦米色直筒裙",
+    "number": "14",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/beige_pencil_skirt.png",
+    "pixel_ready": true,
+    "why": "通勤、正式与温柔风，适合面试或上班需求",
+    "category": "bottoms",
+    "color": "米",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "formal",
+      "minimal",
+      "vintage"
+    ],
+    "occasion": [
+      "commute",
+      "formal",
+      "date"
+    ],
+    "material": "亚麻混纺",
+    "aliases": [
+      "燕麦米色直筒裙",
+      "米色直筒裙",
+      "燕麦直筒裙",
+      "直筒裙"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "washed_denim_shorts",
+    "name": "做旧毛边牛仔短裤",
+    "number": "15",
+    "group": "下装",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/washed_denim_shorts.png",
+    "pixel_ready": true,
+    "why": "夏日休闲，保留短裤选项与季节覆盖；不是本次要求二选一的牛仔裤/牛仔裙",
+    "category": "bottoms",
+    "color": "浅蓝",
+    "warmth": 1,
+    "season": [
+      "summer"
+    ],
+    "style": [
+      "street",
+      "casual",
+      "sweet"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "date"
+    ],
+    "material": "牛仔布",
+    "aliases": [
+      "做旧毛边牛仔短裤",
+      "做旧牛仔短裤",
+      "牛仔短裤",
+      "毛边短裤"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "beige_knit_cardigan",
+    "name": "米色针织开衫",
+    "number": "16",
+    "group": "外套",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/beige_knit_cardigan.png",
+    "pixel_ready": true,
+    "why": "春秋薄外套，温柔通勤叠穿；针织材质与夹克形成区别",
+    "category": "outerwear",
+    "color": "米",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "sweet",
+      "minimal",
+      "casual"
+    ],
+    "occasion": [
+      "commute",
+      "date",
+      "travel",
+      "casual"
+    ],
+    "material": "针织",
+    "aliases": [
+      "米色针织开衫",
+      "米色开衫",
+      "针织开衫"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "brown_leather_jacket",
+    "name": "棕色皮夹克",
+    "number": "17",
+    "group": "外套",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/brown_leather_jacket.png",
+    "pixel_ready": true,
+    "why": "秋冬街头与复古，短外套利落，适合酷感风格",
+    "category": "outerwear",
+    "color": "棕",
+    "warmth": 4,
+    "season": [
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "street",
+      "vintage",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "travel"
+    ],
+    "material": "皮革",
+    "aliases": [
+      "棕色皮夹克",
+      "棕皮夹克",
+      "皮夹克"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_puffer_jacket",
+    "name": "白色毛领短款羽绒服",
+    "number": "18",
+    "group": "外套",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_puffer_jacket.png",
+    "pixel_ready": true,
+    "why": "深冬保暖外套，用于演示低温时主动加厚外套",
+    "category": "outerwear",
+    "color": "白",
+    "warmth": 5,
+    "season": [
+      "winter"
+    ],
+    "style": [
+      "casual",
+      "sporty",
+      "minimal"
+    ],
+    "occasion": [
+      "travel",
+      "casual",
+      "commute"
+    ],
+    "material": "羽绒",
+    "aliases": [
+      "白色毛领短款羽绒服",
+      "白色羽绒服",
+      "毛领羽绒服",
+      "羽绒服"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "black_moto_jacket",
+    "name": "黑色机车夹克",
+    "number": "19",
+    "group": "外套",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/black_moto_jacket.png",
+    "pixel_ready": true,
+    "why": "替换浅粉色风衣；黑灰做旧皮革、袖子 LEON DORE 字母与胸口 Aimé/多布标，适合街头、甜酷和通勤造型",
+    "category": "outerwear",
+    "color": "黑",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "street",
+      "vintage",
+      "minimal"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "travel",
+      "commute"
+    ],
+    "material": "做旧皮革",
+    "aliases": [
+      "黑色机车夹克",
+      "黑色机车皮衣",
+      "黑色皮夹克",
+      "机车夹克",
+      "黑夹克",
+      "赛车夹克"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "platform_boots",
+    "name": "黑色厚底高帮靴",
+    "number": "20",
+    "group": "鞋",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/platform_boots.png",
+    "pixel_ready": true,
+    "why": "秋冬与街头，增高厚底，配工装裤和裙装都可",
+    "category": "shoes",
+    "color": "黑",
+    "warmth": 4,
+    "season": [
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "street",
+      "vintage"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "travel"
+    ],
+    "material": "皮革",
+    "aliases": [
+      "黑色厚底高帮靴",
+      "厚底高帮靴",
+      "黑色厚底靴",
+      "厚底靴"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "mary_janes",
+    "name": "亮面蝴蝶结玛丽珍",
+    "number": "21",
+    "group": "鞋",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/mary_janes.png",
+    "pixel_ready": true,
+    "why": "甜美、约会与通勤，补充裙装鞋履选择",
+    "category": "shoes",
+    "color": "黑",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "sweet",
+      "vintage",
+      "formal"
+    ],
+    "occasion": [
+      "date",
+      "commute",
+      "formal",
+      "party"
+    ],
+    "material": "漆皮",
+    "aliases": [
+      "亮面蝴蝶结玛丽珍",
+      "蝴蝶结玛丽珍",
+      "亮面玛丽珍",
+      "玛丽珍"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "blue_high_tops",
+    "name": "湖蓝高帮帆布鞋",
+    "number": "22",
+    "group": "鞋",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/blue_high_tops.png",
+    "pixel_ready": true,
+    "why": "两双帆布鞋中保留蓝色高帮，颜色更跳、更有校园街头感，休闲步行与春秋都能用",
+    "category": "shoes",
+    "color": "蓝",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "casual",
+      "sporty",
+      "street"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "sport",
+      "date"
+    ],
+    "material": "帆布",
+    "aliases": [
+      "湖蓝高帮帆布鞋",
+      "湖蓝高帮鞋",
+      "蓝色高帮帆布鞋",
+      "高帮帆布鞋"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "rhinestone_pumps",
+    "name": "水钻扣高跟鞋",
+    "number": "23",
+    "group": "鞋",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/rhinestone_pumps.png",
+    "pixel_ready": true,
+    "why": "替代薄荷色低帮帆布鞋，增加白色尖头细跟与正式、约会、礼服场景所需的鞋型",
+    "category": "shoes",
+    "color": "白",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "formal",
+      "sweet",
+      "minimal"
+    ],
+    "occasion": [
+      "date",
+      "formal",
+      "party",
+      "commute"
+    ],
+    "material": "漆皮",
+    "aliases": [
+      "水钻扣高跟鞋",
+      "白色高跟鞋",
+      "水钻高跟鞋",
+      "高跟鞋"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "teal_tote_bag",
+    "name": "湖青帆布托特包",
+    "number": "24",
+    "group": "包袋",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/teal_tote_bag.png",
+    "pixel_ready": true,
+    "why": "两包中保留容量大的托特包，负责通勤、上课与旅行",
+    "category": "bag",
+    "color": "绿",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "casual",
+      "minimal",
+      "street"
+    ],
+    "occasion": [
+      "commute",
+      "travel",
+      "casual",
+      "sport"
+    ],
+    "material": "帆布",
+    "aliases": [
+      "湖青帆布托特包",
+      "湖青托特包",
+      "帆布托特包",
+      "托特包"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "prada_handbag",
+    "name": "奶白 Prada 手提包",
+    "number": "25",
+    "group": "包袋",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/prada_handbag.png",
+    "pixel_ready": true,
+    "why": "替换银色腋下包；奶白亮面皮革、拱形手柄与三角标，负责精致约会、聚会和通勤造型",
+    "category": "bag",
+    "color": "奶白",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "sweet",
+      "street",
+      "minimal"
+    ],
+    "occasion": [
+      "date",
+      "party",
+      "commute"
+    ],
+    "material": "亮面皮革",
+    "aliases": [
+      "Prada手提包",
+      "Prada包",
+      "奶白手提包",
+      "白色手提包",
+      "奶白包",
+      "普拉达"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "heart_earrings",
+    "name": "心形蓝晶耳环",
+    "number": "26",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/heart_earrings.png",
+    "pixel_ready": true,
+    "why": "之前已经生成过像素素材的耳饰，重新加入；心形蓝晶偏甜美、约会感",
+    "category": "accessory",
+    "color": "蓝",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "sweet",
+      "vintage"
+    ],
+    "occasion": [
+      "date",
+      "party",
+      "casual"
+    ],
+    "material": "合金水钻",
+    "aliases": [
+      "心形蓝晶耳环",
+      "心形耳环",
+      "蓝晶耳环"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "pearl_earrings",
+    "name": "珍珠花钻耳坠",
+    "number": "27",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/pearl_earrings.png",
+    "pixel_ready": true,
+    "why": "之前已经生成过像素素材的耳饰，重新加入；珍珠款偏优雅、正式和通勤",
+    "category": "accessory",
+    "color": "白",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "sweet",
+      "formal",
+      "vintage"
+    ],
+    "occasion": [
+      "date",
+      "formal",
+      "commute"
+    ],
+    "material": "珍珠与水钻",
+    "aliases": [
+      "珍珠花钻耳坠",
+      "珍珠耳坠",
+      "珍珠耳饰"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "beret",
+    "name": "浅灰羊毛贝雷帽",
+    "number": "28",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/beret.png",
+    "pixel_ready": true,
+    "why": "秋冬、复古与甜美，头部配件比细小首饰更醒目",
+    "category": "accessory",
+    "color": "灰",
+    "warmth": 3,
+    "season": [
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "sweet",
+      "vintage",
+      "formal"
+    ],
+    "occasion": [
+      "date",
+      "commute",
+      "travel"
+    ],
+    "material": "羊毛",
+    "aliases": [
+      "浅灰羊毛贝雷帽",
+      "浅灰贝雷帽",
+      "贝雷帽"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "baseball_cap",
+    "name": "薄荷素色棒球帽",
+    "number": "29",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/baseball_cap.png",
+    "pixel_ready": true,
+    "why": "春夏休闲与运动，基础帽型，适合公园或旅行",
+    "category": "accessory",
+    "color": "绿",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "sporty",
+      "casual",
+      "street"
+    ],
+    "occasion": [
+      "sport",
+      "travel",
+      "casual"
+    ],
+    "material": "棉",
+    "aliases": [
+      "薄荷素色棒球帽",
+      "薄荷棒球帽",
+      "棒球帽"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "black_bead_necklace",
+    "name": "黑色串珠项链",
+    "number": "30",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/black_bead_necklace.png",
+    "pixel_ready": true,
+    "why": "百搭项链，在浅色上衣上对比明显",
+    "category": "accessory",
+    "color": "黑",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "street",
+      "vintage",
+      "sweet"
+    ],
+    "occasion": [
+      "date",
+      "casual",
+      "commute"
+    ],
+    "material": "串珠",
+    "aliases": [
+      "黑色串珠项链",
+      "黑串珠项链",
+      "黑色项链"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "silver_pendant_necklace",
+    "name": "银水滴吊坠细链",
+    "number": "31",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/silver_pendant_necklace.png",
+    "pixel_ready": true,
+    "why": "约会、精致与通勤，细链比串珠更轻巧",
+    "category": "accessory",
+    "color": "银",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "sweet",
+      "minimal",
+      "formal"
+    ],
+    "occasion": [
+      "date",
+      "commute",
+      "formal"
+    ],
+    "material": "银饰",
+    "aliases": [
+      "银水滴吊坠细链",
+      "银水滴项链",
+      "银吊坠项链",
+      "银项链"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "blue_ribbon_hair_accessory",
+    "name": "浅蓝色蝴蝶结丝带",
+    "number": "32",
+    "group": "配饰",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/blue_ribbon_hair_accessory.png",
+    "pixel_ready": true,
+    "why": "替代绿色蝴蝶结发饰，改为浅蓝色细缎带发饰；现有素材库没有发箍，选的是最接近的发带式单品",
+    "category": "accessory",
+    "color": "浅蓝",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "sweet",
+      "vintage"
+    ],
+    "occasion": [
+      "date",
+      "party",
+      "travel",
+      "casual"
+    ],
+    "material": "缎带",
+    "aliases": [
+      "浅蓝色蝴蝶结丝带",
+      "浅蓝丝带",
+      "浅蓝色发带",
+      "丝带发饰"
+    ],
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  }
+]

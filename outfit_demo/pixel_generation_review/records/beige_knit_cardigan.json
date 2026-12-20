@@ -1,0 +1,36 @@
+{
+  "number": "16",
+  "id": "beige_knit_cardigan",
+  "name": "米色针织开衫",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:35+00:00",
+  "prompt_sha256": "5a60017e7b86ce13edac7896533f2da425edb1ed971907dac82720643ddb4611",
+  "prompt_file": "prompts/beige_knit_cardigan.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/beige_knit_cardigan.png",
+      "sha256": "83437d1d460b753d62e587420de3df3362abee69a6c170313651c8cd9f2754e4"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "dcdc0625-12bf-93b1-bb10-11998c91008b",
+  "elapsed_seconds": 6.36,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "b957b551d2e0e2310043293b2a92f8491ccc36b8dc9b73e840c64dedcc421316",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/beige_knit_cardigan.png"
+}

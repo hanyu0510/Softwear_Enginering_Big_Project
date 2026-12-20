@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4efe7">
+  <title>衣搭 YIDA · 从一句话到一套造型</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%232c222d'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='40' fill='%23fff8ef'%3EY%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css?v=20261220-stylefirst40">
+</head>
+<body>
+  <div class="paper-noise" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="衣搭 YIDA 首页">
+      <span class="brand-mark">Y</span>
+      <span class="brand-cn">衣搭</span><span class="brand-en">YIDA</span>
+      <span class="brand-lab">搭配实验室</span>
+    </a>
+    <div class="top-actions">
+      <span class="demo-pill"><i></i>独立演示 · 未接账号与社区</span>
+      <button class="closet-button" id="openWardrobe" type="button">
+        <span class="hanger-icon" aria-hidden="true">♧</span>
+        胶囊衣橱 <b id="wardrobeCount">32</b>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span>LOOK 01</span> YOUR DAILY STYLING NOTE</p>
+        <h1>把今天想穿的，<br>搭成<span>看得见的喜欢。</span></h1>
+        <p class="hero-lead">告诉我你要去哪里、想穿哪一件、今天想成为什么样的人。<br>剩下的，交给衣搭从你的 32 件衣橱里慢慢挑。</p>
+      </div>
+      <div class="hero-seal" aria-label="演示范围">
+        <div class="seal-ring">
+          <span class="seal-small">CAPSULE</span>
+          <strong>32</strong>
+          <span class="seal-small">PIECES</span>
+        </div>
+        <p>DEMO WARDROBE<br><i>独立胶囊衣橱</i></p>
+      </div>
+    </section>
+
+    <section class="studio" aria-label="穿搭推荐工作台">
+      <div class="brief-card">
+        <div class="card-heading">
+          <span class="step-index">01</span>
+          <div><p class="overline">THE BRIEF</p><h2>先告诉我，你今天想怎么穿</h2></div>
+        </div>
+        <form id="briefForm" novalidate>
+          <label class="field-label" for="sceneText">你的场景、风格与小愿望</label>
+          <div class="textarea-wrap">
+            <textarea id="sceneText" name="sceneText" rows="5" maxlength="600" placeholder="比如：周末去公园野餐，今天想穿那条炭灰微喇牛仔裤，想要甜美轻松一点，走路舒服。"></textarea>
+            <span class="quote-mark" aria-hidden="true">“</span>
+          </div>
+          <label class="field-label small-label" for="styleText">风格关键词 <span>可选</span></label>
+          <input id="styleText" name="styleText" type="text" maxlength="200" placeholder="如：清新甜美、极简通勤、甜酷街头">
+          <div class="form-row city-date-row">
+            <div><label class="field-label small-label" for="city">城市 <span>看当天天气</span></label>
+              <input id="city" name="city" type="text" list="cityList" maxlength="80" placeholder="例如：三亚 / 苏州">
+              <datalist id="cityList"><option value="北京"><option value="上海"><option value="广州"><option value="深圳"><option value="杭州"><option value="苏州"><option value="三亚"><option value="成都"><option value="南京"><option value="武汉"><option value="西安"><option value="重庆"></datalist>
+            </div>
+            <div><label class="field-label small-label" for="date">日期 <span>未来 14 天</span></label>
+              <input id="date" name="date" type="date">
+            </div>
+          </div>
+          <label class="accessory-toggle" for="includeAccessories">
+            <span class="accessory-toggle-copy"><strong>加入配饰</strong><small>耳饰 / 项链 / 帽子 / 发饰；包袋仍由搭配单独选择</small></span>
+            <span class="switch"><input id="includeAccessories" name="includeAccessories" type="checkbox" role="switch" checked aria-describedby="accessoryHint"><span class="switch-track" aria-hidden="true"></span></span>
+          </label>
+          <p class="accessory-hint" id="accessoryHint">可自行开关。关闭后本次生成不会加入任何耳饰、项链、帽子或发饰。</p>
+          <details class="locks-details">
+            <summary><span>想穿的单品 <small>可选 · 说了算的硬条件</small></span><span class="lock-count" id="lockCount">0 件已锁</span></summary>
+            <p class="locks-hint">点选今天特别想穿的衣物，推荐一定会保留；文字里提到完整名称也会自动识别。</p>
+            <div id="lockChips" class="lock-chips"></div>
+          </details>
+          <button class="primary-button" id="submitBrief" type="submit">
+            <span class="btn-spark" aria-hidden="true">✦</span>
+            <span class="btn-label">让衣搭为我搭配</span>
+            <span class="btn-arrow" aria-hidden="true">↗</span>
+          </button>
+          <p class="form-help" id="formHelp">将调用文本模型解析风格，再按风格、配色、材质与场合选款；天气只做可行性校验，每次生成会轮换不同搭配。</p>
+        </form>
+        <div class="examples">
+          <span class="examples-label">试试这些灵感</span>
+          <div id="exampleButtons" class="example-buttons"></div>
+        </div>
+      </div>
+
+      <div class="result-stage" id="resultStage" aria-live="polite">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-art" aria-hidden="true">
+            <div class="polaroid p-one"><img src="/assets/items/blue_knit_sweater.png" alt=""></div>
+            <div class="polaroid p-two"><img src="/assets/items/brown_leather_jacket.png" alt=""></div>
+            <div class="polaroid p-three"><img src="/assets/items/beige_pencil_skirt.png" alt=""></div>
+            <div class="tape"></div>
+            <span class="art-star s1">✦</span><span class="art-star s2">✧</span>
+          </div>
+          <p class="overline">YOUR LOOK IS WAITING</p>
+          <h2>你的专属搭配，<br>会在这里慢慢出现。</h2>
+          <p>在左边写下一句话，<br>衣搭会从衣橱里选出 <b>4–6 件</b> 最合适的单品。</p>
+          <div class="empty-flow"><span>读需求</span><i></i><span>看天气</span><i></i><span>选单品</span><i></i><span>生成造型</span></div>
+        </div>
+        <div class="loading-state hidden" id="loadingState">
+          <div class="orbit" aria-hidden="true"><span></span><span></span><span></span><b>Y</b></div>
+          <p class="overline">STYLING IN PROGRESS</p>
+          <h2 id="loadingTitle">正在读懂你的小愿望…</h2>
+          <p id="loadingDetail">理解场景与风格，再对照衣橱与天气精排。</p>
+          <div class="loading-lines"><i></i><i></i><i></i></div>
+        </div>
+        <div class="error-state hidden" id="errorState">
+          <span class="error-mark">!</span><h2>这次没有搭配成功</h2><p id="errorMessage"></p><button type="button" class="text-button" id="retryButton">重新试一次</button>
+        </div>
+        <div class="recommendation hidden" id="recommendation">
+          <div class="rec-top">
+            <div><p class="overline">THE EDIT · 为你选的一套</p><h2 id="recTitle">你的今日穿搭</h2><p class="rec-sub" id="recSub"></p></div>
+            <span class="status-badge" id="modelStatus"></span>
+          </div>
+          <div class="insight-row" id="insightRow"></div>
+          <div class="outfit-items" id="outfitItems"></div>
+          <figure class="reason-card">
+            <span class="reason-quote">“</span>
+            <figcaption><p class="overline">WHY THIS LOOK</p><blockquote id="recReason"></blockquote></figcaption>
+          </figure>
+          <div id="tipsList" class="tips-list"></div>
+          <div id="warningList" class="warning-list"></div>
+          <details class="parsed-details">
+            <summary>看看衣搭是怎样理解你的</summary>
+            <div id="parsedContent" class="parsed-content"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="outputs hidden" id="outputs" aria-label="推荐造型的三种展示方式">
+      <div class="section-title-row">
+        <div><p class="eyebrow"><span>LOOK 02</span> SAME OUTFIT, THREE WAYS</p><h2>同一套搭配，<span>三种打开方式。</span></h2></div>
+        <p class="section-note">原先自动生成的像素示意图已移除。<br>像素风现在只用于可以亲手换装的互动游戏。</p>
+      </div>
+      <div class="outputs-grid">
+        <article class="output-card collage-card">
+          <div class="output-head"><span class="output-num">A</span><div><p class="overline">FLAT-LAY EDIT</p><h3>单品拼贴示意图</h3></div><span class="mini-tag">0 元合成</span></div>
+          <div class="output-visual collage-wrap"><img id="collageImage" alt="推荐单品的真实照片拼贴示意图"><span class="img-caption">真实衣物原图 · 本地排版组成</span></div>
+          <p class="output-desc">把你衣橱里的真实照片重新排成一张杂志式平铺图，不调用图像模型。</p>
+          <div class="output-foot"><span>真实照片直接排版</span><span class="dot"></span><span>不换款、不漏款</span></div>
+        </article>
+        <article class="output-card realistic-card">
+          <div class="output-head"><span class="output-num">B</span><div><p class="overline">REALISTIC MODEL</p><h3>真人模特生成</h3></div><span class="mini-tag fee-tag">调用图像模型</span></div>
+          <div class="realistic-stage" id="realisticStage">
+            <div class="realistic-intro" id="realisticIntro">
+              <div class="portrait-rings" aria-hidden="true"><i></i><i></i><span>✦</span></div>
+              <h4>让真人模特<br>替你试穿这套搭配</h4>
+              <p>使用这套单品的真实照片，生成一张自然光下的全身穿搭照。</p>
+              <button type="button" class="secondary-button" id="generateRealistic">生成真人试穿图 <span>↗</span></button>
+              <small>仅点击后调用一次 · <span id="realisticModelName">千问图像 3.0</span></small>
+            </div>
+            <div class="realistic-loading hidden" id="realisticLoading">
+              <div class="scanner" aria-hidden="true"></div>
+              <p class="overline">FITTING ROOM</p><h4>真人模特正在试穿…</h4><p>正在还原衣物颜色、版型与配饰，通常需要 10–30 秒。</p>
+            </div>
+            <div class="realistic-error hidden" id="realisticError"><span>!</span><h4>本次生成没有完成</h4><p id="realisticErrorText"></p><button type="button" class="text-button" id="retryRealistic">重新生成</button></div>
+            <div class="realistic-result hidden" id="realisticResult">
+              <img id="realisticImage" alt="真人模特穿着推荐搭配的效果图">
+              <div class="image-toggle"><button type="button" data-realistic-mode="raw" class="active">模特成图</button><button type="button" data-realistic-mode="hybrid">含原图对照版</button></div>
+            </div>
+          </div>
+          <p class="output-desc">保留真人模特展示；之前的像素人物示意图不再生成。生成结果以模型实际输出为准。</p>
+          <div class="output-foot"><span id="realisticMetaLabel">等待点击生成</span><span class="dot"></span><span>不自动重试扣费</span></div>
+        </article>
+        <article class="output-card game-card">
+          <div class="output-head"><span class="output-num">C</span><div><p class="overline">YOUR PIXEL FITTING ROOM</p><h3>可以亲手换装的穿搭游戏</h3></div><span class="mini-tag green-tag">0 API 调用</span></div>
+          <div class="game-layout">
+            <div class="game-canvas-wrap">
+              <canvas id="doll" width="768" height="1024" aria-label="可换装的像素角色"></canvas>
+              <span class="layer-pill" id="layerPill">静态图层合成</span>
+              <span class="realtime-pill"><i></i>实时换装</span>
+            </div>
+            <div class="game-side">
+              <p class="game-kicker" id="gameTitle">P1 · 网站推荐造型</p>
+              <p class="game-note" id="gameNote">换上来的衣服，就是网站刚刚推荐的那一套。</p>
+              <div class="styling-lab" aria-label="底模与妆容选择">
+                <div class="styling-row"><span class="styling-label">底模</span><div id="baseChoices" class="base-choices" role="group" aria-label="选择底模"></div></div>
+                <div id="makeupChoices" class="makeup-choices" aria-label="选择妆容"></div>
+              </div>
+              <div class="game-controls" id="gameControls">
+                <label>上装<select id="swapTop"></select></label>
+                <label>下装<select id="swapBottom"></select></label>
+                <label>鞋履<select id="swapShoes"></select></label>
+                <label>外套<select id="swapOuterwear"></select></label>
+                <label>配饰<select id="swapAccessory"></select></label>
+                <label>包袋<select id="swapBag"></select></label>
+              </div>
+              <button type="button" class="reset-game" id="resetGame">↺ 回到 P1 推荐造型</button>
+              <p class="game-disclaimer">已生成过的像素图层直接复用，不重新生图。</p>
+            </div>
+          </div>
+          <div class="output-foot"><span>可换上衣 / 下装 / 鞋 / 配饰 / 包</span><span class="dot"></span><span>每次换装即时合成</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="manifesto">
+      <span class="manifesto-mark">“</span>
+      <p>先选对衣服，再看见它穿在身上的样子。<br><em>推荐、示意图与试穿，本来就是一件事。</em></p>
+      <span class="manifesto-by">YIDA DEMO · A SMALL WARDROBE, A WHOLE LOOK</span>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span>衣搭 YIDA · 胶囊衣橱独立演示</span><span>32 件单品 / 真人模特 + 单品拼贴 + 互动换装</span></footer>
+
+  <dialog id="wardrobeDialog" class="wardrobe-dialog">
+    <div class="dialog-inner">
+      <header><div><p class="overline">THE DEMO CAPSULE</p><h2>我的 32 件演示衣橱</h2><p id="wardrobeSummary"></p></div><button type="button" class="dialog-close" id="closeWardrobe" aria-label="关闭衣橱">×</button></header>
+      <div class="dialog-legend"><span><i class="legend-dot ready"></i>已有像素图层，可直接进入换装游戏</span><span><i class="legend-dot pending"></i>新单品，暂时只用于推荐、拼贴与真人模特</span></div>
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/static/app.js?v=20261220-stylefirst40" defer></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "number": "25",
+  "id": "silver_shoulder_bag",
+  "name": "银色腋下包",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:28:09+00:00",
+  "prompt_sha256": "1e7ab84bf2ba4998cb46b260e092579d7adb05abaa0e87029efd9dc1a92e1f41",
+  "prompt_file": "prompts/silver_shoulder_bag.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/silver_shoulder_bag.png",
+      "sha256": "98c62380ab7e124967c0d8bd363871b590d926f1382f70ac4658ea344ce94a82"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "a0d6b0bd-a1d1-9fb8-9d69-d10d87c00c11",
+  "elapsed_seconds": 6.59,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "7eb032c9b3926fae674a31cb17bd1c5902fc429719de2ad3f5f11629b1c85854",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/silver_shoulder_bag.png"
+}

@@ -1,0 +1,36 @@
+{
+  "number": "17",
+  "id": "brown_leather_jacket",
+  "name": "棕色皮夹克",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:41+00:00",
+  "prompt_sha256": "165938b9e374fbeb2a4185abef062957a7779b879a4eef946970815d379e38a2",
+  "prompt_file": "prompts/brown_leather_jacket.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/brown_leather_jacket.png",
+      "sha256": "b40a101abcf0afbb745b6000b172fb16d6c1c08335a3184a199e7e236172741a"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "8dddc7f2-089c-94d1-b6b6-1a86214291c4",
+  "elapsed_seconds": 5.56,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "0fb8cfea4f95001750e9bbe5896e0e1bfe39daf20fb3df53e0132a0fa9462f29",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/brown_leather_jacket.png"
+}

@@ -1,0 +1,36 @@
+{
+  "number": "12",
+  "id": "brown_flared_pants",
+  "name": "棕色喇叭裤",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:21+00:00",
+  "prompt_sha256": "d09565da7996931bb6c250f1bf0179d31b8d0d413fd7e419bfc4087e2e8e922a",
+  "prompt_file": "prompts/brown_flared_pants.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/brown_flared_pants.png",
+      "sha256": "3bb67e515a558958bf96e74de34f206ab7c8dba7f606c3f363a1453a64e39276"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "92ab0652-098f-9449-90b7-9ba847b0b208",
+  "elapsed_seconds": 6.28,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "9de56779afce6cc24d6261cd0b0655f03f9889c02b1f59ff0fa3c024689ca011",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/brown_flared_pants.png"
+}

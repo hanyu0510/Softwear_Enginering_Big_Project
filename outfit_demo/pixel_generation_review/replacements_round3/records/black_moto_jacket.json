@@ -1,0 +1,37 @@
+{
+  "number": "19",
+  "id": "black_moto_jacket",
+  "name": "黑色机车夹克",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "authorization": "用户本轮明确同意：可以，开始生成两件衣服的pixel，尤其注意黑色夹克",
+  "submitted_at": "2026-12-20T07:46:38+00:00",
+  "prompt_sha256": "f079726a331cbe9073de0b41d8b9143a2de1414d8214821a87d52bbad49bf2cf",
+  "prompt_file": "pixel_generation_review/replacements_round3/prompts/black_moto_jacket.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/black_moto_jacket.png",
+      "sha256": "6a10d8495d8dd8d2606688ebe17e37a6f20f70f8d7803a9f0e8891b1cc55e610"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "bb5661b9-7411-9e1a-a3f4-13d62e955935",
+  "elapsed_seconds": 5.81,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "5256146e46f1586bd7b2e2d4aaec845635ef1250585ab7c0573a4c6565de2e16",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "pixel_generation_review/replacements_round3/raw/black_moto_jacket.png"
+}

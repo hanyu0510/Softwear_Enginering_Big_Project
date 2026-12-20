@@ -1,0 +1,36 @@
+{
+  "number": "07",
+  "id": "white_long_sleeve_shirt",
+  "name": "白色长袖衬衫",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:03+00:00",
+  "prompt_sha256": "d943ac5f1094e51d0c32a124944e0d8f6445ba5a75523a3d3dd2e2b53a6093e3",
+  "prompt_file": "prompts/white_long_sleeve_shirt.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/white_long_sleeve_shirt.png",
+      "sha256": "24ea22c47b6e1379768871e8d4296cd9b8fffa46f4d1ef9b73b70e4aeb09217b"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "2ffbb046-7eff-9064-a2f6-906fb0bd0eec",
+  "elapsed_seconds": 5.36,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "14a7160fe2475780e81192b36b78d438255ff8591640fa543901478b08ad4541",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/white_long_sleeve_shirt.png"
+}

@@ -1,0 +1,424 @@
+{
+  "requestedConfiguredModel": "qwen3.8-flash",
+  "endpointHost": "maas.qianwenaiapi.com",
+  "expectedOfficialPricing": "not asserted; third-party bill authoritative",
+  "note": "Small text parsing/probe calls only. New server makes no rank model call and no image call. Many unique calls came from iterative live matrices while tuning.",
+  "uniqueAuditedCallsInRuns": 50,
+  "tokensInRunCalls": 27908,
+  "directProbe": {
+    "responseId": "chatcmpl-7902d466-da37-9912-88c1-b4383d1ca7be",
+    "responseModel": "qwen3.8-flash",
+    "totalTokens": 121,
+    "purpose": "single minimal routing verification probe"
+  },
+  "totalCallsIncludingProbe": 51,
+  "totalTokensIncludingProbe": 28029,
+  "calls": [
+    {
+      "responseId": "chatcmpl-ef4cbeaf-2455-9c02-b73d-0833db1e03e1",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_161211_f258c0",
+      "at": "2026-12-20T16:12:14+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-b1be5e4e-9f48-9713-b5bb-0640704a2a04",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_161230_a1beb7",
+      "at": "2026-12-20T16:12:34+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-4abad610-4cbf-9264-a219-5797d6bd9de5",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161240_bbfb9e",
+      "at": "2026-12-20T16:12:42+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-f998e535-88e5-93be-9fb3-e09305ee1646",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_161330_acc405",
+      "at": "2026-12-20T16:13:32+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-be51d47d-0fc0-94ab-949f-ed372acdc828",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161340_51fcfe",
+      "at": "2026-12-20T16:13:42+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-315410fb-e6a8-9d3d-b166-a2af543712f7",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_161343_81ad03",
+      "at": "2026-12-20T16:13:45+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-b9b49d34-d8c8-900d-9d3c-5ad3c64ac20f",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_161431_a73741",
+      "at": "2026-12-20T16:14:34+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-9d57779a-b854-9b16-b5d9-fc57fa977496",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161443_03cf6a",
+      "at": "2026-12-20T16:14:44+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-c6f10e91-c083-9eca-91ba-354ab589e3ea",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_161446_e2a0ba",
+      "at": "2026-12-20T16:14:47+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-efcf4ce6-637b-93ae-abce-69ecaeaf71a1",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_161540_607f8e",
+      "at": "2026-12-20T16:15:45+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-6ddb907b-fd0a-9b9f-8126-1f3b30819728",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161554_1eec84",
+      "at": "2026-12-20T16:15:56+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-7b1a5b23-b338-9afd-903f-2d6622a2ae52",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 585,
+      "firstRun": "20261220_161557_54c2a4",
+      "at": "2026-12-20T16:15:59+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-6d916db8-f623-94df-a337-dd38ff604855",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_161702_b79d91",
+      "at": "2026-12-20T16:17:06+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-787dc412-cac1-9ba9-afb1-960b2ac94e30",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161712_9c5c15",
+      "at": "2026-12-20T16:17:14+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-c6c09337-21d1-9f98-8262-7d47c9f4bc16",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 578,
+      "firstRun": "20261220_161716_4e36c5",
+      "at": "2026-12-20T16:17:18+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-c867bde2-7458-9548-8876-149994855be6",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_161801_d4a25b",
+      "at": "2026-12-20T16:18:04+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-e2426bc5-ddc1-9dfd-97d1-1ddf29a83a5f",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161811_8b422d",
+      "at": "2026-12-20T16:18:12+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-54eeddbd-bd35-9916-9d2a-5fa59d52e985",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 575,
+      "firstRun": "20261220_161814_76c6aa",
+      "at": "2026-12-20T16:18:16+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-ff14b087-e3db-946a-8734-8296025266be",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_161856_33b4c0",
+      "at": "2026-12-20T16:18:58+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-856b2667-a59b-907e-9015-93674a741730",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_161907_246251",
+      "at": "2026-12-20T16:19:09+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-595b3ced-ea94-9ac3-b467-82790a16c5fd",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_161910_363b57",
+      "at": "2026-12-20T16:19:12+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-cdb4663a-b398-969b-9c5c-d49f1f6ef82f",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 625,
+      "firstRun": "20261220_161932_824c64",
+      "at": "2026-12-20T16:19:37+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-6e3c2d2d-a533-9a28-a79f-7de034a493c8",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_162322_cd07d3",
+      "at": "2026-12-20T16:23:25+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-e17bc72f-de54-9075-bd2b-b8b17d6503f8",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_162332_934b8a",
+      "at": "2026-12-20T16:23:34+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-bd2230af-7435-9e19-8857-8d8514872eb1",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_162335_963db5",
+      "at": "2026-12-20T16:23:37+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-bcb82003-944f-9e70-a82a-c7eeb26aabaa",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_162424_1a8f45",
+      "at": "2026-12-20T16:24:28+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-bda87979-93f1-9e26-86ae-1bcb1ef77ce5",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_162439_c971e2",
+      "at": "2026-12-20T16:24:41+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-20280722-a22a-9826-a32c-20e341ce5c10",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 578,
+      "firstRun": "20261220_162443_789e48",
+      "at": "2026-12-20T16:24:45+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-8e4f8438-6569-91e1-ab91-c92b346989df",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_162540_4c9d08",
+      "at": "2026-12-20T16:25:43+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-60030c58-8809-905a-b6e9-5b1b5628d13d",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_162552_80d196",
+      "at": "2026-12-20T16:25:54+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-77d57c9c-a227-9157-a254-e537acc49c8d",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 579,
+      "firstRun": "20261220_162556_310bbf",
+      "at": "2026-12-20T16:25:58+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-2a69e668-d9e4-9e71-b3ac-c7ab85b21a80",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 600,
+      "firstRun": "20261220_162612_301076",
+      "at": "2026-12-20T16:26:17+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-7ffded3e-75c3-9281-85b6-e93039b9939e",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 553,
+      "firstRun": "20261220_163326_939058",
+      "at": "2026-12-20T16:33:28+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-32b02e17-59c6-90fa-b135-0eb950da4f85",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 578,
+      "firstRun": "20261220_163653_10b630",
+      "at": "2026-12-20T16:36:55+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-8f11ef18-3566-9701-8673-3eeedfe6746c",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 539,
+      "firstRun": "20261220_163718_f85951",
+      "at": "2026-12-20T16:37:20+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-1359c3ff-381c-95ba-bb7a-6d2682ff5dab",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_163836_c3294c",
+      "at": "2026-12-20T16:38:40+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-2b82d8f0-aabc-96bb-947f-58cb9848bc50",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_163850_c2fc56",
+      "at": "2026-12-20T16:38:52+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-9c83945c-e678-9cc1-9bd8-55c4f2fbc36e",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 575,
+      "firstRun": "20261220_163856_16c356",
+      "at": "2026-12-20T16:38:58+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-b0d72c1d-623b-9d09-aa63-af98f6895f5f",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 553,
+      "firstRun": "20261220_163916_e17cc7",
+      "at": "2026-12-20T16:39:22+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-abbba12a-93f1-908f-b417-9802094552bc",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 537,
+      "firstRun": "20261220_163956_4e26f2",
+      "at": "2026-12-20T16:39:59+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 551,
+      "firstRun": "20261220_164007_d2f603",
+      "at": "2026-12-20T16:40:09+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_164019_057196",
+      "at": "2026-12-20T16:40:21+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-c4777eb4-65d2-93cb-9fe6-70dbeda25e4a",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 560,
+      "firstRun": "20261220_164021_3b941e",
+      "at": "2026-12-20T16:40:23+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 557,
+      "firstRun": "20261220_164026_41ce65",
+      "at": "2026-12-20T16:40:27+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-7392e3d3-2322-9b75-a0ee-c0ee9d21e0a6",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 573,
+      "firstRun": "20261220_164108_6e3031",
+      "at": "2026-12-20T16:41:10+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-1b70a533-544b-9bbe-8d83-d589479c84fb",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 583,
+      "firstRun": "20261220_164607_e13f98",
+      "at": "2026-12-20T16:46:10+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-cdc2b2a0-b36d-94ad-9540-29b25eddef2f",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 546,
+      "firstRun": "20261220_164611_08f206",
+      "at": "2026-12-20T16:46:12+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-437c711f-3d9d-99fa-b49e-3babfa08a2b9",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 587,
+      "firstRun": "20261220_164649_6522e3",
+      "at": "2026-12-20T16:46:51+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-eef30466-2fbe-9821-b763-6fae679bcb11",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 547,
+      "firstRun": "20261220_164705_5a1e4a",
+      "at": "2026-12-20T16:47:07+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-48fbce86-8296-946b-9b85-495bc1be08e0",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 545,
+      "firstRun": "20261220_164750_e146d3",
+      "at": "2026-12-20T16:47:52+08:00",
+      "purpose": "authorized intent parsing / live regression matrices while tuning and verifying"
+    },
+    {
+      "responseId": "chatcmpl-7902d466-da37-9912-88c1-b4383d1ca7be",
+      "responseModel": "qwen3.8-flash",
+      "totalTokens": 121,
+      "purpose": "single minimal routing verification probe"
+    }
+  ]
+}

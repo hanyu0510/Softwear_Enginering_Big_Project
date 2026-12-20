@@ -1,0 +1,3717 @@
+{
+  "startedAt": "2026-12-20T16:40:06+0800",
+  "date": "2026-12-21",
+  "sceneText": "今天出门，帮我搭配一套。",
+  "includeAccessories": true,
+  "matrix": [
+    {
+      "style": "酷",
+      "city": "北京",
+      "try": 1,
+      "runId": "20261220_164007_d2f603",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 64,
+      "items": [
+        {
+          "id": "black_star_long_sleeve",
+          "name": "星点黑长袖T恤",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": false,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": false,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164007_d2f603/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。星点黑长袖T恤与炭灰微喇牛仔裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。北京-9–1℃很冷，星点黑长袖T恤叠穿棕色皮夹克配炭灰微喇牛仔裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "酷感重点：让星点黑长袖T恤与棕色皮夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "北京",
+      "try": 2,
+      "runId": "20261220_164009_3da8ed",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 64,
+      "items": [
+        {
+          "id": "black_star_long_sleeve",
+          "name": "星点黑长袖T恤",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164009_3da8ed/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。星点黑长袖T恤与浅卡其工装阔腿裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。北京-9–1℃很冷，星点黑长袖T恤叠穿棕色皮夹克配浅卡其工装阔腿裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "酷感重点：让星点黑长袖T恤与棕色皮夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "北京",
+      "try": 3,
+      "runId": "20261220_164009_4f9f92",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 64,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164009_4f9f92/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。白色高领毛衣与炭灰微喇牛仔裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。北京-9–1℃很冷，白色高领毛衣叠穿棕色皮夹克配炭灰微喇牛仔裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "酷感重点：让白色高领毛衣与棕色皮夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "北京",
+      "try": 4,
+      "runId": "20261220_164010_3e2d05",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 64,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164010_3e2d05/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。雾蓝麻花针织衫与浅卡其工装阔腿裤先定下街头廓形，白色毛领短款羽绒服凭羽绒和量感把酷劲撑起来；白色毛领短款羽绒服的白色羽绒带出复古味，黑色串珠项链负责收尾。北京-9–1℃很冷，雾蓝麻花针织衫叠穿白色毛领短款羽绒服配浅卡其工装阔腿裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "酷感重点：让雾蓝麻花针织衫与白色毛领短款羽绒服的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "深圳",
+      "try": 1,
+      "runId": "20261220_164010_09fa89",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 360,
+      "items": [
+        {
+          "id": "black_star_long_sleeve",
+          "name": "星点黑长袖T恤",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164010_09fa89/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。星点黑长袖T恤与浅卡其工装阔腿裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。深圳5–15℃偏凉，星点黑长袖T恤叠穿棕色皮夹克配浅卡其工装阔腿裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "酷感重点：让星点黑长袖T恤与棕色皮夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "深圳",
+      "try": 2,
+      "runId": "20261220_164013_83e673",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 360,
+      "items": [
+        {
+          "id": "black_star_long_sleeve",
+          "name": "星点黑长袖T恤",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164013_83e673/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。星点黑长袖T恤与炭灰微喇牛仔裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。深圳5–15℃偏凉，星点黑长袖T恤叠穿棕色皮夹克配炭灰微喇牛仔裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "酷感重点：让星点黑长袖T恤与棕色皮夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "深圳",
+      "try": 3,
+      "runId": "20261220_164013_6fe62e",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 360,
+      "items": [
+        {
+          "id": "black_star_long_sleeve",
+          "name": "星点黑长袖T恤",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "blue_high_tops",
+          "name": "湖蓝高帮帆布鞋",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164013_6fe62e/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。星点黑长袖T恤与炭灰微喇牛仔裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。深圳5–15℃偏凉，星点黑长袖T恤叠穿棕色皮夹克配炭灰微喇牛仔裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "酷感重点：让星点黑长袖T恤与棕色皮夹克的材质形成对比，湖蓝高帮帆布鞋选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "深圳",
+      "try": 4,
+      "runId": "20261220_164013_6a0786",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 360,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164013_6a0786/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。白色高领毛衣与浅卡其工装阔腿裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。深圳5–15℃偏凉，白色高领毛衣叠穿棕色皮夹克配浅卡其工装阔腿裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "酷感重点：让白色高领毛衣与棕色皮夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "三亚",
+      "try": 1,
+      "runId": "20261220_164013_a6723c",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 2240,
+      "items": [
+        {
+          "id": "pink_long_sleeve_top",
+          "name": "粉色长袖吊带上衣",
+          "category": "tops",
+          "warmth": 2
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "black_moto_jacket",
+          "name": "黑色机车夹克",
+          "category": "outerwear",
+          "warmth": 2
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164013_a6723c/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。粉色长袖吊带上衣与浅卡其工装阔腿裤先定下街头廓形，黑色机车夹克凭做旧皮革和量感把酷劲撑起来；黑色机车夹克的黑色做旧皮革带出复古味，黑色串珠项链负责收尾。三亚16–24℃微凉，黑色机车夹克用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "酷感重点：让粉色长袖吊带上衣与黑色机车夹克的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "三亚",
+      "try": 2,
+      "runId": "20261220_164018_166267",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 2240,
+      "items": [
+        {
+          "id": "black_star_long_sleeve",
+          "name": "星点黑长袖T恤",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "blue_high_tops",
+          "name": "湖蓝高帮帆布鞋",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164018_166267/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。星点黑长袖T恤与炭灰微喇牛仔裤先定下街头廓形，棕色皮夹克凭皮革和量感把酷劲撑起来；棕色皮夹克的棕色皮革带出复古味，黑色串珠项链负责收尾。三亚16–24℃微凉，棕色皮夹克用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "酷感重点：让星点黑长袖T恤与棕色皮夹克的材质形成对比，湖蓝高帮帆布鞋选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "三亚",
+      "try": 3,
+      "runId": "20261220_164018_701682",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 2240,
+      "items": [
+        {
+          "id": "white_offshoulder_top",
+          "name": "奶白蕾丝一字肩",
+          "category": "tops",
+          "warmth": 2
+        },
+        {
+          "id": "washed_denim_shorts",
+          "name": "做旧毛边牛仔短裤",
+          "category": "bottoms",
+          "warmth": 1
+        },
+        {
+          "id": "black_moto_jacket",
+          "name": "黑色机车夹克",
+          "category": "outerwear",
+          "warmth": 2
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164018_701682/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。奶白蕾丝一字肩与做旧毛边牛仔短裤先定下街头廓形，黑色机车夹克凭做旧皮革和量感把酷劲撑起来；黑色机车夹克的黑色做旧皮革带出复古味，黑色串珠项链负责收尾。三亚16–24℃微凉，黑色机车夹克用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "酷感重点：让奶白蕾丝一字肩与黑色机车夹克的材质形成对比，亮面蝴蝶结玛丽珍选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "酷",
+      "city": "三亚",
+      "try": 4,
+      "runId": "20261220_164019_5dde1f",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 2240,
+      "items": [
+        {
+          "id": "mint_square_neck_top",
+          "name": "薄荷方领短袖",
+          "category": "tops",
+          "warmth": 2
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "black_bead_necklace",
+          "name": "黑色串珠项链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-639d22e3-5a74-947a-acb5-0fae6f0bb5cf",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 104,
+          "total_tokens": 551,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 104
+          }
+        },
+        "elapsedMs": 1421,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164019_5dde1f/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「酷」→ 街头 × 复古。薄荷方领短袖与炭灰微喇牛仔裤先定下街头廓形，黑色厚底高帮靴凭皮革和量感把酷劲撑起来；薄荷方领短袖的绿色棉带出复古味，黑色串珠项链负责收尾。三亚16–24℃微凉，黑色厚底高帮靴用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "酷感重点：让薄荷方领短袖与炭灰微喇牛仔裤的材质形成对比，黑色厚底高帮靴选有量感的款，轮廓会更硬朗。",
+        "黑色串珠项链是全套的收尾点：别再叠第二条项链或第二顶帽子，让黑色串珠项链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "street",
+          "vintage"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "职场",
+      "city": "北京",
+      "try": 1,
+      "runId": "20261220_164019_057196",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": false,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": false,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164019_057196/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和棕色喇叭裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、棕、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，白色长袖衬衫叠穿白色毛领短款羽绒服配棕色喇叭裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与棕色喇叭裤的垂顺轮廓，包袋选硬挺一点的奶白 Prada 手提包。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "北京",
+      "try": 2,
+      "runId": "20261220_164021_a874e1",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "beige_pencil_skirt",
+          "name": "燕麦米色直筒裙",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164021_a874e1/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色高领毛衣的针织质感和燕麦米色直筒裙的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、米、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，白色高领毛衣叠穿白色毛领短款羽绒服配燕麦米色直筒裙和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色高领毛衣利落的领线与燕麦米色直筒裙的垂顺轮廓，包袋选硬挺一点的湖青帆布托特包。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "北京",
+      "try": 3,
+      "runId": "20261220_164021_eaec0f",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "beret",
+          "name": "浅灰羊毛贝雷帽",
+          "category": "accessory",
+          "warmth": 3
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164021_eaec0f/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。雾蓝麻花针织衫的针织质感和棕色喇叭裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在蓝、棕、白、黑，用干净色彩和留白提升质感。浅灰羊毛贝雷帽只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，雾蓝麻花针织衫叠穿白色毛领短款羽绒服配棕色喇叭裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留雾蓝麻花针织衫利落的领线与棕色喇叭裤的垂顺轮廓，包袋选硬挺一点的湖青帆布托特包。",
+        "浅灰羊毛贝雷帽是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅灰羊毛贝雷帽单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "北京",
+      "try": 4,
+      "runId": "20261220_164021_4b7dd9",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "beige_pencil_skirt",
+          "name": "燕麦米色直筒裙",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "pearl_earrings",
+          "name": "珍珠花钻耳坠",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164021_4b7dd9/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和燕麦米色直筒裙的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、米、棕、黑，用干净色彩和留白提升质感。珍珠花钻耳坠只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，白色长袖衬衫叠穿棕色皮夹克配燕麦米色直筒裙和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与燕麦米色直筒裙的垂顺轮廓，包袋选硬挺一点的奶白 Prada 手提包。",
+        "珍珠花钻耳坠是全套的收尾点：别再叠第二条项链或第二顶帽子，让珍珠花钻耳坠单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "深圳",
+      "try": 1,
+      "runId": "20261220_164022_45dc8a",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "beige_pencil_skirt",
+          "name": "燕麦米色直筒裙",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "beige_knit_cardigan",
+          "name": "米色针织开衫",
+          "category": "outerwear",
+          "warmth": 3
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164022_45dc8a/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和燕麦米色直筒裙的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、米、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，白色长袖衬衫叠穿米色针织开衫配燕麦米色直筒裙刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与燕麦米色直筒裙的垂顺轮廓，包袋选硬挺一点的奶白 Prada 手提包。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "深圳",
+      "try": 2,
+      "runId": "20261220_164022_cc3bd1",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "beret",
+          "name": "浅灰羊毛贝雷帽",
+          "category": "accessory",
+          "warmth": 3
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164022_cc3bd1/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和棕色喇叭裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、棕、黑、灰，用干净色彩和留白提升质感。浅灰羊毛贝雷帽只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，白色长袖衬衫叠穿白色毛领短款羽绒服配棕色喇叭裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与棕色喇叭裤的垂顺轮廓，包袋选硬挺一点的湖青帆布托特包。",
+        "浅灰羊毛贝雷帽是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅灰羊毛贝雷帽单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "深圳",
+      "try": 3,
+      "runId": "20261220_164022_fcf9bf",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "white_wide_leg_pants",
+          "name": "白色阔腿裤",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "beige_knit_cardigan",
+          "name": "米色针织开衫",
+          "category": "outerwear",
+          "warmth": 3
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164022_fcf9bf/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色高领毛衣的针织质感和白色阔腿裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、米、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，白色高领毛衣叠穿米色针织开衫配白色阔腿裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色高领毛衣利落的领线与白色阔腿裤的垂顺轮廓，包袋选硬挺一点的湖青帆布托特包。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "深圳",
+      "try": 4,
+      "runId": "20261220_164023_d64d85",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "beret",
+          "name": "浅灰羊毛贝雷帽",
+          "category": "accessory",
+          "warmth": 3
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164023_d64d85/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。雾蓝麻花针织衫的针织质感和棕色喇叭裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在蓝、棕、白、黑，用干净色彩和留白提升质感。浅灰羊毛贝雷帽只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，雾蓝麻花针织衫叠穿白色毛领短款羽绒服配棕色喇叭裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留雾蓝麻花针织衫利落的领线与棕色喇叭裤的垂顺轮廓，包袋选硬挺一点的奶白 Prada 手提包。",
+        "浅灰羊毛贝雷帽是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅灰羊毛贝雷帽单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "三亚",
+      "try": 1,
+      "runId": "20261220_164023_201bbc",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "white_wide_leg_pants",
+          "name": "白色阔腿裤",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "rhinestone_pumps",
+          "name": "水钻扣高跟鞋",
+          "category": "shoes",
+          "warmth": 1
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164023_201bbc/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和白色阔腿裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，水钻扣高跟鞋用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与白色阔腿裤的垂顺轮廓，包袋选硬挺一点的奶白 Prada 手提包。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "三亚",
+      "try": 2,
+      "runId": "20261220_164024_0a6aec",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "beret",
+          "name": "浅灰羊毛贝雷帽",
+          "category": "accessory",
+          "warmth": 3
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164024_0a6aec/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和棕色喇叭裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、棕、黑、灰，用干净色彩和留白提升质感。浅灰羊毛贝雷帽只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，亮面蝴蝶结玛丽珍用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与棕色喇叭裤的垂顺轮廓，包袋选硬挺一点的湖青帆布托特包。",
+        "浅灰羊毛贝雷帽是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅灰羊毛贝雷帽单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "三亚",
+      "try": 3,
+      "runId": "20261220_164024_4ddc2c",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "white_long_sleeve_shirt",
+          "name": "白色长袖衬衫",
+          "category": "tops",
+          "warmth": 3
+        },
+        {
+          "id": "beige_pencil_skirt",
+          "name": "燕麦米色直筒裙",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "rhinestone_pumps",
+          "name": "水钻扣高跟鞋",
+          "category": "shoes",
+          "warmth": 1
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164024_4ddc2c/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色长袖衬衫的棉质感和燕麦米色直筒裙的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、米，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，水钻扣高跟鞋用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色长袖衬衫利落的领线与燕麦米色直筒裙的垂顺轮廓，包袋选硬挺一点的湖青帆布托特包。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "职场",
+      "city": "三亚",
+      "try": 4,
+      "runId": "20261220_164025_db279b",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "white_wide_leg_pants",
+          "name": "白色阔腿裤",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "black_moto_jacket",
+          "name": "黑色机车夹克",
+          "category": "outerwear",
+          "warmth": 2
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "beret",
+          "name": "浅灰羊毛贝雷帽",
+          "category": "accessory",
+          "warmth": 3
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-00b29558-a33e-992a-a2d6-ef6d5068beaa",
+        "usage": {
+          "prompt_tokens": 447,
+          "completion_tokens": 98,
+          "total_tokens": 545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 447
+          },
+          "completion_tokens_details": {
+            "text_tokens": 98
+          }
+        },
+        "elapsedMs": 1621,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164025_db279b/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「职场」→ 利落职场 × 极简。按通勤场合的利落与行动需求筛选。白色高领毛衣的针织质感和白色阔腿裤的直线轮廓撑起职场秩序感，利落但不僵硬；配色收在白、黑、灰，用干净色彩和留白提升质感。浅灰羊毛贝雷帽只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，黑色机车夹克用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "职场感来自直线条和低饱和：保留白色高领毛衣利落的领线与白色阔腿裤的垂顺轮廓，包袋选硬挺一点的奶白 Prada 手提包。",
+        "浅灰羊毛贝雷帽是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅灰羊毛贝雷帽单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": "commute",
+        "scene_attrs": {
+          "indoor": true,
+          "formality": 4,
+          "walking": 2,
+          "photoFriendly": false
+        },
+        "style_tags": [
+          "formal",
+          "minimal"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": []
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "北京",
+      "try": 1,
+      "runId": "20261220_164026_41ce65",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": false,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": false,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164026_41ce65/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。雾蓝麻花针织衫用蓝色打底，白色毛领短款羽绒服轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、棕、白、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，雾蓝麻花针织衫叠穿白色毛领短款羽绒服配棕色喇叭裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：雾蓝麻花针织衫的蓝色和白色毛领短款羽绒服的柔和层次已经协调，不必再加抢眼大图案。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "北京",
+      "try": 2,
+      "runId": "20261220_164027_b0a579",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "heart_earrings",
+          "name": "心形蓝晶耳环",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164027_b0a579/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣用白色打底，棕色皮夹克轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在白、深灰、棕、黑，用干净色彩和留白提升质感。心形蓝晶耳环只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，白色高领毛衣叠穿棕色皮夹克配炭灰微喇牛仔裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：白色高领毛衣的白色和棕色皮夹克的柔和层次已经协调，不必再加抢眼大图案。",
+        "心形蓝晶耳环是全套的收尾点：别再叠第二条项链或第二顶帽子，让心形蓝晶耳环单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "北京",
+      "try": 3,
+      "runId": "20261220_164028_4d5661",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "blue_ribbon_hair_accessory",
+          "name": "浅蓝色蝴蝶结丝带",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164028_4d5661/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣用白色打底，白色毛领短款羽绒服轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在白、卡其、黑、浅蓝，用干净色彩和留白提升质感。浅蓝色蝴蝶结丝带只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，白色高领毛衣叠穿白色毛领短款羽绒服配浅卡其工装阔腿裤和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：白色高领毛衣的白色和白色毛领短款羽绒服的柔和层次已经协调，不必再加抢眼大图案。",
+        "浅蓝色蝴蝶结丝带是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅蓝色蝴蝶结丝带单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "北京",
+      "try": 4,
+      "runId": "20261220_164028_56f2bb",
+      "tempMin": -9.1,
+      "tempMax": 1.3,
+      "band": "freezing",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 192,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "beige_pencil_skirt",
+          "name": "燕麦米色直筒裙",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164028_56f2bb/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。雾蓝麻花针织衫用蓝色打底，棕色皮夹克轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、米、棕、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。北京-9–1℃很冷，雾蓝麻花针织衫叠穿棕色皮夹克配燕麦米色直筒裙和黑色厚底高帮靴保证户外暖意。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：雾蓝麻花针织衫的蓝色和棕色皮夹克的柔和层次已经协调，不必再加抢眼大图案。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "深圳",
+      "try": 1,
+      "runId": "20261220_164028_f9baf5",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "white_wide_leg_pants",
+          "name": "白色阔腿裤",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "beige_knit_cardigan",
+          "name": "米色针织开衫",
+          "category": "outerwear",
+          "warmth": 3
+        },
+        {
+          "id": "blue_high_tops",
+          "name": "湖蓝高帮帆布鞋",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164028_f9baf5/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。雾蓝麻花针织衫用蓝色打底，米色针织开衫轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、白、米，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，雾蓝麻花针织衫叠穿米色针织开衫配白色阔腿裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：雾蓝麻花针织衫的蓝色和米色针织开衫的柔和层次已经协调，不必再加抢眼大图案。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "深圳",
+      "try": 2,
+      "runId": "20261220_164028_185a2e",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "flared_jeans",
+          "name": "炭灰微喇牛仔裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "white_puffer_jacket",
+          "name": "白色毛领短款羽绒服",
+          "category": "outerwear",
+          "warmth": 5
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "heart_earrings",
+          "name": "心形蓝晶耳环",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164028_185a2e/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣用白色打底，白色毛领短款羽绒服轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在白、深灰、黑、蓝，用干净色彩和留白提升质感。心形蓝晶耳环只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，白色高领毛衣叠穿白色毛领短款羽绒服配炭灰微喇牛仔裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：白色高领毛衣的白色和白色毛领短款羽绒服的柔和层次已经协调，不必再加抢眼大图案。",
+        "心形蓝晶耳环是全套的收尾点：别再叠第二条项链或第二顶帽子，让心形蓝晶耳环单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "深圳",
+      "try": 3,
+      "runId": "20261220_164029_297f59",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "cargo_pants",
+          "name": "浅卡其工装阔腿裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "brown_leather_jacket",
+          "name": "棕色皮夹克",
+          "category": "outerwear",
+          "warmth": 4
+        },
+        {
+          "id": "platform_boots",
+          "name": "黑色厚底高帮靴",
+          "category": "shoes",
+          "warmth": 4
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "blue_ribbon_hair_accessory",
+          "name": "浅蓝色蝴蝶结丝带",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164029_297f59/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣用白色打底，棕色皮夹克轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在白、卡其、棕、黑，用干净色彩和留白提升质感。浅蓝色蝴蝶结丝带只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，白色高领毛衣叠穿棕色皮夹克配浅卡其工装阔腿裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：白色高领毛衣的白色和棕色皮夹克的柔和层次已经协调，不必再加抢眼大图案。",
+        "浅蓝色蝴蝶结丝带是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅蓝色蝴蝶结丝带单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "深圳",
+      "try": 4,
+      "runId": "20261220_164029_d190fe",
+      "tempMin": 5.0,
+      "tempMax": 15.3,
+      "band": "cold",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 1080,
+      "items": [
+        {
+          "id": "blue_knit_sweater",
+          "name": "雾蓝麻花针织衫",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "brown_flared_pants",
+          "name": "棕色喇叭裤",
+          "category": "bottoms",
+          "warmth": 3
+        },
+        {
+          "id": "beige_knit_cardigan",
+          "name": "米色针织开衫",
+          "category": "outerwear",
+          "warmth": 3
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164029_d190fe/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。雾蓝麻花针织衫用蓝色打底，米色针织开衫轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、棕、米、黑，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，雾蓝麻花针织衫叠穿米色针织开衫配棕色喇叭裤刚好，既保暖也不牺牲这一身风格。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：雾蓝麻花针织衫的蓝色和米色针织开衫的柔和层次已经协调，不必再加抢眼大图案。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "三亚",
+      "try": 1,
+      "runId": "20261220_164029_418c59",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 1,
+      "poolIndex": 0,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "pink_camisole",
+          "name": "粉色细条纹吊带",
+          "category": "tops",
+          "warmth": 1
+        },
+        {
+          "id": "white_pleated_skirt",
+          "name": "白色百褶短裙",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "beige_knit_cardigan",
+          "name": "米色针织开衫",
+          "category": "outerwear",
+          "warmth": 3
+        },
+        {
+          "id": "rhinestone_pumps",
+          "name": "水钻扣高跟鞋",
+          "category": "shoes",
+          "warmth": 1
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164029_418c59/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。粉色细条纹吊带用粉色打底，米色针织开衫轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在粉、白、米，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，米色针织开衫用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：粉色细条纹吊带的粉色和米色针织开衫的柔和层次已经协调，不必再加抢眼大图案。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "三亚",
+      "try": 2,
+      "runId": "20261220_164030_f4aa6f",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 2,
+      "poolIndex": 1,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "pink_long_sleeve_top",
+          "name": "粉色长袖吊带上衣",
+          "category": "tops",
+          "warmth": 2
+        },
+        {
+          "id": "white_wide_leg_pants",
+          "name": "白色阔腿裤",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "black_moto_jacket",
+          "name": "黑色机车夹克",
+          "category": "outerwear",
+          "warmth": 2
+        },
+        {
+          "id": "mary_janes",
+          "name": "亮面蝴蝶结玛丽珍",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "heart_earrings",
+          "name": "心形蓝晶耳环",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164030_f4aa6f/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。粉色长袖吊带上衣用粉色打底，黑色机车夹克轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在粉、白、黑、蓝，用干净色彩和留白提升质感。心形蓝晶耳环只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，黑色机车夹克用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：粉色长袖吊带上衣的粉色和黑色机车夹克的柔和层次已经协调，不必再加抢眼大图案。",
+        "心形蓝晶耳环是全套的收尾点：别再叠第二条项链或第二顶帽子，让心形蓝晶耳环单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "三亚",
+      "try": 3,
+      "runId": "20261220_164031_c03eb2",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 3,
+      "poolIndex": 2,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "mint_square_neck_top",
+          "name": "薄荷方领短袖",
+          "category": "tops",
+          "warmth": 2
+        },
+        {
+          "id": "washed_denim_shorts",
+          "name": "做旧毛边牛仔短裤",
+          "category": "bottoms",
+          "warmth": 1
+        },
+        {
+          "id": "blue_high_tops",
+          "name": "湖蓝高帮帆布鞋",
+          "category": "shoes",
+          "warmth": 2
+        },
+        {
+          "id": "teal_tote_bag",
+          "name": "湖青帆布托特包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "blue_ribbon_hair_accessory",
+          "name": "浅蓝色蝴蝶结丝带",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164031_c03eb2/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。薄荷方领短袖的绿色与薄荷方领短袖的柔软质感保留温度，整体低饱和不甜腻；配色收在绿、浅蓝、蓝，用干净色彩和留白提升质感。浅蓝色蝴蝶结丝带只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，湖蓝高帮帆布鞋用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：薄荷方领短袖的绿色和做旧毛边牛仔短裤的柔和层次已经协调，不必再加抢眼大图案。",
+        "浅蓝色蝴蝶结丝带是全套的收尾点：别再叠第二条项链或第二顶帽子，让浅蓝色蝴蝶结丝带单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    },
+    {
+      "style": "温柔风",
+      "city": "三亚",
+      "try": 4,
+      "runId": "20261220_164032_54e381",
+      "tempMin": 16.1,
+      "tempMax": 23.5,
+      "band": "cool",
+      "attemptNumber": 4,
+      "poolIndex": 3,
+      "poolSize": 8,
+      "candidates": 6720,
+      "items": [
+        {
+          "id": "white_turtleneck",
+          "name": "白色高领毛衣",
+          "category": "tops",
+          "warmth": 4
+        },
+        {
+          "id": "white_wide_leg_pants",
+          "name": "白色阔腿裤",
+          "category": "bottoms",
+          "warmth": 2
+        },
+        {
+          "id": "rhinestone_pumps",
+          "name": "水钻扣高跟鞋",
+          "category": "shoes",
+          "warmth": 1
+        },
+        {
+          "id": "prada_handbag",
+          "name": "奶白 Prada 手提包",
+          "category": "bag",
+          "warmth": null
+        },
+        {
+          "id": "silver_pendant_necklace",
+          "name": "银水滴吊坠细链",
+          "category": "accessory",
+          "warmth": null
+        }
+      ],
+      "textModel": "qwen3.8-flash",
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true,
+      "parseAudit": {
+        "requestedModel": "qwen3.8-flash",
+        "responseModel": "qwen3.8-flash",
+        "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 109,
+          "total_tokens": 557,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "text_tokens": 448
+          },
+          "completion_tokens_details": {
+            "text_tokens": 109
+          }
+        },
+        "elapsedMs": 1470,
+        "cacheHit": true,
+        "endpointHost": "maas.qianwenaiapi.com"
+      },
+      "parseModelStatus": "qwen",
+      "modelStatus": "style_policy",
+      "includeAccessories": true,
+      "collageUrl": "/outputs/20261220_164032_54e381/collage.png",
+      "collageError": null,
+      "warnings": [],
+      "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣的白色与白色高领毛衣的柔软质感保留温度，整体低饱和不甜腻；配色收在白，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。三亚16–24℃微凉，水钻扣高跟鞋用来应对早晚温差，中午也不会太厚。",
+      "tips": [
+        "温柔感靠低饱和与软质纹理：白色高领毛衣的白色和白色阔腿裤的柔和层次已经协调，不必再加抢眼大图案。",
+        "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+      ],
+      "parsed": {
+        "scene": null,
+        "scene_attrs": {
+          "indoor": false,
+          "formality": 2,
+          "walking": 3,
+          "photoFriendly": true
+        },
+        "style_tags": [
+          "sweet",
+          "minimal",
+          "casual"
+        ],
+        "color_family": [],
+        "style_note": "",
+        "low_confidence_fields": [
+          "scene"
+        ]
+      }
+    }
+  ],
+  "checks": {
+    "weatherViolations": [],
+    "distinctByCombo": {
+      "酷/北京": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "酷/深圳": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "酷/三亚": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "职场/北京": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "职场/深圳": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "职场/三亚": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "温柔风/北京": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "温柔风/深圳": {
+        "tries": 4,
+        "distinctOutfits": 4
+      },
+      "温柔风/三亚": {
+        "tries": 4,
+        "distinctOutfits": 4
+      }
+    },
+    "repeatVariationAtLeast3Of4": true,
+    "qwenResponseModels": [
+      "qwen3.8-flash"
+    ],
+    "parseCallsActuallyMade": 3,
+    "statusesOk": true,
+    "collagesOk": true,
+    "allModelsMatchQwen": true
+  }
+}

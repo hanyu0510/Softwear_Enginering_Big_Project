@@ -1,0 +1,711 @@
+{
+  "version": "yida-pixel-v3-round11-20261219",
+  "canvas": {
+    "width": 768,
+    "height": 1024
+  },
+  "bases": [
+    {
+      "id": "A",
+      "name": "A · 亚麻灰棕像素萌妹",
+      "short": "亚麻像素萌妹",
+      "tag": "同一身材标准 · 只换头部 · 亚麻短发",
+      "thumb": "assets/thumbs/base_A.png"
+    },
+    {
+      "id": "B",
+      "name": "B · 甜系柔和",
+      "short": "甜系柔和",
+      "tag": "同一身材标准 · 只换头部 · 亚麻金长发",
+      "thumb": "assets/thumbs/base_B.png"
+    },
+    {
+      "id": "C",
+      "name": "C · 细像素描线",
+      "short": "细像素描线",
+      "tag": "同一身材标准 · 只换头部 · 栗棕长卷发",
+      "thumb": "assets/thumbs/base_C.png"
+    }
+  ],
+  "makeupModules": [
+    {
+      "id": "eyes",
+      "name": "眼妆",
+      "options": [
+        {
+          "id": "clear",
+          "name": "清透",
+          "mode": "none"
+        },
+        {
+          "id": "peach",
+          "name": "蜜桃粉",
+          "color": [
+            213,
+            130,
+            126
+          ],
+          "strength": 0.22
+        },
+        {
+          "id": "cocoa",
+          "name": "复古可可",
+          "color": [
+            153,
+            97,
+            82
+          ],
+          "strength": 0.24
+        }
+      ]
+    },
+    {
+      "id": "blush",
+      "name": "腮红",
+      "options": [
+        {
+          "id": "none",
+          "name": "无",
+          "mode": "none"
+        },
+        {
+          "id": "peach",
+          "name": "蜜桃粉",
+          "color": [
+            246,
+            133,
+            157
+          ],
+          "strength": 0.31
+        },
+        {
+          "id": "rose",
+          "name": "微醺玫瑰",
+          "color": [
+            227,
+            104,
+            130
+          ],
+          "strength": 0.29
+        }
+      ]
+    },
+    {
+      "id": "nose",
+      "name": "鼻影",
+      "options": [
+        {
+          "id": "natural",
+          "name": "自然",
+          "mode": "none"
+        },
+        {
+          "id": "soft",
+          "name": "轻修容",
+          "color": [
+            190,
+            129,
+            113
+          ],
+          "strength": 0.16
+        }
+      ]
+    }
+  ],
+  "tops": [
+    {
+      "id": "pink_camisole",
+      "name": "粉色细条纹吊带",
+      "tag": "细肩带 · 门襟纽扣",
+      "photo": "assets/photos/top_pink_camisole.png",
+      "layers": {
+        "A": "assets/clothes/A/top_pink_camisole.png",
+        "B": "assets/clothes/A/top_pink_camisole.png",
+        "C": "assets/clothes/A/top_pink_camisole.png"
+      },
+      "coversBracelet": false,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "sage_lace",
+      "name": "鼠尾草绿系带上衣",
+      "tag": "交叉绑带 · 喇叭袖",
+      "photo": "assets/photos/top_sage_lace.png",
+      "layers": {
+        "A": "assets/clothes/A/top_sage_lace.png",
+        "B": "assets/clothes/B/top_sage_lace.png",
+        "C": "assets/clothes/C/top_sage_lace.png"
+      },
+      "baked": {
+        "A": "assets/top_bodies/A_sage_lace.png",
+        "B": "assets/top_bodies/B_sage_lace.png",
+        "C": "assets/top_bodies/C_sage_lace.png"
+      },
+      "coversBracelet": true
+    },
+    {
+      "id": "blue_knit_sweater",
+      "name": "雾蓝麻花针织衫",
+      "tag": "圆领 · 罗纹收边",
+      "photo": "assets/photos/top_blue_knit_sweater.png",
+      "layers": {
+        "A": "assets/clothes/A/top_blue_knit_sweater.png",
+        "B": "assets/clothes/A/top_blue_knit_sweater.png",
+        "C": "assets/clothes/A/top_blue_knit_sweater.png"
+      },
+      "coversBracelet": true,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "white_offshoulder_top",
+      "name": "奶白蕾丝一字肩",
+      "tag": "荷叶边 · 鱼骨束身",
+      "photo": "assets/photos/top_white_offshoulder.png",
+      "layers": {
+        "A": "assets/clothes/A/top_white_offshoulder.png",
+        "B": "assets/clothes/A/top_white_offshoulder.png",
+        "C": "assets/clothes/A/top_white_offshoulder.png"
+      },
+      "coversBracelet": false,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "pink_long_sleeve_tee",
+      "name": "樱花粉长袖T恤",
+      "tag": "素面纯棉 · 罗纹圆领",
+      "photo": "assets/photos/top_pink_long_sleeve_tee.png",
+      "layers": {
+        "A": "assets/clothes/A/top_pink_long_sleeve_tee.png",
+        "B": "assets/clothes/B/top_pink_long_sleeve_tee.png",
+        "C": "assets/clothes/C/top_pink_long_sleeve_tee.png"
+      },
+      "baked": {
+        "A": "assets/top_bodies/A_pink_long_sleeve_tee.png",
+        "B": "assets/top_bodies/B_pink_long_sleeve_tee.png",
+        "C": "assets/top_bodies/C_pink_long_sleeve_tee.png"
+      },
+      "coversBracelet": true
+    },
+    {
+      "id": "mint_square_neck_top",
+      "name": "薄荷方领短袖",
+      "tag": "方领 · 小盖肩袖",
+      "photo": "assets/photos/top_mint_square_neck.png",
+      "layers": {
+        "A": "assets/clothes/A/top_mint_square_neck.png",
+        "B": "assets/clothes/A/top_mint_square_neck.png",
+        "C": "assets/clothes/A/top_mint_square_neck.png"
+      },
+      "coversBracelet": false,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "black_star_long_sleeve",
+      "name": "星点黑长袖T恤",
+      "tag": "素黑棉质 · 微星点",
+      "photo": "assets/photos/top_black_star_tee.png",
+      "layers": {
+        "A": "generated/top_textures/black_star_long_sleeve.png",
+        "B": "generated/top_textures/black_star_long_sleeve.png",
+        "C": "generated/top_textures/black_star_long_sleeve.png"
+      },
+      "coversBracelet": true,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "white_turtleneck",
+      "name": "白色高领毛衣",
+      "tag": "演示新增 · 固定身体共享衣物纹理",
+      "photo": "/assets/items/white_turtleneck.png",
+      "layers": {
+        "A": "generated/top_textures/white_turtleneck.png",
+        "B": "generated/top_textures/white_turtleneck.png",
+        "C": "generated/top_textures/white_turtleneck.png"
+      },
+      "coversBracelet": true
+    },
+    {
+      "id": "white_long_sleeve_shirt",
+      "name": "白色长袖衬衫",
+      "tag": "演示新增 · 固定身体共享衣物纹理",
+      "photo": "/assets/items/white_long_sleeve_shirt.png",
+      "layers": {
+        "A": "generated/top_textures/white_long_sleeve_shirt.png",
+        "B": "generated/top_textures/white_long_sleeve_shirt.png",
+        "C": "generated/top_textures/white_long_sleeve_shirt.png"
+      },
+      "coversBracelet": true
+    },
+    {
+      "id": "pink_long_sleeve_top",
+      "name": "粉色长袖吊带上衣",
+      "tag": "Qwen 像素生成 · 本地透明抠图 · 固定身体共享纹理",
+      "photo": "/assets/items/pink_long_sleeve_top.png",
+      "layers": {
+        "A": "generated/top_textures/pink_long_sleeve_top.png",
+        "B": "generated/top_textures/pink_long_sleeve_top.png",
+        "C": "generated/top_textures/pink_long_sleeve_top.png"
+      },
+      "coversBracelet": true
+    }
+  ],
+  "bottoms": [
+    {
+      "id": "flared_jeans",
+      "name": "炭灰微喇牛仔裤",
+      "tag": "高腰 · 做旧水洗",
+      "photo": "assets/photos/bottom_flared_jeans.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_flared_jeans.png",
+        "B": "assets/clothes/A/bottom_flared_jeans.png",
+        "C": "assets/clothes/A/bottom_flared_jeans.png"
+      }
+    },
+    {
+      "id": "denim_skirt",
+      "name": "做旧牛仔短裙",
+      "tag": "双纽扣 · A字裙摆",
+      "photo": "assets/photos/bottom_denim_skirt.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_denim_skirt.png",
+        "B": "assets/clothes/B/bottom_denim_skirt.png",
+        "C": "assets/clothes/C/bottom_denim_skirt.png"
+      }
+    },
+    {
+      "id": "cargo_pants",
+      "name": "浅卡其工装阔腿裤",
+      "tag": "立体口袋 · 宽松垂坠",
+      "photo": "assets/photos/bottom_cargo_pants.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_cargo_pants.png",
+        "B": "assets/clothes/A/bottom_cargo_pants.png",
+        "C": "assets/clothes/A/bottom_cargo_pants.png"
+      }
+    },
+    {
+      "id": "mint_tulle_skirt",
+      "name": "浅绿层叠纱裙",
+      "tag": "三层荷叶边 · 轻盈薄纱",
+      "photo": "assets/photos/bottom_mint_tulle_skirt.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_mint_tulle_skirt.png",
+        "B": "assets/clothes/B/bottom_mint_tulle_skirt.png",
+        "C": "assets/clothes/C/bottom_mint_tulle_skirt.png"
+      }
+    },
+    {
+      "id": "gray_sweatpants",
+      "name": "雾灰束脚运动裤",
+      "tag": "抽绳 · 罗纹束脚",
+      "photo": "assets/photos/bottom_gray_sweatpants.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_gray_sweatpants.png",
+        "B": "assets/clothes/B/bottom_gray_sweatpants.png",
+        "C": "assets/clothes/C/bottom_gray_sweatpants.png"
+      }
+    },
+    {
+      "id": "beige_pencil_skirt",
+      "name": "燕麦米色直筒裙",
+      "tag": "高腰 · 亚麻肌理",
+      "photo": "assets/photos/bottom_beige_pencil_skirt.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_beige_pencil_skirt.png",
+        "B": "assets/clothes/A/bottom_beige_pencil_skirt.png",
+        "C": "assets/clothes/A/bottom_beige_pencil_skirt.png"
+      }
+    },
+    {
+      "id": "washed_denim_shorts",
+      "name": "做旧毛边牛仔短裤",
+      "tag": "高腰 · 不规则撕边",
+      "photo": "assets/photos/bottom_washed_denim_shorts.png",
+      "layers": {
+        "A": "assets/clothes/A/bottom_washed_denim_shorts.png",
+        "B": "assets/clothes/A/bottom_washed_denim_shorts.png",
+        "C": "assets/clothes/A/bottom_washed_denim_shorts.png"
+      }
+    },
+    {
+      "id": "white_pleated_skirt",
+      "name": "白色百褶短裙",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/white_pleated_skirt.png",
+      "layers": {
+        "A": "generated/bottoms/A/white_pleated_skirt.png",
+        "B": "generated/bottoms/A/white_pleated_skirt.png",
+        "C": "generated/bottoms/A/white_pleated_skirt.png"
+      }
+    },
+    {
+      "id": "brown_flared_pants",
+      "name": "棕色喇叭裤",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/brown_flared_pants.png",
+      "layers": {
+        "A": "generated/bottoms/A/brown_flared_pants.png",
+        "B": "generated/bottoms/A/brown_flared_pants.png",
+        "C": "generated/bottoms/A/brown_flared_pants.png"
+      }
+    },
+    {
+      "id": "white_wide_leg_pants",
+      "name": "白色阔腿裤",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/white_wide_leg_pants.png",
+      "layers": {
+        "A": "generated/bottoms/A/white_wide_leg_pants.png",
+        "B": "generated/bottoms/A/white_wide_leg_pants.png",
+        "C": "generated/bottoms/A/white_wide_leg_pants.png"
+      }
+    }
+  ],
+  "shoes": [
+    {
+      "id": "platform_boots",
+      "name": "黑色厚底高帮靴",
+      "tag": "奶油鞋带 · 松糕底",
+      "photo": "assets/photos/shoes_platform_boots.png",
+      "layers": {
+        "A": "assets/clothes/A/shoes_platform_boots.png",
+        "B": "assets/clothes/A/shoes_platform_boots.png",
+        "C": "assets/clothes/A/shoes_platform_boots.png"
+      }
+    },
+    {
+      "id": "mary_janes",
+      "name": "亮面蝴蝶结玛丽珍",
+      "tag": "圆头 · 细搭扣",
+      "photo": "assets/photos/shoes_mary_janes.png",
+      "layers": {
+        "A": "assets/clothes/A/shoes_mary_janes.png",
+        "B": "assets/clothes/A/shoes_mary_janes.png",
+        "C": "assets/clothes/A/shoes_mary_janes.png"
+      }
+    },
+    {
+      "id": "mint_canvas_sneakers",
+      "name": "薄荷拼色帆布鞋",
+      "tag": "厚底 · 白色鞋带",
+      "photo": "assets/photos/shoes_mint_canvas_sneakers.png",
+      "layers": {
+        "A": "assets/clothes/A/shoes_mint_canvas_sneakers.png",
+        "B": "assets/clothes/B/shoes_mint_canvas_sneakers.png",
+        "C": "assets/clothes/C/shoes_mint_canvas_sneakers.png"
+      }
+    },
+    {
+      "id": "blue_high_tops",
+      "name": "湖蓝高帮帆布鞋",
+      "tag": "白色鞋头 · 厚橡胶底",
+      "photo": "assets/photos/shoes_blue_high_tops.png",
+      "layers": {
+        "A": "assets/clothes/A/shoes_blue_high_tops.png",
+        "B": "assets/clothes/A/shoes_blue_high_tops.png",
+        "C": "assets/clothes/A/shoes_blue_high_tops.png"
+      }
+    },
+    {
+      "id": "rhinestone_pumps",
+      "name": "水钻扣高跟鞋",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/rhinestone_pumps.png",
+      "layers": {
+        "A": "generated/shoes/A/rhinestone_pumps.png",
+        "B": "generated/shoes/A/rhinestone_pumps.png",
+        "C": "generated/shoes/A/rhinestone_pumps.png"
+      }
+    }
+  ],
+  "accessories": [
+    {
+      "id": "heart_earrings",
+      "name": "心形蓝晶耳环",
+      "group": "耳饰",
+      "photo": "assets/photos/acc_heart_earrings.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/heart_earrings_left.png",
+          "assets/accessories/A/heart_earrings_right.png"
+        ],
+        "B": [
+          "assets/accessories/B/heart_earrings_left.png",
+          "assets/accessories/B/heart_earrings_right.png"
+        ],
+        "C": [
+          "assets/accessories/C/heart_earrings_left.png",
+          "assets/accessories/C/heart_earrings_right.png"
+        ]
+      }
+    },
+    {
+      "id": "pearl_earrings",
+      "name": "珍珠花钻耳坠",
+      "group": "耳饰",
+      "photo": "assets/photos/acc_pearl_earrings.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/pearl_earrings_left.png",
+          "assets/accessories/A/pearl_earrings_right.png"
+        ],
+        "B": [
+          "assets/accessories/B/pearl_earrings_left.png",
+          "assets/accessories/B/pearl_earrings_right.png"
+        ],
+        "C": [
+          "assets/accessories/C/pearl_earrings_left.png",
+          "assets/accessories/C/pearl_earrings_right.png"
+        ]
+      }
+    },
+    {
+      "id": "beret",
+      "name": "浅灰羊毛贝雷帽",
+      "group": "帽子",
+      "photo": "assets/photos/acc_beret.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/beret.png"
+        ],
+        "B": [
+          "assets/accessories/B/beret.png"
+        ],
+        "C": [
+          "assets/accessories/C/beret.png"
+        ]
+      }
+    },
+    {
+      "id": "baseball_cap",
+      "name": "薄荷素色棒球帽",
+      "group": "帽子",
+      "photo": "assets/photos/acc_baseball_cap.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/baseball_cap.png"
+        ],
+        "B": [
+          "assets/accessories/B/baseball_cap.png"
+        ],
+        "C": [
+          "assets/accessories/C/baseball_cap.png"
+        ]
+      }
+    },
+    {
+      "id": "black_bead_necklace",
+      "name": "黑色串珠项链",
+      "group": "项链",
+      "photo": "assets/photos/acc_black_bead_necklace.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/necklace.png"
+        ],
+        "B": [
+          "assets/accessories/B/necklace.png"
+        ],
+        "C": [
+          "assets/accessories/C/necklace.png"
+        ]
+      }
+    },
+    {
+      "id": "silver_layer_bracelet",
+      "name": "银色叠戴手链",
+      "group": "手链",
+      "photo": "assets/photos/acc_silver_layer_bracelet.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/bracelet.png"
+        ],
+        "B": [
+          "assets/accessories/B/bracelet.png"
+        ],
+        "C": [
+          "assets/accessories/C/bracelet.png"
+        ]
+      }
+    },
+    {
+      "id": "silver_pendant_necklace",
+      "name": "银水滴吊坠细链",
+      "group": "项链",
+      "photo": "assets/photos/acc_silver_pendant_necklace.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/silver_necklace.png"
+        ],
+        "B": [
+          "assets/accessories/B/silver_necklace.png"
+        ],
+        "C": [
+          "assets/accessories/C/silver_necklace.png"
+        ]
+      }
+    },
+    {
+      "id": "rhinestone_bangle",
+      "name": "复古满钻手镯",
+      "group": "手链",
+      "photo": "assets/photos/acc_rhinestone_bangle.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/rhinestone_bangle.png"
+        ],
+        "B": [
+          "assets/accessories/B/rhinestone_bangle.png"
+        ],
+        "C": [
+          "assets/accessories/C/rhinestone_bangle.png"
+        ]
+      }
+    },
+    {
+      "id": "green_ribbon_bow",
+      "name": "浅绿缎带蝴蝶结",
+      "group": "发饰",
+      "photo": "assets/photos/acc_green_ribbon_bow.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/green_bow.png"
+        ],
+        "B": [
+          "assets/accessories/B/green_bow.png"
+        ],
+        "C": [
+          "assets/accessories/C/green_bow.png"
+        ]
+      }
+    },
+    {
+      "id": "purple_knit_beanie",
+      "name": "葡萄紫星星针织帽",
+      "group": "帽子",
+      "photo": "assets/photos/acc_purple_knit_beanie.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/purple_knit_beanie.png"
+        ],
+        "B": [
+          "assets/accessories/B/purple_knit_beanie.png"
+        ],
+        "C": [
+          "assets/accessories/C/purple_knit_beanie.png"
+        ]
+      }
+    },
+    {
+      "id": "teal_tote_bag",
+      "name": "湖青帆布托特包",
+      "group": "包袋",
+      "photo": "assets/photos/acc_teal_tote_bag.png",
+      "layers": {
+        "A": [
+          "assets/accessories/A/teal_tote_bag.png"
+        ],
+        "B": [
+          "assets/accessories/A/teal_tote_bag.png"
+        ],
+        "C": [
+          "assets/accessories/A/teal_tote_bag.png"
+        ]
+      }
+    },
+    {
+      "id": "blue_ribbon_hair_accessory",
+      "name": "浅蓝色蝴蝶结丝带",
+      "group": "发饰",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/blue_ribbon_hair_accessory.png",
+      "layers": {
+        "A": [
+          "generated/accessories/A/blue_ribbon_hair_accessory.png"
+        ],
+        "B": [
+          "generated/accessories/A/blue_ribbon_hair_accessory.png"
+        ],
+        "C": [
+          "generated/accessories/A/blue_ribbon_hair_accessory.png"
+        ]
+      }
+    },
+    {
+      "id": "prada_handbag",
+      "name": "奶白 Prada 手提包",
+      "group": "包袋",
+      "tag": "用户提供参考 · 本地像素化",
+      "photo": "/assets/items/prada_handbag.png",
+      "layers": {
+        "A": [
+          "generated/accessories/A/prada_handbag.png"
+        ],
+        "B": [
+          "generated/accessories/A/prada_handbag.png"
+        ],
+        "C": [
+          "generated/accessories/A/prada_handbag.png"
+        ]
+      }
+    }
+  ],
+  "defaults": {
+    "base": "A",
+    "makeup": {
+      "eyes": "clear",
+      "blush": "none",
+      "nose": "natural"
+    },
+    "top": "pink_camisole",
+    "bottom": "flared_jeans",
+    "shoes": "platform_boots",
+    "accessories": []
+  },
+  "outerwear": [
+    {
+      "id": "beige_knit_cardigan",
+      "name": "米色针织开衫",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/beige_knit_cardigan.png",
+      "layers": {
+        "A": "generated/outerwear/A/beige_knit_cardigan.png",
+        "B": "generated/outerwear/A/beige_knit_cardigan.png",
+        "C": "generated/outerwear/A/beige_knit_cardigan.png"
+      }
+    },
+    {
+      "id": "brown_leather_jacket",
+      "name": "棕色皮夹克",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/brown_leather_jacket.png",
+      "layers": {
+        "A": "generated/outerwear/A/brown_leather_jacket.png",
+        "B": "generated/outerwear/A/brown_leather_jacket.png",
+        "C": "generated/outerwear/A/brown_leather_jacket.png"
+      }
+    },
+    {
+      "id": "white_puffer_jacket",
+      "name": "白色毛领短款羽绒服",
+      "tag": "演示新增 · A/B/C 通用",
+      "photo": "/assets/items/white_puffer_jacket.png",
+      "layers": {
+        "A": "generated/outerwear/A/white_puffer_jacket.png",
+        "B": "generated/outerwear/A/white_puffer_jacket.png",
+        "C": "generated/outerwear/A/white_puffer_jacket.png"
+      }
+    },
+    {
+      "id": "black_moto_jacket",
+      "name": "黑色机车夹克",
+      "tag": "Qwen 像素生成 · 本地透明抠图 · A/B/C 通用",
+      "photo": "/assets/items/black_moto_jacket.png",
+      "layers": {
+        "A": "generated/outerwear/A/black_moto_jacket.png",
+        "B": "generated/outerwear/A/black_moto_jacket.png",
+        "C": "generated/outerwear/A/black_moto_jacket.png"
+      }
+    }
+  ],
+  "demoGeneratedVersion": "one-avatar-plus-shared-transparent-textures-20261220-d"
+}
