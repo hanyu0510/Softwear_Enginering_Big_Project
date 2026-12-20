@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS posts (
   comment_count INTEGER NOT NULL DEFAULT 0,
   status        TEXT NOT NULL DEFAULT 'normal',  -- normal / deleted / hidden
   is_featured   INTEGER NOT NULL DEFAULT 0,      -- 管理端精选推荐标记
+  -- 可见范围：public 对所有游客可见；mutual 仅作者本人与互关好友可见；private 仅作者本人可见
+  visibility    TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public','mutual','private')),
   created_at    TEXT NOT NULL
 );
 
@@ -83,7 +85,16 @@ CREATE TABLE IF NOT EXISTS comments (
   parent_id  TEXT,               -- 回复哪条评论；空表示直接评论帖子
   -- 文档 2.10 / 6.1：normal 可见 / hidden 已被管理员下架（软下架，保留记录）
   status     TEXT NOT NULL DEFAULT 'normal',
+  like_count INTEGER NOT NULL DEFAULT 0,  -- 评论点赞数，热门排序用
   created_at TEXT NOT NULL
+);
+
+-- 评论点赞：一条评论同一用户只能赞一次
+CREATE TABLE IF NOT EXISTS comment_likes (
+  user_id    TEXT NOT NULL REFERENCES users(id),
+  comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, comment_id)
 );
 
 -- 文档 3.9：举报队列。普通用户提交后默认 pending，管理端处理后转 resolved / rejected

@@ -92,6 +92,16 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(comments)")}
     if cols and "status" not in cols:
         conn.execute("ALTER TABLE comments ADD COLUMN status TEXT NOT NULL DEFAULT 'normal'")
+    if cols and "like_count" not in cols:
+        conn.execute("ALTER TABLE comments ADD COLUMN like_count INTEGER NOT NULL DEFAULT 0")
+    if cols:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS comment_likes ("
+            " user_id TEXT NOT NULL REFERENCES users(id),"
+            " comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,"
+            " created_at TEXT NOT NULL,"
+            " PRIMARY KEY (user_id, comment_id))"
+        )
     user_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
     if user_cols:
         if "status" not in user_cols:
@@ -103,6 +113,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     post_cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)")}
     if post_cols and "is_featured" not in post_cols:
         conn.execute("ALTER TABLE posts ADD COLUMN is_featured INTEGER NOT NULL DEFAULT 0")
+    if post_cols and "visibility" not in post_cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public'")
     admin_cols = {r[1] for r in conn.execute("PRAGMA table_info(admins)")}
     if admin_cols and "role" not in admin_cols:
         conn.execute("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'")
