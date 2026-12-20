@@ -106,7 +106,7 @@ def create_app(settings=None, integrations=None, clock=None):
     async def validation_error(request, exc):
         # 不把Pydantic原始input（可能含密码）返回前端。
         account_paths = ("/api/v1/auth/", "/api/v1/me", "/api/v1/notifications", "/api/v1/dict", "/api/v1/config", "/api/v1/messages")
-        public_account_list = request.url.path.startswith("/api/v1/users/") and request.url.path.rsplit("/", 1)[-1] in {"following", "followers", "favorites"}
+        public_account_list = request.url.path.startswith("/api/v1/users/") and request.url.path.rsplit("/", 1)[-1] in {"following", "followers", "favorites", "likes"}
         status = 400 if request.url.path.startswith(account_paths) or public_account_list else 422
         message = "参数格式不正确，请检查邮箱、字段范围及必填项"
         if status == 400:

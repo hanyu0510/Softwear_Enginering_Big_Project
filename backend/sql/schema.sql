@@ -205,7 +205,8 @@ CREATE TABLE IF NOT EXISTS account_privacy_settings (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     following_public INTEGER NOT NULL DEFAULT 0 CHECK(following_public IN (0,1)),
     followers_public INTEGER NOT NULL DEFAULT 0 CHECK(followers_public IN (0,1)),
-    favorites_public INTEGER NOT NULL DEFAULT 0 CHECK(favorites_public IN (0,1))
+    favorites_public INTEGER NOT NULL DEFAULT 0 CHECK(favorites_public IN (0,1)),
+    likes_public INTEGER NOT NULL DEFAULT 0 CHECK(likes_public IN (0,1))
 );
 
 -- 2026-12-13 私信增量（应用启动自动创建；保留已有数据）

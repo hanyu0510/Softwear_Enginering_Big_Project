@@ -305,16 +305,26 @@ def privacy_settings(conn=Depends(get_connection), user=Depends(current_user)):
 
 @router.put("/me/privacy-settings")
 def save_privacy(body: PrivacyBody, request: Request, conn=Depends(get_connection), user=Depends(current_user)):
-    values = body.model_dump()
     with transaction(conn):
         user = require_write_user(conn, request)
-        conn.execute("INSERT INTO account_privacy_settings VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET following_public=excluded.following_public,followers_public=excluded.followers_public,favorites_public=excluded.favorites_public", (user["id"], *[int(v) for v in values.values()]))
+        # 读取及写入同一事务，旧客户端不提交 likes_public 时不覆盖已保存的设置。
+        values = {**read_privacy(conn, user["id"]), **body.model_dump(exclude_unset=True)}
+        conn.execute(
+            """INSERT INTO account_privacy_settings
+               (user_id, following_public, followers_public, favorites_public, likes_public)
+               VALUES (:user_id, :following_public, :followers_public, :favorites_public, :likes_public)
+               ON CONFLICT(user_id) DO UPDATE SET
+               following_public=excluded.following_public, followers_public=excluded.followers_public,
+               favorites_public=excluded.favorites_public, likes_public=excluded.likes_public""",
+            {"user_id": user["id"], **{key: int(value) for key, value in values.items()}},
+        )
     return success(values)
 
 
 @router.get("/users/{user_id}/following")
 @router.get("/users/{user_id}/followers")
 @router.get("/users/{user_id}/favorites")
+@router.get("/users/{user_id}/likes")
 def public_list(user_id: str, request: Request, page: int = Page, pageSize: int = PageSize,
                 keyword: SearchKeyword = Query(default=""), conn=Depends(get_connection)):
     kind = request.url.path.rsplit("/",1)[-1]
@@ -324,7 +334,7 @@ def public_list(user_id: str, request: Request, page: int = Page, pageSize: int 
         visitor = require_identity(conn, access_token(request), request.app.state.clock())[0] if request.headers.get("authorization") else None
         viewer_id = visitor["id"] if visitor else None
         check_visibility(conn, user_id, viewer_id, kind)
-        if kind == "favorites":
+        if kind in {"favorites", "likes"}:
             result = request.app.state.integrations.community.list_posts(conn, user_id=user_id, viewer_id=viewer_id, kind=kind, page=page, page_size=pageSize, keyword=keyword)
         else:
             result = read_follow_list(conn, user_id=user_id, viewer_id=viewer_id, kind=kind, page=page, page_size=pageSize)

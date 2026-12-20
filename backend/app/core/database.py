@@ -84,7 +84,8 @@ CREATE TABLE IF NOT EXISTS account_privacy_settings (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     following_public INTEGER NOT NULL DEFAULT 0 CHECK(following_public IN (0,1)),
     followers_public INTEGER NOT NULL DEFAULT 0 CHECK(followers_public IN (0,1)),
-    favorites_public INTEGER NOT NULL DEFAULT 0 CHECK(favorites_public IN (0,1))
+    favorites_public INTEGER NOT NULL DEFAULT 0 CHECK(favorites_public IN (0,1)),
+    likes_public INTEGER NOT NULL DEFAULT 0 CHECK(likes_public IN (0,1))
 );
 """
 
@@ -99,9 +100,19 @@ class Database:
             init_db(conn)
             conn.executescript(SCHEMA)
             conn.executescript(ACCOUNT_FINAL_SCHEMA)
+            self._upgrade_privacy_settings(conn)
             self._upgrade_shared_tables(conn)
             from app.modules.messages.schema import SCHEMA as MESSAGE_SCHEMA
             conn.executescript(MESSAGE_SCHEMA)
+
+    @staticmethod
+    def _upgrade_privacy_settings(conn):
+        """旧库原有三个开关保持不变；点赞列表默认私密。"""
+        with transaction(conn):
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(account_privacy_settings)")}
+            if "likes_public" not in columns:
+                conn.execute("ALTER TABLE account_privacy_settings ADD COLUMN "
+                             "likes_public INTEGER NOT NULL DEFAULT 0 CHECK(likes_public IN (0,1))")
 
     @staticmethod
     def _upgrade_shared_tables(conn):
