@@ -1,0 +1,30 @@
+{
+  "publicUrl": "http://127.0.0.1:8792/outfit-demo/",
+  "canonicalLoaded": true,
+  "items": 6,
+  "gameLayerPill": "7 个静态图层 · 实时合成",
+  "collage": [
+    768,
+    1024
+  ],
+  "parseModelStatus": "rules",
+  "modelStatus": "style_policy",
+  "parseAudit": {
+    "requestedModel": "qwen3.8-flash",
+    "responseModel": null,
+    "responseId": null,
+    "usage": null,
+    "elapsedMs": null,
+    "cacheHit": false,
+    "endpointHost": "dashscope.aliyuncs.com",
+    "llmEnabled": false
+  },
+  "realisticEnabled": false,
+  "generateButtonDisabled": true,
+  "requestsChecked": 46,
+  "requestsOutsidePrefix": 0,
+  "httpErrors": 0,
+  "pageErrors": 0,
+  "newRun": "20261220_200021_163b4e",
+  "note": "Loopback stripping proxy test only; both model switches off; no paid calls."
+}

@@ -1,0 +1,27 @@
+{
+  "publicPrefix": "/outfit-demo/",
+  "checks": [
+    "prefix health",
+    "root isolated",
+    "relative assets",
+    "prefixed API image URLs",
+    "prefixed canonical run/collage",
+    "realistic disabled 503",
+    "local rules recommendation",
+    "stored canonical root URLs"
+  ],
+  "paidCalls": 0,
+  "sampleRun": "20261220_200003_617d24",
+  "modelStatus": "style_policy",
+  "parseModelStatus": "rules",
+  "parseAudit": {
+    "requestedModel": "qwen3.8-flash",
+    "responseModel": null,
+    "responseId": null,
+    "usage": null,
+    "elapsedMs": null,
+    "cacheHit": false,
+    "endpointHost": "dashscope.aliyuncs.com",
+    "llmEnabled": false
+  }
+}

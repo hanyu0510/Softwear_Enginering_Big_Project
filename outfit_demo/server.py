@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from html import escape as html_escape
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,10 +21,11 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 import json
 import os
+import re
 import sys
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -78,6 +80,9 @@ REALISTIC_MODEL_LABEL = "千问图像 3.0"
 # 一次图像请求；刷新/换装/缓存命中都不会调用。需要临时停用时显式设置
 # YIDA_DEMO_ENABLE_REALISTIC=0；代码失败不自动重试。
 REALISTIC_ENABLED = os.environ.get("YIDA_DEMO_ENABLE_REALISTIC", "1") != "0"
+# Deployment can disable the small online Qwen intent parser as well. Recommendations
+# still work with the deterministic local parser, the style engine and rotation.
+LLM_ENABLED = os.environ.get("YIDA_DEMO_ENABLE_LLM", "1") != "0"
 _realistic_lock = Lock()
 _recommend_cache = {}
 _recommend_cache_lock = Lock()
@@ -87,6 +92,47 @@ _weather_cache = {}
 _weather_cache_lock = Lock()
 _rotation_lock = Lock()
 ROTATION_FILE = DATA / "recommendation_rotation.json"
+
+
+def normalize_public_base(raw: str | None) -> str:
+    """Normalize a mount prefix for a same-origin reverse proxy."""
+    raw = (raw or "").strip()
+    if not raw or raw == "/":
+        return "/"
+    if raw.startswith("//") or "://" in raw or any(c in raw for c in "?#\\ \t\r\n"):
+        raise ValueError("YIDA_DEMO_BASE_PATH must be a URL path prefix, e.g. /outfit-demo")
+    raw = "/" + raw.strip("/")
+    if "//" in raw or not re.fullmatch(r"/[A-Za-z0-9._~!$&'()*+,;=:@%/-]+", raw):
+        raise ValueError("YIDA_DEMO_BASE_PATH contains unsupported characters or empty segments")
+    return raw + "/"
+
+
+PUBLIC_BASE = normalize_public_base(os.environ.get("YIDA_DEMO_BASE_PATH"))
+_PUBLIC_URL_KEYS = frozenset({"image_url", "imageUrl", "collageUrl", "realisticUrl",
+                              "realisticRawUrl", "rawUrl"})
+
+
+def public_url(path: str | None) -> str | None:
+    """Make a stored root-relative artifact URL reachable behind the public mount."""
+    if not path or not path.startswith("/") or path.startswith("//") or PUBLIC_BASE == "/":
+        return path
+    if path.startswith(PUBLIC_BASE):
+        return path
+    return PUBLIC_BASE + path.lstrip("/")
+
+
+def publicize_payload(value):
+    """Copy JSON payloads with public-facing URL fields rewritten for the mount.
+
+    Stored runs keep canonical root-relative artifact URLs, so the same run can
+    be served at / locally or at /outfit-demo/ behind the proxy.
+    """
+    if isinstance(value, dict):
+        return {k: public_url(v) if k in _PUBLIC_URL_KEYS and isinstance(v, str)
+                else publicize_payload(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [publicize_payload(v) for v in value]
+    return value
 
 
 def china_today():
@@ -294,6 +340,7 @@ def parse_user_request(request):
         raise HTTPException(400, "输入过长，请精简到一句话需求。")
     settings = get_settings()
     intent_key = sha256(json.dumps({"scene": scene, "style": style, "model": settings.llm_model,
+                                    "llmEnabled": LLM_ENABLED,
                                     "prompt": sha256(DEMO_SCENE_PROMPT.encode("utf-8")).hexdigest()},
                                    ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     with _parse_cache_lock:
@@ -308,8 +355,11 @@ def parse_user_request(request):
     settings, llm = make_llm()
     audit = {"requestedModel": settings.llm_model, "responseModel": None, "responseId": None,
              "usage": None, "elapsedMs": None, "cacheHit": False,
-             "endpointHost": urlsplit(settings.llm_base_url).hostname}
-    if llm.configured:
+             "endpointHost": urlsplit(settings.llm_base_url).hostname,
+             "llmEnabled": LLM_ENABLED}
+    if not LLM_ENABLED:
+        warnings.append("本次部署已关闭在线文本解析，使用本地规则与风格策略选款（不消耗文本模型额度）。")
+    elif llm.configured:
         try:
             candidate = llm.parse(scene, style, timeout=settings.llm_timeout_seconds)
             parsed, model_parsed = candidate, True
@@ -379,7 +429,7 @@ app = FastAPI(title="YIDA 独立推荐演示", version="0.1.0")
 @app.get("/api/demo/bootstrap")
 def bootstrap():
     today = china_today()
-    return {
+    return publicize_payload({
         "wardrobe": [public_item(i) for i in ITEMS],
         "wardrobeCount": len(ITEMS),
         "pixelReadyCount": sum(i["pixel_ready"] for i in ITEMS),
@@ -387,7 +437,9 @@ def bootstrap():
         "realisticModel": REALISTIC_MODEL,
         "realisticModelLabel": REALISTIC_MODEL_LABEL,
         "realisticEnabled": REALISTIC_ENABLED,
+        "llmEnabled": LLM_ENABLED,
         "textModel": get_settings().llm_model,
+        "publicBasePath": PUBLIC_BASE,
         "today": today.isoformat(),
         "maxDate": (today + timedelta(days=14)).isoformat(),
         "examples": [
@@ -416,7 +468,7 @@ def bootstrap():
                 "locks": [],
             },
         ],
-    }
+    })
 
 
 def _legacy_recommend_unused(request: RecommendBody):
@@ -549,7 +601,7 @@ def _legacy_recommend_unused(request: RecommendBody):
         (run_dir / "run.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         with _recommend_cache_lock:
             _recommend_cache[cache_key] = run_id
-        return result
+        return publicize_payload(result)
     except HTTPException:
         raise
     except Exception as error:
@@ -674,7 +726,7 @@ def recommend(request: RecommendBody):
             "realisticModel": REALISTIC_MODEL, "realisticModelLabel": REALISTIC_MODEL_LABEL,
         }
         (run_dir / "run.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return result
+        return publicize_payload(result)
     except HTTPException:
         raise
     except Exception as error:
@@ -708,7 +760,7 @@ def realistic(request: RealisticBody):
     final_path = out_dir / "realistic.png"
     meta_path = run_dir_meta = RUNS / request.runId / "realistic.json"
     if raw_path.is_file() and final_path.is_file():
-        return {**run, "realisticUrl": f"/outputs/{request.runId}/realistic.png", "realisticRawUrl": f"/outputs/{request.runId}/realistic_raw.png", "realisticReused": True}
+        return publicize_payload({**run, "realisticUrl": f"/outputs/{request.runId}/realistic.png", "realisticRawUrl": f"/outputs/{request.runId}/realistic_raw.png", "realisticReused": True})
     if not REALISTIC_ENABLED:
         raise HTTPException(503, "真人模特生成已被 YIDA_DEMO_ENABLE_REALISTIC=0 暂时停用；已生成的样例仍可查看。移除该设置（或设为 1）并重启即可恢复。")
     if not run.get("items"):
@@ -763,7 +815,7 @@ def realistic(request: RealisticBody):
                 meta = {"status": "FAILED", "model": REALISTIC_MODEL, "code": type(error).__name__, "message": "生成或保存失败"}
                 meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 raise HTTPException(502, "真人模特生成或保存失败，未自动重试扣费。") from error
-        return {**run, "realisticUrl": f"/outputs/{request.runId}/realistic.png", "realisticRawUrl": f"/outputs/{request.runId}/realistic_raw.png", "realisticReused": False}
+        return publicize_payload({**run, "realisticUrl": f"/outputs/{request.runId}/realistic.png", "realisticRawUrl": f"/outputs/{request.runId}/realistic_raw.png", "realisticReused": False})
     finally:
         _realistic_lock.release()
 
@@ -788,14 +840,16 @@ def read_run(run_id: str):
     if (OUTPUTS / run_id / "realistic_raw.png").is_file():
         run["realisticRawUrl"] = f"/outputs/{run_id}/realistic_raw.png"
         run["realisticUrl"] = f"/outputs/{run_id}/realistic.png"
-    return run
+    return publicize_payload(run)
 
 
 @app.get("/api/demo/health")
 def health():
     settings = get_settings()
     return {"ok": True, "wardrobe": len(ITEMS), "textModel": settings.llm_model,
-            "realisticModel": REALISTIC_MODEL, "pixelCatalog": PIXEL_CATALOG.is_file()}
+            "realisticModel": REALISTIC_MODEL, "pixelCatalog": PIXEL_CATALOG.is_file(),
+            "realisticEnabled": REALISTIC_ENABLED, "llmEnabled": LLM_ENABLED,
+            "publicBasePath": PUBLIC_BASE}
 
 
 from PIL import Image  # noqa: E402
@@ -811,7 +865,9 @@ app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 @app.get("/")
 def index():
-    return FileResponse(HERE / "static" / "index.html")
+    template = (HERE / "static" / "index.html").read_text(encoding="utf-8")
+    rendered = template.replace("__YIDA_DEMO_BASE__", html_escape(PUBLIC_BASE, quote=True))
+    return HTMLResponse(rendered, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/pixel-catalog.json")

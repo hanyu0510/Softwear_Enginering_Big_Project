@@ -1,0 +1,26 @@
+# Example same-origin mount for the standalone YIDA outfit demo.
+# Start backend from outfit_demo with:
+#   YIDA_DEMO_BASE_PATH=/outfit-demo YIDA_DEMO_ENABLE_REALISTIC=0 YIDA_DEMO_ENABLE_LLM=0 \
+#   ../backend/.venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8781 --workers 1
+# Include this location block inside the official HTTPS server {} alongside /api/v1/.
+# Only proxy_pass to loopback; do not expose port 8781 directly.
+
+location = /outfit-demo {
+    return 308 /outfit-demo/;
+}
+
+location /outfit-demo/ {
+    # Trailing slash on proxy_pass strips /outfit-demo/ before forwarding.
+    proxy_pass http://127.0.0.1:8781/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 180s;
+
+    # The demo has no user auth/billing. Put official-site auth and rate limits
+    # in the gateway BEFORE considering YIDA_DEMO_ENABLE_LLM=1.
+    # Example (requires limit_req_zone configured in http{}):
+    # limit_req zone=yida_demo_per_ip burst=6 nodelay;
+}

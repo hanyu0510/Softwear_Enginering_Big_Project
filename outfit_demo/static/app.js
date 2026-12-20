@@ -3,6 +3,19 @@
 
   const $ = selector => document.querySelector(selector)
   const $$ = selector => [...document.querySelectorAll(selector)]
+  // Same-origin reverse proxies may mount the demo at /outfit-demo/. The server
+  // fills this meta value; direct local runs at / keep the root base.
+  const DEMO_BASE = (() => {
+    const raw = (document.querySelector('meta[name="yida-demo-base"]')?.content || '/').trim()
+    return raw === '/' || !raw ? '/' : '/' + raw.replace(/^\/+|\/+$/g, '') + '/'
+  })()
+  function demoUrl(path) {
+    if (!path || typeof path !== 'string') return path
+    if (/^[a-z][a-z\d+.-]*:/i.test(path) || path.startsWith('//')) return path
+    if (DEMO_BASE === '/') return path.startsWith('/') ? path : '/' + path
+    if (path.startsWith(DEMO_BASE)) return path
+    return DEMO_BASE + path.replace(/^\/+/, '')
+  }
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
   const CAT_LABEL = { tops: '上装', bottoms: '下装', outerwear: '外套', shoes: '鞋履', bag: '包袋', accessory: '配饰', dress: '连衣裙' }
   const SCENES = { commute: '通勤', date: '约会', travel: '旅行', casual: '休闲', formal: '正式', party: '聚会', sport: '运动' }
@@ -27,7 +40,7 @@
   async function jsonFetch(url, options) {
     let response
     try {
-      response = await fetch(url, { cache: 'no-store', ...options })
+      response = await fetch(demoUrl(url), { cache: 'no-store', ...options })
     } catch {
       throw new Error('连接不到本地演示服务，请确认服务仍在运行。')
     }
@@ -53,7 +66,9 @@
       app.pixel = pixel
       $('#wardrobeCount').textContent = bootstrap.wardrobeCount
       $('#realisticModelName').textContent = bootstrap.realisticModelLabel
-      $('#formHelp').textContent = `将调用 ${bootstrap.textModel} 解析风格，再按风格、配色、材质与场合选款；天气只做可行性校验，每次生成会轮换搭配。`
+      $('#formHelp').textContent = bootstrap.llmEnabled === false
+        ? '当前部署已关闭在线大模型，将用本地风格规则解析并选款；仍然支持配饰开关、轮换和换装，不消耗文本模型额度。'
+        : `将调用 ${bootstrap.textModel} 解析风格，再按风格、配色、材质与场合选款；天气只做可行性校验，每次生成会轮换搭配。`
       const date = $('#date')
       date.min = bootstrap.today
       date.max = bootstrap.maxDate
@@ -172,7 +187,7 @@
     $('#wardrobeGrid').innerHTML = app.wardrobe.map(item => `
       <article class="wardrobe-card ${item.pixel_ready ? '' : 'new'}">
         <span class="w-status ${item.pixel_ready ? 'ready' : 'pending'}">${item.pixel_ready ? '已有像素图层' : '待生成游戏图层'}</span>
-        <div class="w-img"><img src="${esc(item.image_url)}" alt="${esc(item.name)}" loading="lazy"></div>
+      <div class="w-img"><img src="${esc(demoUrl(item.image_url))}" alt="${esc(item.name)}" loading="lazy"></div>
         <div class="w-copy"><span class="w-no">${esc(item.number)}</span><span>${esc(CAT_LABEL[item.category])}</span><h4>${esc(item.name)}</h4><p>${esc(item.why)}</p></div>
       </article>`).join('')
   }
@@ -282,7 +297,7 @@
     $('#insightRow').innerHTML = insights.join('')
     $('#outfitItems').innerHTML = run.items.map(item => `
       <article class="outfit-item" title="${item.pixel_ready ? '已有像素图层，可直接进入换装游戏' : '新单品：已有真实照片，游戏图层待生成'}">
-        <div class="item-img"><span class="item-no">${esc(item.number)}</span><span class="ready-dot ${item.pixel_ready ? '' : 'pending'}"></span><img src="${esc(item.image_url)}" alt="${esc(item.name)}"></div>
+      <div class="item-img"><span class="item-no">${esc(item.number)}</span><span class="ready-dot ${item.pixel_ready ? '' : 'pending'}"></span><img src="${esc(demoUrl(item.image_url))}" alt="${esc(item.name)}"></div>
         <p class="item-cat">${esc(CAT_LABEL[item.category] || item.category)}</p><h4>${esc(item.name)}</h4><p class="item-color">${esc(item.color || '')}色 · 暖度 ${item.warmth ?? '—'}/5</p>
       </article>`).join('')
     $('#recReason').textContent = run.reason
@@ -310,7 +325,7 @@
     $('#outputs').classList.remove('hidden')
     const image = $('#collageImage')
     if (run.collageUrl) {
-      image.src = run.collageUrl
+      image.src = demoUrl(run.collageUrl)
       image.classList.remove('hidden')
     } else {
       image.classList.add('hidden')
@@ -341,7 +356,7 @@
     $('#realisticLoading').classList.add('hidden')
     $('#realisticError').classList.add('hidden')
     $('#realisticResult').classList.remove('hidden')
-    $('#realisticImage').src = updated.realisticRawUrl
+    $('#realisticImage').src = demoUrl(updated.realisticRawUrl)
     app.realisticMode = 'raw'
     syncRealisticToggle()
     $('#realisticMetaLabel').textContent = `已由 ${updated.realisticModelLabel || app.bootstrap.realisticModelLabel} 生成${updated.realisticReused ? ' · 复用缓存' : ''}`
@@ -385,7 +400,7 @@
   function setRealisticMode(mode) {
     if (!app.currentRun?.realisticRawUrl) return
     app.realisticMode = mode
-    $('#realisticImage').src = mode === 'raw' ? app.currentRun.realisticRawUrl : app.currentRun.realisticUrl
+    $('#realisticImage').src = demoUrl(mode === 'raw' ? app.currentRun.realisticRawUrl : app.currentRun.realisticUrl)
     syncRealisticToggle()
   }
 
@@ -570,8 +585,8 @@
   }
 
   function pixelAsset(path) {
-    if (path.startsWith('generated/')) return '/generated-pixel/' + path.slice('generated/'.length)
-    return '/pixel-assets/' + path.replace(/^assets\//, '')
+    if (path.startsWith('generated/')) return demoUrl('/generated-pixel/' + path.slice('generated/'.length))
+    return demoUrl('/pixel-assets/' + path.replace(/^assets\//, ''))
   }
 
   function getPixelImage(path) {

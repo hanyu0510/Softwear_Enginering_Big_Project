@@ -31,6 +31,22 @@ Set-Location .\outfit_demo
 - 设置 `$env:YIDA_DEMO_ENABLE_REALISTIC='0'` 可禁用真人生成。实际 key 放 `backend/.env`，不会进仓库。
 - 只有手动运行 `tests/live_recommendation_matrix.py` 会重新产生 3 次文本解析调用；不要把这个测试接入自动付费流水线。
 
+## 正式网站同源部署（`/outfit-demo/`）
+
+已支持挂载到正式网站同一个域名下的 `/outfit-demo/`，由反向代理转发到仅监听回环的独立 demo进程。完整说明、Nginx配置、所有必须转发路径与费用边界见 **[DEPLOYMENT.md](DEPLOYMENT.md)**；可复制配置在 [deploy/nginx-outfit-demo.conf.example](deploy/nginx-outfit-demo.conf.example)。
+
+生产安全启动（关闭新真人图生成，并关闭在线Qwen解析；本地规则、推荐轮换、配饰、拼贴、换装仍可用）：
+
+```powershell
+Set-Location .\outfit_demo
+.\start_demo.ps1 -Port 8781 -BasePath '/outfit-demo' -DisableRealistic -DisableLLM
+```
+
+- 设置 `YIDA_DEMO_BASE_PATH=/outfit-demo` 后，HTML/JS请求与API返回的图片地址都自动带该前缀；默认不设仍可在根路径本地运行。
+- 部署不只需要 `/outfit-demo/api/demo/`、`pixel-catalog.json`、`outputs/`；还要 `static/`、`assets/`、`generated-pixel/`、`pixel-assets/`。推荐一条 `location /outfit-demo/ { proxy_pass http://127.0.0.1:8781/; }` 全覆盖。
+- `YIDA_DEMO_ENABLE_REALISTIC=0`：按钮禁用，无缓存POST在调用Provider前返回503；正式网站继续使用原有真人效果图接口。`YIDA_DEMO_ENABLE_LLM=0`：不发文本模型请求，返回`parseModelStatus=rules`。若开启LLM，新文字cache miss会消耗第三方文本额度，必须先由正式网站鉴权/限流/预算控制；demo自身没有鉴权。
+- 真实回环代理验证：全部46个浏览器请求都在 `/outfit-demo/` 前缀内，0错误；新推荐走本地规则成功；根路径模式回归通过。详见[DEPLOYMENT.md](DEPLOYMENT.md)。
+
 ## 这版包含什么
 
 ### 1. 风格优先推荐与真实模型校验
@@ -67,6 +83,7 @@ Set-Location .\outfit_demo
 | 路径 | 用途 |
 |---|---|
 | `server.py` | FastAPI路由、模型解析与审计、轮换计数、拼贴与真人接口、素材挂载 |
+| `DEPLOYMENT.md` / `deploy/` | `/outfit-demo/`同源代理、费用开关、Nginx示例与上线验收 |
 | `flex_recommender.py` | 纯本地风格/配色/材质/场合评分、冷暖护栏、MMR多样轮换、风格分析与tips |
 | `collage_layout.py` | 新拼贴方位；`rebuild_editorial_collages.py` 本地重组已保存style-first run |
 | `realistic_focused.py` | demo自带的真人模特组合sheet/提示词本地依赖，避免依赖主仓库未跟踪文件 |
