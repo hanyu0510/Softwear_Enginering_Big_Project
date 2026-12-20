@@ -91,3 +91,5 @@ class PrivacyBody(StrictBody):
     following_public: StrictBool
     followers_public: StrictBool
     favorites_public: StrictBool
+    # 老版客户端仍可提交原三个字段；未提交点赞开关时保留已有值。
+    likes_public: StrictBool = False

@@ -21,7 +21,7 @@ BODY_MODELS = {
 }
 LABELS = {
     "verificationCode": "邮箱验证码", "purpose": "验证码用途", "ids": "通知编号列表",
-    "following_public": "公开关注名单", "followers_public": "公开粉丝名单", "favorites_public": "公开收藏列表",
+    "following_public": "公开关注名单", "followers_public": "公开粉丝名单", "favorites_public": "公开收藏列表", "likes_public": "公开点赞列表",
     "email": "邮箱", "password": "密码", "nickname": "昵称",
     "oldPassword": "原密码", "newPassword": "新密码",
     "avatarFileId": "头像文件编号", "styles": "风格偏好",
@@ -92,7 +92,7 @@ def account_validation_message(path, method, errors):
                     )
         if any(e.get("type") == "extra_forbidden" for e in body_errors):
             return "请求包含不支持的字段"
-    if method == "GET" and (path in PAGED_PATHS or (path.startswith("/api/v1/users/") and path.rsplit("/", 1)[-1] in {"following", "followers", "favorites"})):
+    if method == "GET" and (path in PAGED_PATHS or (path.startswith("/api/v1/users/") and path.rsplit("/", 1)[-1] in {"following", "followers", "favorites", "likes"})):
         for field, label in (("page", "页码"), ("pageSize", "每页数量")):
             for error in errors:
                 if error.get("loc", ()) == ("query", field):

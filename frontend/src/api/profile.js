@@ -15,7 +15,7 @@ export function uploadAvatarImage(file, signal) {
   return api('/uploads/image', { method: 'POST', body, signal })
 }
 
-export const privacyFields = { following_public: '关注', followers_public: '粉丝', favorites_public: '收藏' }
+export const privacyFields = { following_public: '关注', followers_public: '粉丝', favorites_public: '收藏', likes_public: '点赞' }
 export const fetchPrivacy = signal => api('/me/privacy-settings', { signal })
 export const savePrivacy = body => api('/me/privacy-settings', { method: 'PUT', body })
 export const publicList = (id, section, options, signal) =>

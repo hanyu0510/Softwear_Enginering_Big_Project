@@ -2,7 +2,7 @@
 from app.core.errors import ApiError
 from app.modules.account.service import user_view
 
-KEYS = ('following_public', 'followers_public', 'favorites_public')
+KEYS = ('following_public', 'followers_public', 'favorites_public', 'likes_public')
 
 
 def read_privacy(conn, user_id):

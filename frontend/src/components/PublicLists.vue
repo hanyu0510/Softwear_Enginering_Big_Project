@@ -9,8 +9,10 @@ import StatusPanel from './StatusPanel.vue'
 import { postLocation } from '../router/community'
 
 const props = defineProps({ id: String })
-const labels = { following: '关注列表', followers: '粉丝列表', favorites: '收藏列表' }
+const labels = { following: '关注列表', followers: '粉丝列表', favorites: '收藏列表', likes: '点赞列表' }
 const section = ref('')
+const isPostList = computed(() => ['favorites', 'likes'].includes(section.value))
+const postListLabel = computed(() => section.value === 'likes' ? '点赞' : '收藏')
 const keyword = ref('')
 const page = ref(1)
 const size = 8
@@ -46,15 +48,15 @@ function search() {
       <AppButton v-for="(label,key) in labels" :key="key" :aria-expanded="key === section"
         :variant="key === section ? 'primary' : 'secondary'" @click="select(key)">{{ label }}</AppButton>
     </nav>
-    <form v-if="section === 'favorites'" class="actions" @submit.prevent="search">
-      <input class="control" style="flex:1;min-width:0" v-model="keyword" maxlength="100" placeholder="搜索收藏的帖子" aria-label="收藏关键词">
+    <form v-if="isPostList" class="actions" @submit.prevent="search">
+      <input class="control" style="flex:1;min-width:0" v-model="keyword" maxlength="100" :placeholder="`搜索${postListLabel}的帖子`" :aria-label="`${postListLabel}关键词`">
       <AppButton type="submit" :busy="busy">搜索</AppButton>
     </form>
     <StatusPanel v-if="busy" loading title="正在读取列表" />
     <StatusPanel v-else-if="error" retry :title="privateList ? '对方未公开该列表' : failure?.status === 403 ? '无权查看该列表' : failure?.status === 404 ? '用户或内容不可用' : '读取失败'" :message="privateList ? '' : error" @retry="load()" />
     <template v-else-if="data">
       <p v-if="!data.list.length" class="meta">暂无匹配内容</p>
-      <div v-else-if="section === 'favorites'" class="favorites">
+      <div v-else-if="isPostList" class="favorites">
         <PostCard v-for="post in data.list" :key="post.id" :post="post" :to="postLocation(post.id, { returnTo: $route.fullPath })"
           @update="patch => Object.assign(post,patch)" @unavailable="load()" />
       </div>

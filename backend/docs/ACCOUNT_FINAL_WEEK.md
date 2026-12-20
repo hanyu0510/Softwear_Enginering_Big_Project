@@ -56,19 +56,22 @@
 
 | 方法 / 路径 | 说明 |
 | - | - |
-| GET `/me/privacy-settings` | 登录后读取本人三个开关，无记录时全false |
-| PUT `/me/privacy-settings` | 完整替换三个严格布尔值，不能传字符串或0/1 |
+| GET `/me/privacy-settings` | 登录后读取本人四个开关，无记录时全false |
+| PUT `/me/privacy-settings` | 四个严格布尔值，不能传字符串或0/1；兼容旧客户端仅提交原三个字段，省略 likes_public 时保留已存值 |
 | GET `/users/{id}/following` | 对方关注名单，分页 |
 | GET `/users/{id}/followers` | 对方粉丝名单，分页 |
 | GET `/users/{id}/favorites` | 对方收藏的正常可见帖子，分页，支持keyword |
+| GET `/users/{id}/likes` | 对方点赞的正常可见帖子，分页，支持keyword |
 
 ```json
-{"following_public":false,"followers_public":false,"favorites_public":false}
+{"following_public":false,"followers_public":false,"favorites_public":false,"likes_public":false}
 ```
 
-用户可独立开启各项。默认仅本人可看，关闭时访客/其他用户请求40301，目标不存在40401；提供失效Bearer则40101。名单权限检查与查询使用同一数据库快照。本人 `/me/following`、`/me/followers`、`/me/favorites` 不受开关影响。公开数量保持现有规则，不能因为数量公开而绕过名单权限。
+用户可独立开启各项。默认仅本人可看，关闭时访客/其他用户请求40301，目标不存在40401；提供失效Bearer则40101。名单权限检查与查询使用同一数据库快照。本人 `/me/following`、`/me/followers`、`/me/favorites`、`/me/likes` 不受开关影响。公开数量保持现有规则，不能因为数量公开而绕过名单权限。
 
-公开收藏必须过滤隐藏、删除、不存在帖子；卡片 `is_liked/is_favorited/is_following` 按当前**查看者**计算，不能泄露收藏主人的互动状态。公开关注/粉丝条目不含邮箱或凭据。分页返回既有 `{list,total,page,pageSize}`。
+公开收藏和点赞必须过滤非正常（含隐藏、删除、草稿或不存在）帖子；卡片 `is_liked/is_favorited/is_following` 按当前**查看者**计算，不能泄露列表主人的额外互动状态。公开关注/粉丝条目不含邮箱或凭据。分页返回既有 `{list,total,page,pageSize}`。
+
+2026-12-20 点赞隐私增量：初次启动自动为旧库增加 likes_public（默认0），保留原三个开关及原点赞记录，重复启动不重置。先部署后端再更新前端，确保新前端可读取四项；回退旧后端需协调恢复备份或兼容修复（旧版使用四列位置式 INSERT）。
 
 ## 5. 通知接口与前端处理
 
@@ -77,7 +80,7 @@
 - 两接口成功data：`{"updatedCount":2,"unreadCount":0}`。未读数是当前事务提交时的本人全量未读数；后续新通知需重新拉取。
 - 单条和批量接口保持兼容；消息首页GET不写入，当前页及目标加载规则见 MESSAGES_AND_NOTIFICATIONS.md。
 
-前端需要补：验证码发送与倒计时/重发、注册找回换邮箱输入、隐私设置三个开关、公开名单403提示。通知分类、已读、精确评论定位与私信后端已实现；自动调用时机、页面及未读角标待前端负责人接入。遇401走现有单次共享刷新；40301封禁提示需清理本地身份并回登录，不能无限刷新；改密/重置/退出清理token和旧用户状态。跨账号切换丢弃旧请求结果。
+前端需要补：验证码发送与倒计时/重发、注册找回换邮箱输入、隐私设置四个开关、公开名单403提示。通知分类、已读、精确评论定位与私信后端已实现；自动调用时机、页面及未读角标待前端负责人接入。遇401走现有单次共享刷新；40301封禁提示需清理本地身份并回登录，不能无限刷新；改密/重置/退出清理token和旧用户状态。跨账号切换丢弃旧请求结果。
 
 ## 6. 数据库与回归
 
