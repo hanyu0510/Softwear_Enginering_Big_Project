@@ -105,3 +105,16 @@ def notification_comment_id(conn, row):
     if target is not None and (target["post_id"] != row["target_id"] or target["user_id"] != row["from_user_id"]):
         return None
     return candidate
+
+
+def notification_comment_like_target(conn, row, viewer_id):
+    """评论获赞的目标是评论，不是帖子；只返回当前仍可访问的父帖定位。"""
+    from app.modules.community.service import _visibility_sql
+
+    target = conn.execute(
+        """SELECT c.id,c.post_id FROM comments c JOIN posts p ON p.id=c.post_id
+           WHERE c.id=:cid AND c.user_id=:viewer AND c.status='normal'
+             AND p.status='normal' AND """ + _visibility_sql(),
+        {"cid": row["target_id"], "viewer": viewer_id},
+    ).fetchone()
+    return (target["post_id"], target["id"]) if target else (None, None)

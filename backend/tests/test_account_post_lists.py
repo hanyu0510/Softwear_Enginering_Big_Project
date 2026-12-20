@@ -255,3 +255,65 @@ def test_stats_missing_integration(env):
     app.state.integrations.community = CommunityNotConnected()
     response = client.get('/api/v1/me/interaction-stats', headers=ah)
     assert response.status_code == 503 and response.json()['code'] == 50001
+
+
+@pytest.mark.parametrize('kind', ['likes', 'favorites'])
+def test_lists_recheck_post_visibility_for_actual_viewer(env, kind):
+    app, client, ((a, ah), (b, bh)) = env
+    from app.modules.account.service import issue_session
+
+    write = set_like if kind == 'likes' else set_bookmark
+    with app.state.database.connection() as conn:
+        conn.execute("INSERT INTO users(id,nickname,email,created_at) VALUES(?,?,?,?)",
+                     ('eve', 'eve', 'eve@example.com', '2026-12-20'))
+        token = issue_session(conn, 'eve', app.state.clock(), app.state.settings)[0]
+        eh = {'Authorization': 'Bearer ' + token}
+        for pid in ('p1', 'p3'):
+            write(conn, a, pid, True)
+        conn.execute("UPDATE posts SET visibility='private' WHERE id='p1'")
+        conn.execute("UPDATE posts SET visibility='mutual' WHERE id='p3'")
+        conn.execute('INSERT INTO follows VALUES(?,?,?)', (a, b, '2026-12-20'))
+        conn.execute('INSERT INTO follows VALUES(?,?,?)', (b, a, '2026-12-20'))
+    privacy = dict(following_public=False, followers_public=False,
+                   favorites_public=True, likes_public=True)
+    assert client.put('/api/v1/me/privacy-settings', headers=ah, json=privacy).status_code == 200
+    url = '/api/v1/users/' + a + '/' + kind
+
+    def verify(path, header, expected, keyword='Title'):
+        r = client.get(path, headers=header, params={'keyword': keyword, 'pageSize': 1})
+        assert set(ids(r)).issubset(expected)
+        assert r.json()['data']['total'] == len(expected)
+        if len(expected) > 1:
+            second = client.get(path, headers=header, params={'keyword': keyword, 'pageSize': 1, 'page': 2})
+            assert set(ids(r) + ids(second)) == expected
+        else:
+            assert set(ids(r)) == expected
+
+    verify('/api/v1/me/' + kind, ah, {'p1', 'p3'})
+    verify(url, ah, {'p1', 'p3'})
+    verify(url, bh, {'p3'})  # 实际访问者为 p3 作者，但不是 p1 作者
+    verify(url, {}, set())
+    verify(url, eh, set())
+    with app.state.database.connection() as conn:
+        conn.execute('INSERT INTO follows VALUES(?,?,?)', ('eve', b, '2026-12-20'))
+        conn.execute('INSERT INTO follows VALUES(?,?,?)', (b, 'eve', '2026-12-20'))
+    verify(url, eh, {'p3'})
+    assert client.delete('/api/v1/users/' + b + '/follow', headers=ah).status_code == 200
+    verify('/api/v1/me/' + kind, ah, {'p1'})
+    verify(url, ah, {'p1'})
+    verify(url, bh, {'p3'})
+    with app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET visibility='private' WHERE id='p3'")
+    verify('/api/v1/me/' + kind, ah, {'p1'})
+    verify(url, ah, {'p1'})
+    verify(url, bh, {'p3'})
+    verify(url, eh, set())
+    verify(url, {}, set())
+    verify(url, ah, set(), keyword='Title p3')
+    with app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET visibility='public' WHERE id='p3'")
+    verify('/api/v1/me/' + kind, ah, {'p1', 'p3'})
+    verify(url, {}, {'p3'})
+    privacy[kind + '_public'] = False
+    assert client.put('/api/v1/me/privacy-settings', headers=ah, json=privacy).status_code == 200
+    assert client.get(url, headers=bh).status_code == 403

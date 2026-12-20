@@ -165,3 +165,31 @@ def test_notification_groups_and_page_ids(e):
     counts=e.call('GET','/notifications?group=comments').json()['data']
     assert counts['total']==2 and counts['unreadCounts']['likes']==1 and counts['unreadCount']==4
     assert e.call('GET','/notifications?group=invalid').status_code in (400,422)
+
+
+@pytest.mark.parametrize('visibility', ['private', 'mutual'])
+def test_nonpublic_share_redacts_history_latest_and_retry(e, visibility):
+    cid = accepted(e)
+    with e.app.state.database.connection() as conn:
+        conn.execute("INSERT INTO post_images(post_id,url,thumb_url,width,height) VALUES('p1','/secret-cover','/secret-thumb',100,100)")
+    payload = dict(kind='post', text=None, postId='p1')
+    sent = send(e, cid, key='visible-share', **payload)
+    assert sent.status_code == 200, sent.text
+    assert sent.json()['data']['post']['cover'] == '/secret-thumb'
+    with e.app.state.database.connection() as conn:
+        conn.execute('UPDATE posts SET visibility=? WHERE id=?', (visibility, 'p1'))
+    for who in ('alice', 'bob'):
+        history = e.call('GET', f'/messages/conversations/{cid}/messages', who).json()['data']['list']
+        assert history[-1]['post'] is None and history[-1]['post_id'] == 'p1'
+        detail = e.call('GET', f'/messages/conversations/{cid}', who).json()['data']
+        summaries = e.call('GET', '/messages/conversations', who).json()['data']['list']
+        assert detail['latest']['post'] is None and summaries[0]['latest']['post'] is None
+        assert '/secret-thumb' not in str((history, detail, summaries))
+        assert '分享的穿搭' not in str((history, detail, summaries))
+    assert send(e, cid, key='new-share', **payload).status_code == 404
+    retry = send(e, cid, key='visible-share', **payload)
+    assert retry.status_code == 200 and retry.json()['data']['post'] is None
+    assert retry.json()['data']['id'] == sent.json()['data']['id']
+    with e.app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET visibility='public' WHERE id='p1'")
+    assert e.call('GET', f'/messages/conversations/{cid}/messages', 'bob').json()['data']['list'][-1]['post']['id'] == 'p1'
