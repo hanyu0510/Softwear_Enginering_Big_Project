@@ -19,10 +19,21 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable, Mapping
 
+from app.core.database import transaction
 from app.core.errors import ApiError, bad_request, not_found, unauthorized
 
 SORT_WHITELIST = ("hot", "newest")
 SCOPE_WHITELIST = ("all", "following")
+# 帖子可见范围：public 公开（含游客）；mutual 仅作者本人与互关好友可见；private 仅作者本人可见
+VISIBILITY_WHITELIST = ("public", "mutual", "private")
+
+# 评论排序：newest 最新在前（默认）/ hot 按点赞数 / oldest 最早在前（兼容旧行为）
+COMMENT_SORT_WHITELIST = ("newest", "hot", "oldest")
+COMMENT_ORDER_SQL = {
+    "newest": "c.created_at DESC, c.id DESC",
+    "hot": "c.like_count DESC, c.created_at DESC, c.id DESC",
+    "oldest": "c.created_at ASC, c.id ASC",
+}
 
 MAX_PAGE_SIZE = 100
 MAX_TAG_LEN = 20
@@ -64,7 +75,6 @@ def _notify(conn, *, receiver_id, sender_id, kind, target_type, target_id,
         return False
     try:
         from app.modules.account.service import create_notification
-        # 账号侧 iso_time() 收的是 Unix 时间戳，不是 ISO 字符串
         try:
             epoch = datetime.fromisoformat(now).timestamp()
         except (TypeError, ValueError):
@@ -77,8 +87,6 @@ def _notify(conn, *, receiver_id, sender_id, kind, target_type, target_id,
     except (ImportError, ValueError):
         pass
 
-    # 账号侧没接住（白名单未放开 / 本地无账号模块），走社区直写兜底。
-    # 但正式库的 CHECK 若不允许该 kind，直接跳过，避免业务事务被回滚成 500。
     if not _notification_kind_allowed(conn, kind):
         return False
 
@@ -103,7 +111,6 @@ def _notify(conn, *, receiver_id, sender_id, kind, target_type, target_id,
             )
         return bool(cur.rowcount)
     except sqlite3.IntegrityError:
-        # 双保险：CHECK 约束与探测结果不一致时也不影响业务
         return False
 
 
@@ -119,6 +126,7 @@ class FeedQuery:
     sort: str
     scope: str
     author_id: str | None = None   # 作者主页：GET /posts?authorId=...
+    featured: bool = False         # 只看精选：GET /posts?featured=true
 
     @property
     def offset(self) -> int:
@@ -159,25 +167,64 @@ def parse_feed_query(params: Mapping[str, str], viewer_id: str | None) -> FeedQu
         tag = None
 
     author_id = (params.get("authorId") or "").strip() or None
-    if author_id and not re.match(r"^[A-Za-z0-9_-]{1,32}$", author_id):
+    if author_id and not re.match(r"^[A-Za-z0-9_-]{1,64}$", author_id):
         raise bad_request("authorId 不合法")
+
+    # 只看精选：不传 / 空 / false / 0 都表示不筛选；true / 1 表示只返回 is_featured=1
+    featured_raw = str(params.get("featured") or "").strip().lower()
+    if featured_raw not in ("", "0", "1", "false", "true"):
+        raise bad_request("featured 只能是 true 或 false")
+    featured = featured_raw in ("1", "true")
 
     # 关注流必须有身份：否则「关注了谁」无从判断
     if scope == "following" and not viewer_id:
         raise unauthorized("登录后才能查看关注的人")
 
-    return FeedQuery(viewer_id, page, page_size, tag, sort, scope, author_id)
+    return FeedQuery(viewer_id, page, page_size, tag, sort, scope, author_id, featured)
 
 
 # --------------------------------------------------------------------------- #
 # 查询
 # --------------------------------------------------------------------------- #
+def _visibility_sql() -> str:
+    """可见性过滤片段（表别名 p，依赖命名参数 :viewer）。
+
+    - public：所有人可见（含游客）；
+    - mutual：仅作者本人，以及与作者互相关注的好友可见；
+    - private：仅作者本人可见（由下面的 p.user_id = :viewer 放行，其余分支均不命中）。
+    游客 viewer=None 时 p.user_id=:viewer 与两个 EXISTS 都不成立，只剩 public 放行。
+    """
+    return (
+        "("
+        " p.visibility = 'public'"
+        " OR p.user_id = :viewer"
+        " OR ("
+        "   p.visibility = 'mutual' AND :viewer IS NOT NULL"
+        "   AND EXISTS (SELECT 1 FROM follows vf1"
+        "               WHERE vf1.follower_id = :viewer AND vf1.followee_id = p.user_id)"
+        "   AND EXISTS (SELECT 1 FROM follows vf2"
+        "               WHERE vf2.follower_id = p.user_id AND vf2.followee_id = :viewer)"
+        " )"
+        ")"
+    )
+
+
+def _assert_post_visible(conn, post_id: str, viewer: str | None) -> None:
+    """写操作前的可见性校验：private 帖仅作者本人，mutual 帖另含互关好友。"""
+    row = conn.execute(
+        "SELECT p.id FROM posts p WHERE p.id=:pid AND p.status='normal' AND " + _visibility_sql(),
+        {"pid": post_id, "viewer": viewer},
+    ).fetchone()
+    if row is None:
+        raise not_found("帖子不存在或已被删除")
+
+
 def _where_clauses(q: FeedQuery) -> tuple[str, dict]:
     """拼 WHERE 片段。所有值都走命名占位符，不拼字符串。
 
     posts.status 的过滤已放进 FEED_SQL 基表，这里不重复加。
     """
-    sql = ""
+    sql = " AND " + _visibility_sql()
     args: dict = {"viewer": q.viewer_id}
 
     if q.tag:
@@ -192,21 +239,29 @@ def _where_clauses(q: FeedQuery) -> tuple[str, dict]:
     if q.author_id:
         sql += " AND p.user_id = :author_id"
         args["author_id"] = q.author_id
+    if q.featured:
+        # 精选筛选与置顶排序是两件事：置顶只改变顺序，这里才真正只看精选
+        sql += " AND p.is_featured = 1"
     return sql, args
 
 
 def _order_clause(sort: str) -> str:
-    """ORDER BY 只能来自白名单，绝不接受外部字符串。"""
+    """ORDER BY 只能来自白名单，绝不接受外部字符串。
+
+    管理端「精选穿搭」置 is_featured=1 后首页自动置顶：
+    精选永远排在最前（内部仍按所选排序），非精选按原规则排。
+    """
+    featured = "f.is_featured DESC, "
     if sort == "newest":
-        return "f.created_at DESC, f.id DESC"
+        return featured + "f.created_at DESC, f.id DESC"
     # 热度分已算成 f.hot_score 别名，直接排序；末尾用 id 兜底保证分页稳定
-    return "f.hot_score DESC, f.created_at DESC, f.id DESC"
+    return featured + "f.hot_score DESC, f.created_at DESC, f.id DESC"
 
 
 FEED_SQL = """
 WITH aged AS (
     SELECT p.id, p.user_id, p.title, p.text, p.post_type, p.outfit_id,
-           p.like_count, p.comment_count, p.created_at,
+           p.like_count, p.comment_count, p.created_at, p.is_featured, p.visibility,
            ((julianday(:now) - julianday(p.created_at)) * 24.0) AS age_hours
     FROM posts p
     -- 下架过滤写进基表：账号模块的 CommunityGateway 也复用这段 SQL，
@@ -222,7 +277,7 @@ scored AS (
     FROM aged a
 )
 SELECT f.id, f.user_id, f.title, f.text, f.post_type, f.outfit_id, f.like_count, f.comment_count,
-       f.created_at, f.age_hours, f.hot_score,
+       f.created_at, f.age_hours, f.hot_score, f.visibility,
        u.nickname, u.avatar_url,
        EXISTS (SELECT 1 FROM likes l WHERE l.post_id = f.id AND l.user_id = :viewer) AS is_liked,
        EXISTS (SELECT 1 FROM favorites fv
@@ -306,6 +361,7 @@ def _row_to_item(r: sqlite3.Row, images: list[dict], tags: list[str]) -> dict:
         "title": r["title"],
         "text": r["text"],
         "post_type": r["post_type"],
+        "visibility": r["visibility"],
         "tags": tags,
         "outfit_id": r["outfit_id"],
         "like_count": r["like_count"],
@@ -357,6 +413,7 @@ def set_like(conn: sqlite3.Connection, viewer_id: str | None, post_id: str, like
     ).fetchone()
     if post is None:
         raise not_found("帖子不存在或已被删除")
+    _assert_post_visible(conn, post_id, viewer_id)
 
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     try:
@@ -368,7 +425,6 @@ def set_like(conn: sqlite3.Connection, viewer_id: str | None, post_id: str, like
             )
             if cur.rowcount == 1:  # 只有真的新增了才动计数，重复点赞不重复加
                 conn.execute("UPDATE posts SET like_count = like_count + 1 WHERE id = ?", (post_id,))
-                # 通知帖子作者；取消后重新点赞是新事件，event_key 重新生成
                 _notify(
                     conn, receiver_id=post["user_id"], sender_id=viewer_id,
                     kind="like", target_type="post", target_id=post_id,
@@ -393,6 +449,60 @@ def set_like(conn: sqlite3.Connection, viewer_id: str | None, post_id: str, like
 
 
 # --------------------------------------------------------------------------- #
+# 评论点赞
+# --------------------------------------------------------------------------- #
+def set_comment_like(conn: sqlite3.Connection, viewer_id: str | None,
+                     comment_id: str, liked: bool) -> dict:
+    """点赞 / 取消点赞评论。必须登录；同一用户同一评论只保留一条关系。"""
+    if not viewer_id:
+        raise unauthorized("登录后才能点赞评论")
+    comment = conn.execute(
+        "SELECT id, post_id, user_id, status FROM comments WHERE id = ?", (comment_id,)
+    ).fetchone()
+    if comment is None or comment["status"] != "normal":
+        raise not_found("评论不存在或已被删除")
+    _assert_post_visible(conn, comment["post_id"], viewer_id)
+
+    now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if liked:
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO comment_likes (user_id, comment_id, created_at) VALUES (?, ?, ?)",
+                (viewer_id, comment_id, now),
+            )
+            if cur.rowcount == 1:  # 重复点赞不重复加计数，也不重复发通知
+                conn.execute(
+                    "UPDATE comments SET like_count = like_count + 1 WHERE id = ?", (comment_id,)
+                )
+                _notify(
+                    conn, receiver_id=comment["user_id"], sender_id=viewer_id,
+                    kind="like", target_type="comment", target_id=comment_id,
+                    event_key=f"comment_like:{viewer_id}:{comment_id}",
+                    now=now,
+                )
+        else:
+            cur = conn.execute(
+                "DELETE FROM comment_likes WHERE user_id = ? AND comment_id = ?",
+                (viewer_id, comment_id),
+            )
+            if cur.rowcount == 1:
+                conn.execute(
+                    "UPDATE comments SET like_count = MAX(like_count - 1, 0) WHERE id = ?",
+                    (comment_id,),
+                )
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+
+    row = conn.execute(
+        "SELECT like_count FROM comments WHERE id = ?", (comment_id,)
+    ).fetchone()
+    return {"comment_id": comment_id, "is_liked": liked, "like_count": row["like_count"]}
+
+
+# --------------------------------------------------------------------------- #
 # 收藏帖子（文档 5.4：PUT/DELETE /posts/:id/bookmark，P1）
 # --------------------------------------------------------------------------- #
 def set_bookmark(conn: sqlite3.Connection, viewer_id: str | None,
@@ -413,6 +523,7 @@ def set_bookmark(conn: sqlite3.Connection, viewer_id: str | None,
     ).fetchone()
     if post is None:
         raise not_found("帖子不存在或已被删除")
+    _assert_post_visible(conn, post_id, viewer_id)
 
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     try:
@@ -450,7 +561,7 @@ def set_bookmark(conn: sqlite3.Connection, viewer_id: str | None,
 def get_post(conn: sqlite3.Connection, post_id: str, viewer: str | None) -> dict:
     row = conn.execute(
         """SELECT p.id, p.user_id, p.title, p.text, p.post_type, p.outfit_id,
-                  p.like_count, p.comment_count, p.created_at,
+                  p.like_count, p.comment_count, p.created_at, p.visibility,
                   u.nickname, u.avatar_url, u.bio,
                   EXISTS (SELECT 1 FROM likes l
                           WHERE l.post_id = p.id AND l.user_id = :viewer) AS is_liked,
@@ -460,7 +571,7 @@ def get_post(conn: sqlite3.Connection, post_id: str, viewer: str | None) -> dict
                   EXISTS (SELECT 1 FROM follows fo
                           WHERE fo.follower_id = :viewer AND fo.followee_id = p.user_id) AS is_following
            FROM posts p JOIN users u ON u.id = p.user_id
-           WHERE p.id = :pid AND p.status = 'normal'""",
+           WHERE p.id = :pid AND p.status = 'normal' AND """ + _visibility_sql() + """""",
         {"pid": post_id, "viewer": viewer},
     ).fetchone()
     if row is None:
@@ -477,6 +588,7 @@ def get_post(conn: sqlite3.Connection, post_id: str, viewer: str | None) -> dict
         "title": row["title"],
         "text": row["text"],
         "post_type": row["post_type"],
+        "visibility": row["visibility"],
         "author": {
             "id": row["user_id"],
             "nickname": row["nickname"],
@@ -527,61 +639,100 @@ def get_user(conn: sqlite3.Connection, user_id: str, viewer: str | None) -> dict
 # --------------------------------------------------------------------------- #
 COMMENTS_SQL = """
 SELECT c.id, c.post_id, c.user_id, c.text, c.parent_id, c.created_at,
+       c.like_count,
+       EXISTS (SELECT 1 FROM comment_likes cl
+               WHERE cl.comment_id = c.id AND cl.user_id = :viewer) AS is_liked,
        u.nickname, u.avatar_url,
        -- 父评论被下架时，回复引用里不返回原文（文档 6.1：不能看到原文）
        CASE WHEN pc.status = 'normal' THEN pc.text ELSE NULL END AS parent_text,
        CASE WHEN pc.status = 'normal' THEN pu.nickname ELSE NULL END AS parent_nickname
 FROM comments c
 JOIN users u ON u.id = c.user_id
-LEFT JOIN comments pc ON pc.id = c.parent_id
+LEFT JOIN comments pc ON pc.id = c.parent_id AND pc.status = 'normal'
 LEFT JOIN users pu ON pu.id = pc.user_id
 WHERE c.post_id = :pid AND c.status = 'normal'
-ORDER BY c.created_at ASC, c.id ASC
+ORDER BY {order}
 LIMIT :limit OFFSET :offset
 """
 
 
 def list_comments(conn: sqlite3.Connection, post_id: str, viewer: str | None,
-                  page: int = 1, page_size: int = 20) -> dict:
+                  page: int = 1, page_size: int = 20, comment_id: str | None = None,
+                  sort: str = "newest") -> dict:
     if page < 1 or page_size < 1 or page_size > MAX_PAGE_SIZE:
         raise bad_request("page 从 1 开始；pageSize 取值 1~100")
-    post = conn.execute(
-        "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()
-    if post is None:
-        raise not_found("帖子不存在或已被删除")
-
-    rows = conn.execute(COMMENTS_SQL, {
-        "pid": post_id, "limit": page_size, "offset": (page - 1) * page_size,
-    }).fetchall()
-    # 总数只算可见评论，与 posts.comment_count 口径一致
-    total = conn.execute(
-        "SELECT COUNT(*) n FROM comments WHERE post_id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()["n"]
-    items = [{
-        "id": r["id"],
-        "post_id": r["post_id"],
-        "author": {
-            "id": r["user_id"],
-            "nickname": r["nickname"],
-            "avatar_url": r["avatar_url"],
-            "is_me": r["user_id"] == viewer,
-        },
-        "text": r["text"],
-        # 回复谁：前端显示「回复 @张三：原文片段」，不用再发一次请求
-        "parent_id": r["parent_id"],
-        # 字段名按对齐文档 5.4 的示例：excerpt = 被回复评论的原文片段
-        "reply_to": {"nickname": r["parent_nickname"], "excerpt": r["parent_text"]}
-        if r["parent_id"] else None,
-        "created_at": r["created_at"],
-    } for r in rows]
-    return {
-        "list": items,
-        "total": total,
-        "page": page,
-        "pageSize": page_size,
-        "hasMore": page * page_size < total,
-    }
+    if comment_id is not None and (not isinstance(comment_id, str) or not 1 <= len(comment_id) <= 128):
+        raise bad_request("commentId 应为1～128字符")
+    sort = (sort or "newest").strip().lower()
+    if sort not in COMMENT_SORT_WHITELIST:
+        raise bad_request("评论 sort 只能是 newest、hot 或 oldest")
+    # 定位、分页、内容、总数在同一快照中计算；不提交调用方事务。
+    conn.execute("SAVEPOINT community_comment_page")
+    try:
+        # mutual 帖仅作者与互关好友可见，游客/无关用户读评论等同帖子不可见
+        post = conn.execute(
+            "SELECT p.id FROM posts p WHERE p.id=:pid AND p.status='normal' AND " + _visibility_sql(),
+            {"pid": post_id, "viewer": viewer},
+        ).fetchone()
+        if post is None:
+            raise not_found("帖子不存在或已被删除")
+        target_found = False
+        if comment_id is not None:
+            target = conn.execute(
+                "SELECT c.id,c.created_at,c.like_count FROM comments c "
+                "JOIN users u ON u.id=c.user_id "
+                "WHERE c.id=? AND c.post_id=? AND c.status='normal'", (comment_id, post_id)
+            ).fetchone()
+            page = 1
+            if target is not None:
+                # 「排在目标前面」的判定必须和当前 ORDER BY 一致，否则会定位到错误的页
+                if sort == "hot":
+                    cond = ("c.like_count > ? OR (c.like_count = ? AND c.created_at > ?) "
+                            "OR (c.like_count = ? AND c.created_at = ? AND c.id > ?)")
+                    args = (post_id, target["like_count"], target["like_count"],
+                            target["created_at"], target["like_count"],
+                            target["created_at"], target["id"])
+                elif sort == "newest":
+                    cond = "c.created_at > ? OR (c.created_at = ? AND c.id > ?)"
+                    args = (post_id, target["created_at"], target["created_at"], target["id"])
+                else:
+                    cond = "c.created_at < ? OR (c.created_at = ? AND c.id < ?)"
+                    args = (post_id, target["created_at"], target["created_at"], target["id"])
+                earlier = conn.execute(
+                    "SELECT COUNT(*) FROM comments c JOIN users u ON u.id=c.user_id "
+                    "WHERE c.post_id=? AND c.status='normal' AND (" + cond + ")", args
+                ).fetchone()[0]
+                page = earlier // page_size + 1
+                target_found = True
+        rows = conn.execute(
+            COMMENTS_SQL.replace("{order}", COMMENT_ORDER_SQL[sort]),
+            {"pid": post_id, "viewer": viewer, "limit": page_size,
+             "offset": (page - 1) * page_size},
+        ).fetchall()
+        total = conn.execute(
+            "SELECT COUNT(*) FROM comments c JOIN users u ON u.id=c.user_id "
+            "WHERE c.post_id=? AND c.status='normal'", (post_id,)
+        ).fetchone()[0]
+        items = [{
+            "id": r["id"], "post_id": r["post_id"],
+            "author": {"id": r["user_id"], "nickname": r["nickname"],
+                       "avatar_url": r["avatar_url"], "is_me": r["user_id"] == viewer},
+            "text": r["text"], "parent_id": r["parent_id"],
+            "reply_to": {"nickname": r["parent_nickname"], "text": r["parent_text"], "excerpt": r["parent_text"]}
+            if r["parent_text"] is not None else None,
+            "created_at": r["created_at"],
+            "like_count": r["like_count"], "is_liked": bool(r["is_liked"]),
+        } for r in rows]
+        result = {"list": items, "total": total, "page": page, "pageSize": page_size,
+                  "hasMore": page * page_size < total, "sort": sort}
+        if comment_id is not None:
+            result.update(targetCommentId=comment_id, targetFound=target_found)
+    except BaseException:
+        conn.execute("ROLLBACK TO SAVEPOINT community_comment_page")
+        raise
+    finally:
+        conn.execute("RELEASE SAVEPOINT community_comment_page")
+    return result
 
 
 def add_comment(conn: sqlite3.Connection, viewer: str | None,
@@ -595,24 +746,23 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
         raise bad_request("评论内容长度 1~500 字")
     parent_id = (payload.get("parent_id") or "").strip() or None
 
-    post = conn.execute(
-        "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
-    ).fetchone()
-    if post is None:
-        raise not_found("帖子不存在或已被删除")
-    if parent_id:
-        parent = conn.execute(
-            "SELECT id, user_id FROM comments"
-            " WHERE id = ? AND post_id = ? AND status = 'normal'",
-            (parent_id, post_id),
-        ).fetchone()
-        if parent is None:
-            raise bad_request("parent_id 不是这条帖子下的可见评论（可能已被下架）")
-
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     cid = "c_" + secrets.token_hex(6)
     try:
         conn.execute("BEGIN IMMEDIATE")
+        post = conn.execute(
+            "SELECT id, user_id FROM posts WHERE id = ? AND status = 'normal'", (post_id,)
+        ).fetchone()
+        if post is None:
+            raise not_found("帖子不存在或已被删除")
+        _assert_post_visible(conn, post_id, viewer)
+        if parent_id:
+            parent = conn.execute(
+                "SELECT id, user_id FROM comments"
+                " WHERE id = ? AND post_id = ? AND status = 'normal'", (parent_id, post_id)
+            ).fetchone()
+            if parent is None:
+                raise bad_request("parent_id 不是这条帖子下的可见评论（可能已被下架）")
         conn.execute(
             "INSERT INTO comments (id, post_id, user_id, text, parent_id, created_at)"
             " VALUES (?,?,?,?,?,?)",
@@ -620,7 +770,7 @@ def add_comment(conn: sqlite3.Connection, viewer: str | None,
         )
         # 冗余计数同事务维护
         conn.execute("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?", (post_id,))
-        # 顶层评论通知帖子作者；回复通知被回复的人。都用自己的 event_key，不互相覆盖。
+        # 顶层评论通知帖子作者；回复通知被回复的人，两者互不覆盖
         if parent_id:
             _notify(
                 conn, receiver_id=parent["user_id"], sender_id=viewer,
@@ -659,7 +809,7 @@ def delete_comment(conn: sqlite3.Connection, viewer: str | None, comment_id: str
     if not viewer:
         raise unauthorized("登录后才能删除评论")
     row = conn.execute(
-        "SELECT post_id, user_id FROM comments WHERE id = ?", (comment_id,)
+        "SELECT post_id, user_id FROM comments WHERE id = ? AND status = 'normal'", (comment_id,)
     ).fetchone()
     if row is None:
         raise not_found("评论不存在")
@@ -669,7 +819,7 @@ def delete_comment(conn: sqlite3.Connection, viewer: str | None, comment_id: str
     try:
         conn.execute("BEGIN IMMEDIATE")
         cur = conn.execute(
-            "DELETE FROM comments WHERE id = ? AND user_id = ?", (comment_id, viewer)
+            "DELETE FROM comments WHERE id = ? AND user_id = ? AND status = 'normal'", (comment_id, viewer)
         )
         if cur.rowcount == 1:
             conn.execute(
@@ -696,6 +846,8 @@ def like_anonymous(conn: sqlite3.Connection, post_id: str) -> dict:
     ).fetchone()
     if post is None:
         raise not_found("帖子不存在或已被删除")
+    # 游客点赞：mutual 帖不可见，传 None 让可见性判断只放行 public
+    _assert_post_visible(conn, post_id, None)
     try:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute("UPDATE posts SET like_count = like_count + 1 WHERE id = ?", (post_id,))
@@ -790,6 +942,12 @@ def _validate_post_payload(conn: sqlite3.Connection, viewer: str | None,
         if ptype not in POST_TYPE_WHITELIST:
             raise bad_request("post_type 只能是 outfit 或 help")
         out["post_type"] = ptype
+
+    if "visibility" in payload or not partial:
+        visibility = str(payload.get("visibility") or "public").strip()
+        if visibility not in VISIBILITY_WHITELIST:
+            raise bad_request("visibility 只能是 public、mutual 或 private")
+        out["visibility"] = visibility
 
     if "outfit_id" in payload:
         oid = payload.get("outfit_id")
@@ -896,10 +1054,10 @@ def create_post(conn: sqlite3.Connection, viewer: str | None, payload: Mapping) 
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             "INSERT INTO posts"
-            " (id, user_id, title, text, post_type, outfit_id, status, created_at)"
-            " VALUES (?,?,?,?,?,?,'normal',?)",
+            " (id, user_id, title, text, post_type, outfit_id, visibility, status, created_at)"
+            " VALUES (?,?,?,?,?,?,?,'normal',?)",
             (pid, viewer, fields["title"], fields["text"], fields["post_type"],
-             fields.get("outfit_id"), now),
+             fields.get("outfit_id"), fields.get("visibility", "public"), now),
         )
         _write_post_media(conn, pid, fields)
         conn.execute("COMMIT")
@@ -934,7 +1092,7 @@ def update_post(conn: sqlite3.Connection, viewer: str | None,
         conn.execute("BEGIN IMMEDIATE")
         cols = []
         args: list = []
-        for key in ("title", "text", "post_type", "outfit_id"):
+        for key in ("title", "text", "post_type", "outfit_id", "visibility"):
             if key in fields:
                 cols.append(f"{key} = ?")
                 args.append(fields[key])
@@ -993,14 +1151,16 @@ def search(conn: sqlite3.Connection, keyword: str, stype: str, viewer: str | Non
         where = (
             "p.status = 'normal' AND (p.title LIKE :kw OR p.text LIKE :kw"
             " OR EXISTS (SELECT 1 FROM post_tags t WHERE t.post_id = p.id AND t.tag LIKE :kw))"
+            " AND " + _visibility_sql()
         )
+        vis_args = {"kw": like, "viewer": viewer}
         total = conn.execute(
-            f"SELECT COUNT(*) n FROM posts p WHERE {where}", {"kw": like}
+            f"SELECT COUNT(*) n FROM posts p WHERE {where}", vis_args
         ).fetchone()["n"]
         rows = conn.execute(
             f"""SELECT p.id FROM posts p WHERE {where}
                 ORDER BY p.created_at DESC, p.id DESC LIMIT :limit OFFSET :offset""",
-            {"kw": like, "limit": page_size, "offset": offset},
+            dict(vis_args, limit=page_size, offset=offset),
         ).fetchall()
         ids = [r["id"] for r in rows]
         images, tags = _load_images(conn, ids), _load_tags(conn, ids)
@@ -1039,17 +1199,22 @@ def search(conn: sqlite3.Connection, keyword: str, stype: str, viewer: str | Non
 # --------------------------------------------------------------------------- #
 # 举报（文档 5.4 / 3.9）：普通用户提交，保存 pending
 # --------------------------------------------------------------------------- #
-REPORT_TARGET_TYPES = ("post", "comment", "item")
+REPORT_TARGET_TYPES = ("post", "comment", "user", "item")
 MAX_REASON_LEN = 200
 
 
 def submit_report(conn: sqlite3.Connection, viewer: str | None, payload: Mapping) -> dict:
-    """提交举报：必须登录，目标必须存在且可见；每条目标同一举报人只留一条 pending。"""
+    """提交举报：必须登录，目标必须存在且可见；每条目标同一举报人只留一条 pending。
+
+    target_type='user' 用于举报用户：目标必须存在且本人不能举报自己。
+    管理端 admin.decide 已支持 user 类型（封号 + 撤销会话），社区侧只负责落 pending。
+    item 类型不在社区建表，仍走衣橱模块，不落悬空举报。
+    """
     if not viewer:
         raise unauthorized("登录后才能举报")
     ttype = str(payload.get("target_type") or "").strip().lower()
     if ttype not in REPORT_TARGET_TYPES:
-        raise bad_request("target_type 只能是 post / comment / item")
+        raise bad_request("target_type 只能是 post / comment / user / item")
     target_id = str(payload.get("target_id") or "").strip()
     if not target_id:
         raise bad_request("缺少 target_id")
@@ -1057,44 +1222,45 @@ def submit_report(conn: sqlite3.Connection, viewer: str | None, payload: Mapping
     if not (1 <= len(reason) <= MAX_REASON_LEN):
         raise bad_request(f"举报原因长度 1~{MAX_REASON_LEN} 字")
 
-    if ttype == "post":
-        ok_target = conn.execute(
-            "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (target_id,)
-        ).fetchone()
-    elif ttype == "comment":
-        ok_target = conn.execute(
-            """SELECT c.id FROM comments c
-               JOIN posts p ON p.id = c.post_id
-               WHERE c.id = ? AND c.status = 'normal' AND p.status = 'normal'""",
-            (target_id,),
-        ).fetchone()
-    else:  # item 不在社区建表，交给衣橱；这里明确告知，不落一条悬空举报
-        raise bad_request("单品举报请走衣橱模块 /items/:id/report")
-    if ok_target is None:
-        raise not_found("举报对象不存在或不可见")
+    with transaction(conn):
+        if ttype == "post":
+            ok_target = conn.execute(
+                "SELECT id FROM posts WHERE id = ? AND status = 'normal'", (target_id,)
+            ).fetchone()
+        elif ttype == "comment":
+            ok_target = conn.execute(
+                """SELECT c.id FROM comments c
+                   JOIN posts p ON p.id = c.post_id
+                   WHERE c.id = ? AND c.status = 'normal' AND p.status = 'normal'""",
+                (target_id,),
+            ).fetchone()
+        elif ttype == "user":
+            if target_id == viewer:
+                raise bad_request("不能举报自己")
+            ok_target = conn.execute(
+                "SELECT id FROM users WHERE id = ? AND status = 'active'", (target_id,)
+            ).fetchone()
+        else:  # item 不在社区建表，交给衣橱；这里明确告知，不落一条悬空举报
+            raise bad_request("单品举报请走衣橱模块 /items/:id/report")
+        if ok_target is None:
+            raise not_found("举报对象不存在或不可见")
 
-    existing = conn.execute(
-        """SELECT id, status FROM reports
-           WHERE reporter_id = ? AND target_type = ? AND target_id = ?""",
-        (viewer, ttype, target_id),
-    ).fetchone()
-    if existing:
-        # 幂等：重复举报返回同一条，不刷屏；已处理的也不重复建
-        return {"id": existing["id"], "status": existing["status"], "duplicate": True}
+        existing = conn.execute(
+            """SELECT id, status FROM reports
+               WHERE reporter_id = ? AND target_type = ? AND target_id = ?""",
+            (viewer, ttype, target_id),
+        ).fetchone()
+        if existing:
+            # 幂等：重复举报返回同一条，不刷屏；已处理的也不重复建
+            return {"id": existing["id"], "status": existing["status"], "duplicate": True}
 
-    rid = "r_" + secrets.token_hex(8)
-    now = _now_utc()
-    try:
-        conn.execute("BEGIN IMMEDIATE")
+        rid = "r_" + secrets.token_hex(8)
+        now = _now_utc()
         conn.execute(
             "INSERT INTO reports (id, reporter_id, target_type, target_id, reason, status, created_at)"
             " VALUES (?,?,?,?,?,'pending',?)",
             (rid, viewer, ttype, target_id, reason, now),
         )
-        conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
     return {"id": rid, "status": "pending", "duplicate": False}
 
 
