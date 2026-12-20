@@ -1347,5 +1347,481 @@
       "B",
       "C"
     ]
+  },
+  {
+    "id": "gray_asymmetric_ruched_top",
+    "name": "灰色斜肩褶皱短袖上衣",
+    "number": "33",
+    "group": "上装",
+    "category": "tops",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/gray_asymmetric_ruched_top.png",
+    "color": "灰",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "sweet",
+      "street",
+      "minimal"
+    ],
+    "occasion": [
+      "date",
+      "casual",
+      "travel"
+    ],
+    "material": "棉质针织",
+    "aliases": [
+      "灰色斜肩上衣",
+      "灰色荡领短袖",
+      "灰色褶皱上衣",
+      "斜肩短袖"
+    ],
+    "why": "不对称斜肩、腰部抓褶与十字链印花，补足灰色甜酷短袖和约会/旅行上装。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "beige_belted_a_line_skirt",
+    "name": "驼色麂皮腰带A字短裙",
+    "number": "34",
+    "group": "下装",
+    "category": "bottoms",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/beige_belted_a_line_skirt.png",
+    "color": "卡其",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "autumn"
+    ],
+    "style": [
+      "vintage",
+      "minimal",
+      "sweet"
+    ],
+    "occasion": [
+      "commute",
+      "date",
+      "travel",
+      "casual"
+    ],
+    "material": "麂皮绒",
+    "aliases": [
+      "驼色麂皮短裙",
+      "卡其色腰带短裙",
+      "驼色A字短裙",
+      "腰带A字裙"
+    ],
+    "why": "驼色麂皮带扣与A字短裙摆，增加复古通勤和春秋约会的裙装选择。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "pale_pink_crewneck_tee",
+    "name": "浅粉色修身短袖T恤",
+    "number": "35",
+    "group": "上装",
+    "category": "tops",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/pale_pink_crewneck_tee.png",
+    "color": "粉",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "minimal",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "commute",
+      "date",
+      "travel"
+    ],
+    "material": "棉",
+    "aliases": [
+      "浅粉色短袖T恤",
+      "淡粉修身短袖",
+      "粉色圆领短袖"
+    ],
+    "why": "极浅粉圆领与收腰短袖，补一件低饱和、日常百搭的春夏基础T恤。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "straw_bow_sun_hat",
+    "name": "草编蝴蝶结宽檐帽",
+    "number": "36",
+    "group": "配饰",
+    "category": "accessory",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/straw_bow_sun_hat.png",
+    "color": "米",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "vintage",
+      "casual"
+    ],
+    "occasion": [
+      "travel",
+      "date",
+      "casual"
+    ],
+    "material": "草编与缎带",
+    "aliases": [
+      "草编宽檐帽",
+      "蝴蝶结草帽",
+      "草编遮阳帽",
+      "草帽"
+    ],
+    "why": "草编纹理、宽檐和奶油色缎带蝴蝶结，强化度假、野餐与温柔风头部造型。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "white_pony_sneakers",
+    "name": "白色小马标低帮板鞋",
+    "number": "37",
+    "group": "鞋履",
+    "category": "shoes",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/white_pony_sneakers.png",
+    "color": "白",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "casual",
+      "sporty",
+      "minimal"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "sport",
+      "commute"
+    ],
+    "material": "皮革",
+    "aliases": [
+      "白色板鞋",
+      "白色小马标板鞋",
+      "白色低帮板鞋",
+      "白色运动鞋"
+    ],
+    "why": "白色低帮板鞋配小马刺绣，补充干净、轻便的校园与通勤休闲鞋。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "green_gingham_tie_skirt",
+    "name": "绿白格纹抽绳短裙",
+    "number": "38",
+    "group": "下装",
+    "category": "bottoms",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/green_gingham_tie_skirt.png",
+    "color": "绿",
+    "warmth": 1,
+    "season": [
+      "spring",
+      "summer"
+    ],
+    "style": [
+      "sweet",
+      "casual",
+      "vintage"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "travel"
+    ],
+    "material": "棉",
+    "aliases": [
+      "绿白格纹短裙",
+      "绿色格子短裙",
+      "格纹抽绳短裙",
+      "格纹短裙"
+    ],
+    "why": "绿白细格、抽绳与花苞感A字轮廓，补充春夏野餐和甜美元气短裙。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "olive_studded_slouch_boots",
+    "name": "橄榄绿铆钉堆堆靴",
+    "number": "39",
+    "group": "鞋履",
+    "category": "shoes",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/olive_studded_slouch_boots.png",
+    "color": "橄榄绿",
+    "warmth": 4,
+    "season": [
+      "autumn",
+      "winter"
+    ],
+    "style": [
+      "street",
+      "vintage"
+    ],
+    "occasion": [
+      "casual",
+      "date",
+      "travel"
+    ],
+    "material": "麂皮",
+    "aliases": [
+      "橄榄绿铆钉靴",
+      "橄榄绿堆堆靴",
+      "复古铆钉短靴",
+      "铆钉靴"
+    ],
+    "why": "橄榄绿麂皮、翻折堆堆靴筒与铆钉搭扣，补足复古街头和秋冬短靴。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "camo_graphic_knee_shorts",
+    "name": "迷彩字母印花及膝短裤",
+    "number": "40",
+    "group": "下装",
+    "category": "bottoms",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/camo_graphic_knee_shorts.png",
+    "color": "绿",
+    "warmth": 3,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "street",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "sport"
+    ],
+    "material": "棉",
+    "aliases": [
+      "迷彩短裤",
+      "迷彩及膝短裤",
+      "迷彩工装短裤",
+      "迷彩五分裤"
+    ],
+    "why": "绿棕迷彩与白色线稿印花，宽松及膝版型补足中性街头风短裤。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "black_gothic_cross_tank",
+    "name": "黑色哥特字母十字无袖背心",
+    "number": "41",
+    "group": "上装",
+    "category": "tops",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/black_gothic_cross_tank.png",
+    "color": "黑",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "street",
+      "vintage"
+    ],
+    "occasion": [
+      "date",
+      "party",
+      "casual"
+    ],
+    "material": "罗纹针织",
+    "aliases": [
+      "黑色哥特背心",
+      "黑色字母背心",
+      "哥特十字架背心",
+      "黑色无袖上衣"
+    ],
+    "why": "高领无袖、灰黑罗纹、哥特花体字与十字链图案，强化暗黑甜酷和派对造型。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "black_striped_shell_sneakers",
+    "name": "黑白三条纹贝壳头板鞋",
+    "number": "42",
+    "group": "鞋履",
+    "category": "shoes",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/black_striped_shell_sneakers.png",
+    "color": "黑",
+    "warmth": 2,
+    "season": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "style": [
+      "street",
+      "sporty",
+      "casual"
+    ],
+    "occasion": [
+      "casual",
+      "travel",
+      "sport",
+      "date"
+    ],
+    "material": "皮革",
+    "aliases": [
+      "黑色三条纹板鞋",
+      "黑白条纹贝壳头",
+      "黑色贝壳头板鞋",
+      "黑色板鞋"
+    ],
+    "why": "黑底白色三条纹、贝壳头和金色小字，为街头/校园造型补一双经典低帮板鞋。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "brown_coach_shoulder_bag",
+    "name": "深棕色 COACH 复古手提包",
+    "number": "43",
+    "group": "包袋",
+    "category": "bag",
+    "source": "owned",
+    "verify_status": "confirmed",
+    "deleted": false,
+    "available": true,
+    "is_favorite": false,
+    "image_url": "/assets/items/brown_coach_shoulder_bag.png",
+    "color": "棕",
+    "warmth": null,
+    "season": [],
+    "style": [
+      "vintage",
+      "formal",
+      "minimal"
+    ],
+    "occasion": [
+      "commute",
+      "date",
+      "travel",
+      "formal"
+    ],
+    "material": "皮革",
+    "aliases": [
+      "棕色COACH包",
+      "深棕色单肩包",
+      "复古棕色手提包",
+      "棕色手提包"
+    ],
+    "why": "深棕皮革、黄铜五金与钥匙吊坠；按反馈去除长肩带，只保留短提手由模特手拎，补足复古通勤和约会包袋。",
+    "pixel_ready": true,
+    "pixel_ready_bases": [
+      "A",
+      "B",
+      "C"
+    ]
   }
 ]

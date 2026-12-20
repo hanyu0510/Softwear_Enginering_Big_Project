@@ -1,5 +1,5 @@
 {
-  "version": "yida-pixel-v3-round11-20261219",
+  "version": "yida-pixel-v3-round11-plus-wardrobe-expansion-round1-20261220",
   "canvas": {
     "width": 768,
     "height": 1024
@@ -247,6 +247,45 @@
         "C": "generated/top_textures/pink_long_sleeve_top.png"
       },
       "coversBracelet": true
+    },
+    {
+      "id": "gray_asymmetric_ruched_top",
+      "name": "灰色斜肩褶皱短袖上衣",
+      "tag": "Qwen像素生成 · 单张一轮 · 贴肩斜肩 · 共享纹理",
+      "photo": "/assets/items/gray_asymmetric_ruched_top.png",
+      "layers": {
+        "A": "generated/top_textures/gray_asymmetric_ruched_top.png",
+        "B": "generated/top_textures/gray_asymmetric_ruched_top.png",
+        "C": "generated/top_textures/gray_asymmetric_ruched_top.png"
+      },
+      "coversBracelet": false,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "pale_pink_crewneck_tee",
+      "name": "浅粉色修身短袖T恤",
+      "tag": "Qwen像素生成 · 单张一轮 · 浅粉修身T恤 · 共享纹理",
+      "photo": "/assets/items/pale_pink_crewneck_tee.png",
+      "layers": {
+        "A": "generated/top_textures/pale_pink_crewneck_tee.png",
+        "B": "generated/top_textures/pale_pink_crewneck_tee.png",
+        "C": "generated/top_textures/pale_pink_crewneck_tee.png"
+      },
+      "coversBracelet": false,
+      "geometry": "single-full-transparent-texture-no-baked-render"
+    },
+    {
+      "id": "black_gothic_cross_tank",
+      "name": "黑色哥特字母十字无袖背心",
+      "tag": "Qwen像素生成 · 单张一轮 · 高领哥特无袖背心 · 共享纹理",
+      "photo": "/assets/items/black_gothic_cross_tank.png",
+      "layers": {
+        "A": "generated/top_textures/black_gothic_cross_tank.png",
+        "B": "generated/top_textures/black_gothic_cross_tank.png",
+        "C": "generated/top_textures/black_gothic_cross_tank.png"
+      },
+      "coversBracelet": false,
+      "geometry": "single-full-transparent-texture-no-baked-render"
     }
   ],
   "bottoms": [
@@ -259,7 +298,8 @@
         "A": "assets/clothes/A/bottom_flared_jeans.png",
         "B": "assets/clothes/A/bottom_flared_jeans.png",
         "C": "assets/clothes/A/bottom_flared_jeans.png"
-      }
+      },
+      "garmentType": "pants"
     },
     {
       "id": "denim_skirt",
@@ -281,7 +321,8 @@
         "A": "assets/clothes/A/bottom_cargo_pants.png",
         "B": "assets/clothes/A/bottom_cargo_pants.png",
         "C": "assets/clothes/A/bottom_cargo_pants.png"
-      }
+      },
+      "garmentType": "pants"
     },
     {
       "id": "mint_tulle_skirt",
@@ -303,7 +344,8 @@
         "A": "assets/clothes/A/bottom_gray_sweatpants.png",
         "B": "assets/clothes/B/bottom_gray_sweatpants.png",
         "C": "assets/clothes/C/bottom_gray_sweatpants.png"
-      }
+      },
+      "garmentType": "pants"
     },
     {
       "id": "beige_pencil_skirt",
@@ -347,7 +389,8 @@
         "A": "generated/bottoms/A/brown_flared_pants.png",
         "B": "generated/bottoms/A/brown_flared_pants.png",
         "C": "generated/bottoms/A/brown_flared_pants.png"
-      }
+      },
+      "garmentType": "pants"
     },
     {
       "id": "white_wide_leg_pants",
@@ -358,6 +401,40 @@
         "A": "generated/bottoms/A/white_wide_leg_pants.png",
         "B": "generated/bottoms/A/white_wide_leg_pants.png",
         "C": "generated/bottoms/A/white_wide_leg_pants.png"
+      },
+      "garmentType": "pants"
+    },
+    {
+      "id": "beige_belted_a_line_skirt",
+      "name": "驼色麂皮腰带A字短裙",
+      "tag": "Qwen像素生成 · 单张一轮 · 回正收腰A字 · 共享纹理",
+      "photo": "/assets/items/beige_belted_a_line_skirt.png",
+      "layers": {
+        "A": "generated/bottoms/A/beige_belted_a_line_skirt.png",
+        "B": "generated/bottoms/A/beige_belted_a_line_skirt.png",
+        "C": "generated/bottoms/A/beige_belted_a_line_skirt.png"
+      }
+    },
+    {
+      "id": "green_gingham_tie_skirt",
+      "name": "绿白格纹抽绳短裙",
+      "tag": "Qwen像素生成 · 单张一轮 · 绿白格纹抽绳短裙 · 共享纹理",
+      "photo": "/assets/items/green_gingham_tie_skirt.png",
+      "layers": {
+        "A": "generated/bottoms/A/green_gingham_tie_skirt.png",
+        "B": "generated/bottoms/A/green_gingham_tie_skirt.png",
+        "C": "generated/bottoms/A/green_gingham_tie_skirt.png"
+      }
+    },
+    {
+      "id": "camo_graphic_knee_shorts",
+      "name": "迷彩字母印花及膝短裤",
+      "tag": "Qwen像素生成 · 单张一轮 · 收窄迷彩及膝短裤 · 共享纹理",
+      "photo": "/assets/items/camo_graphic_knee_shorts.png",
+      "layers": {
+        "A": "generated/bottoms/A/camo_graphic_knee_shorts.png",
+        "B": "generated/bottoms/A/camo_graphic_knee_shorts.png",
+        "C": "generated/bottoms/A/camo_graphic_knee_shorts.png"
       }
     }
   ],
@@ -415,6 +492,42 @@
         "A": "generated/shoes/A/rhinestone_pumps.png",
         "B": "generated/shoes/A/rhinestone_pumps.png",
         "C": "generated/shoes/A/rhinestone_pumps.png"
+      }
+    },
+    {
+      "id": "white_pony_sneakers",
+      "name": "白色小马标低帮板鞋",
+      "tag": "Qwen像素生成 · 单张一轮 · 正面成对低帮板鞋 · 共享纹理",
+      "photo": "/assets/items/white_pony_sneakers.png",
+      "layers": {
+        "A": "generated/shoes/A/white_pony_sneakers.png",
+        "B": "generated/shoes/A/white_pony_sneakers.png",
+        "C": "generated/shoes/A/white_pony_sneakers.png"
+      }
+    },
+    {
+      "id": "olive_studded_slouch_boots",
+      "name": "橄榄绿铆钉堆堆靴",
+      "tag": "Qwen像素生成 · 单张一轮 · 正面成对堆堆靴 · 共享纹理",
+      "photo": "/assets/items/olive_studded_slouch_boots.png",
+      "layers": {
+        "A": "generated/shoes/A/olive_studded_slouch_boots.png",
+        "B": "generated/shoes/A/olive_studded_slouch_boots.png",
+        "C": "generated/shoes/A/olive_studded_slouch_boots.png"
+      },
+      "layerPolicy": "above-pants-exclusive",
+      "hidesBottomType": "pants",
+      "layerPolicyNote": "唯一渲染在下装之上的鞋履；穿着此靴时不显示长裤类下装（裙子/短裤仍可搭配）。"
+    },
+    {
+      "id": "black_striped_shell_sneakers",
+      "name": "黑白三条纹贝壳头板鞋",
+      "tag": "Qwen像素生成 · 单张一轮 · 正面成对三条纹板鞋 · 共享纹理",
+      "photo": "/assets/items/black_striped_shell_sneakers.png",
+      "layers": {
+        "A": "generated/shoes/A/black_striped_shell_sneakers.png",
+        "B": "generated/shoes/A/black_striped_shell_sneakers.png",
+        "C": "generated/shoes/A/black_striped_shell_sneakers.png"
       }
     }
   ],
@@ -647,6 +760,42 @@
           "generated/accessories/A/prada_handbag.png"
         ]
       }
+    },
+    {
+      "id": "straw_bow_sun_hat",
+      "name": "草编蝴蝶结宽檐帽",
+      "group": "帽子",
+      "tag": "Qwen像素生成 · 单张一轮 · 法式斜戴草编帽 · 共享纹理",
+      "photo": "/assets/items/straw_bow_sun_hat.png",
+      "layers": {
+        "A": [
+          "generated/accessories/A/straw_bow_sun_hat.png"
+        ],
+        "B": [
+          "generated/accessories/A/straw_bow_sun_hat.png"
+        ],
+        "C": [
+          "generated/accessories/A/straw_bow_sun_hat.png"
+        ]
+      }
+    },
+    {
+      "id": "brown_coach_shoulder_bag",
+      "name": "深棕色 COACH 复古手提包",
+      "group": "包袋",
+      "tag": "Qwen像素生成 · 单张一轮 · 仅短提手手拎包 · 共享纹理",
+      "photo": "/assets/items/brown_coach_shoulder_bag.png",
+      "layers": {
+        "A": [
+          "generated/accessories/A/brown_coach_shoulder_bag.png"
+        ],
+        "B": [
+          "generated/accessories/A/brown_coach_shoulder_bag.png"
+        ],
+        "C": [
+          "generated/accessories/A/brown_coach_shoulder_bag.png"
+        ]
+      }
     }
   ],
   "defaults": {
@@ -707,5 +856,5 @@
       }
     }
   ],
-  "demoGeneratedVersion": "one-avatar-plus-shared-transparent-textures-20261220-d"
+  "demoGeneratedVersion": "one-avatar-plus-shared-transparent-textures-plus-expansion-round1-20261220"
 }
