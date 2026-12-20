@@ -457,10 +457,11 @@ def set_comment_like(conn: sqlite3.Connection, viewer_id: str | None,
     if not viewer_id:
         raise unauthorized("登录后才能点赞评论")
     comment = conn.execute(
-        "SELECT id, user_id, status FROM comments WHERE id = ?", (comment_id,)
+        "SELECT id, post_id, user_id, status FROM comments WHERE id = ?", (comment_id,)
     ).fetchone()
     if comment is None or comment["status"] != "normal":
         raise not_found("评论不存在或已被删除")
+    _assert_post_visible(conn, comment["post_id"], viewer_id)
 
     now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     try:
