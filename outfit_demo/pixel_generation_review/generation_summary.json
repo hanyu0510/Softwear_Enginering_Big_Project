@@ -1,0 +1,479 @@
+{
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "totalMissing": 13,
+  "submitted": 13,
+  "success": 13,
+  "failed": 0,
+  "stoppedReason": null,
+  "items": [
+    {
+      "number": "06",
+      "id": "white_turtleneck",
+      "name": "白色高领毛衣",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:26:56+00:00",
+      "prompt_sha256": "b0e8dcf46a6dea7140d0289626309a5fee18fb791e2b075743c62d09b3e10a10",
+      "prompt_file": "prompts/white_turtleneck.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/white_turtleneck.png",
+          "sha256": "8e2aec34a0e9b06b05429b1c4ef56e8f57fd1c0ac98ee332d4bcc218236e0675"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "5599072c-3d70-95d4-a3f2-b28c4d270dda",
+      "elapsed_seconds": 6.17,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "4fa4f29db2155734de8ffc70c8165157d7a313c03e57cbc7751055d109cfca6f",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/white_turtleneck.png"
+    },
+    {
+      "number": "07",
+      "id": "white_long_sleeve_shirt",
+      "name": "白色长袖衬衫",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:03+00:00",
+      "prompt_sha256": "d943ac5f1094e51d0c32a124944e0d8f6445ba5a75523a3d3dd2e2b53a6093e3",
+      "prompt_file": "prompts/white_long_sleeve_shirt.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/white_long_sleeve_shirt.png",
+          "sha256": "24ea22c47b6e1379768871e8d4296cd9b8fffa46f4d1ef9b73b70e4aeb09217b"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "2ffbb046-7eff-9064-a2f6-906fb0bd0eec",
+      "elapsed_seconds": 5.36,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "14a7160fe2475780e81192b36b78d438255ff8591640fa543901478b08ad4541",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/white_long_sleeve_shirt.png"
+    },
+    {
+      "number": "08",
+      "id": "brown_hoodie",
+      "name": "棕色连帽卫衣",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:08+00:00",
+      "prompt_sha256": "362af4c962de40915835026f84119aa9ed49ae7760daa9285ee7050af90667d2",
+      "prompt_file": "prompts/brown_hoodie.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/brown_hoodie.png",
+          "sha256": "4755af0f46a87cdffa49f30e6400296ebb4fc6fddaecc2eaf882bce64f829a8c"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "e3c499f2-0a7a-9541-aa66-a8ddf5d760c4",
+      "elapsed_seconds": 6.51,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "2889a68f989c99dfe9c268f5e420592f87a4f8151660cdbb08e65b1a3107e459",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/brown_hoodie.png"
+    },
+    {
+      "number": "10",
+      "id": "white_pleated_skirt",
+      "name": "白色百褶短裙",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:15+00:00",
+      "prompt_sha256": "c6fb3618730ec3e94371544d24967775cbd84066f96b006085f862d7fe3fe393",
+      "prompt_file": "prompts/white_pleated_skirt.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/white_pleated_skirt.png",
+          "sha256": "ade60c2ea84f5ca99b3da19e71c2caef99534d59b3bb28f7d7c4c235e30ef3fa"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "ec1854fc-3497-96b8-bacd-bd5a0375f8ce",
+      "elapsed_seconds": 5.67,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "f3544264a7578831346cd9655499515bc41930711fc293dc0ad127e794cfd834",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/white_pleated_skirt.png"
+    },
+    {
+      "number": "12",
+      "id": "brown_flared_pants",
+      "name": "棕色喇叭裤",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:21+00:00",
+      "prompt_sha256": "d09565da7996931bb6c250f1bf0179d31b8d0d413fd7e419bfc4087e2e8e922a",
+      "prompt_file": "prompts/brown_flared_pants.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/brown_flared_pants.png",
+          "sha256": "3bb67e515a558958bf96e74de34f206ab7c8dba7f606c3f363a1453a64e39276"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "92ab0652-098f-9449-90b7-9ba847b0b208",
+      "elapsed_seconds": 6.28,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "9de56779afce6cc24d6261cd0b0655f03f9889c02b1f59ff0fa3c024689ca011",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/brown_flared_pants.png"
+    },
+    {
+      "number": "13",
+      "id": "white_wide_leg_pants",
+      "name": "白色阔腿裤",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:28+00:00",
+      "prompt_sha256": "660dd021602e3ff2deb549a85e032e944ee6bbf3d3b81f8e7b34c067d9ccac02",
+      "prompt_file": "prompts/white_wide_leg_pants.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/white_wide_leg_pants.png",
+          "sha256": "6dd5be80086cec50e93c50ab0e16e8c04e401ad09046f2f37ff25cf3bc5d3705"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "f4297089-9fee-9a27-bdd0-2199b84ce5a7",
+      "elapsed_seconds": 6.56,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "209f49c0b1d681fc83a87550aefe207ccd02cc033ebf2fd6e29a063b8ae18247",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/white_wide_leg_pants.png"
+    },
+    {
+      "number": "16",
+      "id": "beige_knit_cardigan",
+      "name": "米色针织开衫",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:35+00:00",
+      "prompt_sha256": "5a60017e7b86ce13edac7896533f2da425edb1ed971907dac82720643ddb4611",
+      "prompt_file": "prompts/beige_knit_cardigan.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/beige_knit_cardigan.png",
+          "sha256": "83437d1d460b753d62e587420de3df3362abee69a6c170313651c8cd9f2754e4"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "dcdc0625-12bf-93b1-bb10-11998c91008b",
+      "elapsed_seconds": 6.36,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "b957b551d2e0e2310043293b2a92f8491ccc36b8dc9b73e840c64dedcc421316",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/beige_knit_cardigan.png"
+    },
+    {
+      "number": "17",
+      "id": "brown_leather_jacket",
+      "name": "棕色皮夹克",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:41+00:00",
+      "prompt_sha256": "165938b9e374fbeb2a4185abef062957a7779b879a4eef946970815d379e38a2",
+      "prompt_file": "prompts/brown_leather_jacket.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/brown_leather_jacket.png",
+          "sha256": "b40a101abcf0afbb745b6000b172fb16d6c1c08335a3184a199e7e236172741a"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "8dddc7f2-089c-94d1-b6b6-1a86214291c4",
+      "elapsed_seconds": 5.56,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "0fb8cfea4f95001750e9bbe5896e0e1bfe39daf20fb3df53e0132a0fa9462f29",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/brown_leather_jacket.png"
+    },
+    {
+      "number": "18",
+      "id": "white_puffer_jacket",
+      "name": "白色毛领短款羽绒服",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:47+00:00",
+      "prompt_sha256": "fd2976ec245d59d60844f927297e0938c0e26be46e8198caa40389e4c1d93649",
+      "prompt_file": "prompts/white_puffer_jacket.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/white_puffer_jacket.png",
+          "sha256": "34c4a0599e9320dbbd42d2ecdcb703d633391d52e3f33b37c0fc8307908cf921"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "b100ad71-f030-90e0-b124-d2e323894ffb",
+      "elapsed_seconds": 7.66,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "636311ab26b54bc409d944023c5d07673b26f03ed3e26d1a2f2cfc3a309cd5ea",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/white_puffer_jacket.png"
+    },
+    {
+      "number": "19",
+      "id": "pink_trench_coat",
+      "name": "浅粉色风衣",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:27:55+00:00",
+      "prompt_sha256": "687a1f3395b9b5eded65b5c0775d880ed06bc735a9ad6f35180ca7395c689ab6",
+      "prompt_file": "prompts/pink_trench_coat.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/pink_trench_coat.png",
+          "sha256": "7dd87dee7eb4937054fb78f0563303d514436a346a9a849b4ecd2bf9bc8cdf67"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "1a29cc6c-ed75-9cf8-aafe-a3c0ead37626",
+      "elapsed_seconds": 6.52,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "f84b362272556224f8e531547eb55aa53dcb2bfdd91403a4f2aff0d395a09e70",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/pink_trench_coat.png"
+    },
+    {
+      "number": "23",
+      "id": "rhinestone_pumps",
+      "name": "水钻扣高跟鞋",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:28:02+00:00",
+      "prompt_sha256": "443c54070cd861fefe2e010a63b87b3d4e63ee398d875c4c1ca26679bda3827e",
+      "prompt_file": "prompts/rhinestone_pumps.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/rhinestone_pumps.png",
+          "sha256": "c6d4374e08c7fbdc2b4fc7440810b39ea359991176016ecc210a1b301ab70b20"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "fc327564-2077-9bdc-9a2f-85788fb5ce59",
+      "elapsed_seconds": 6.43,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "0c0328a76ea0d24096ab1a79f68f19902bdbbe38fa6ca4d566d559c7bf83638d",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/rhinestone_pumps.png"
+    },
+    {
+      "number": "25",
+      "id": "silver_shoulder_bag",
+      "name": "银色腋下包",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:28:09+00:00",
+      "prompt_sha256": "1e7ab84bf2ba4998cb46b260e092579d7adb05abaa0e87029efd9dc1a92e1f41",
+      "prompt_file": "prompts/silver_shoulder_bag.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/silver_shoulder_bag.png",
+          "sha256": "98c62380ab7e124967c0d8bd363871b590d926f1382f70ac4658ea344ce94a82"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "a0d6b0bd-a1d1-9fb8-9d69-d10d87c00c11",
+      "elapsed_seconds": 6.59,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "7eb032c9b3926fae674a31cb17bd1c5902fc429719de2ad3f5f11629b1c85854",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/silver_shoulder_bag.png"
+    },
+    {
+      "number": "32",
+      "id": "blue_ribbon_hair_accessory",
+      "name": "浅蓝色蝴蝶结丝带",
+      "status": "SUCCESS",
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "submitted_at": "2026-12-20T04:28:16+00:00",
+      "prompt_sha256": "fd0c32f65cf0010ed7f2017147db9f69ee82755c874da482731cc15946565260",
+      "prompt_file": "prompts/blue_ribbon_hair_accessory.txt",
+      "references": [
+        {
+          "path": "pixel_dressup_v3/assets/avatars/A.png",
+          "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+        },
+        {
+          "path": "outfit_demo/assets/items/blue_ribbon_hair_accessory.png",
+          "sha256": "a5429f81ad37f47edfcf5b509814fb17936c48947fc4e4556f4c28e0330835b0"
+        }
+      ],
+      "endpoint_host": "maas.qianwenaiapi.com",
+      "provider_request_id": "ee445486-9551-97b6-8af2-63e324371913",
+      "elapsed_seconds": 6.08,
+      "usage": {
+        "width": 768,
+        "height": 1024,
+        "image_count": 1
+      },
+      "response_sha256": "8e98543158efd52f59ca7f893c289498ef5de9fed166cf63b013363a8d0fde35",
+      "original_format": "PNG",
+      "original_size": [
+        768,
+        1024
+      ],
+      "normalized_png": "raw/blue_ribbon_hair_accessory.png"
+    }
+  ]
+}

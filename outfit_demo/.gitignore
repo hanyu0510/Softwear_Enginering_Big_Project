@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+# Per-request runs/collages/realistic outputs are local runtime data.
+runs/*
+!runs/20261220_164028_f9baf5/
+outputs/*
+!outputs/20261220_164028_f9baf5/
+# intermediate transparent accessories generated while composing collages
+outputs/**/collage_accessory_*.png
+.pytest_cache/

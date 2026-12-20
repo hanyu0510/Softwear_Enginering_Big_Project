@@ -1,0 +1,36 @@
+{
+  "number": "18",
+  "id": "white_puffer_jacket",
+  "name": "白色毛领短款羽绒服",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:47+00:00",
+  "prompt_sha256": "fd2976ec245d59d60844f927297e0938c0e26be46e8198caa40389e4c1d93649",
+  "prompt_file": "prompts/white_puffer_jacket.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/white_puffer_jacket.png",
+      "sha256": "34c4a0599e9320dbbd42d2ecdcb703d633391d52e3f33b37c0fc8307908cf921"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "b100ad71-f030-90e0-b124-d2e323894ffb",
+  "elapsed_seconds": 7.66,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "636311ab26b54bc409d944023c5d07673b26f03ed3e26d1a2f2cfc3a309cd5ea",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/white_puffer_jacket.png"
+}

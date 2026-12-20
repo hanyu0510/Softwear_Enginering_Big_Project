@@ -1,0 +1,36 @@
+{
+  "number": "08",
+  "id": "brown_hoodie",
+  "name": "棕色连帽卫衣",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:08+00:00",
+  "prompt_sha256": "362af4c962de40915835026f84119aa9ed49ae7760daa9285ee7050af90667d2",
+  "prompt_file": "prompts/brown_hoodie.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/brown_hoodie.png",
+      "sha256": "4755af0f46a87cdffa49f30e6400296ebb4fc6fddaecc2eaf882bce64f829a8c"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "e3c499f2-0a7a-9541-aa66-a8ddf5d760c4",
+  "elapsed_seconds": 6.51,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "2889a68f989c99dfe9c268f5e420592f87a4f8151660cdbb08e65b1a3107e459",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/brown_hoodie.png"
+}

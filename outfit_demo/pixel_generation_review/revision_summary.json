@@ -1,0 +1,21 @@
+{
+  "originalBatch": {
+    "requests": 13,
+    "success": 13,
+    "retries": 0
+  },
+  "additionalApprovedRevisions": {
+    "requests": 1,
+    "success": 1,
+    "retries": 0,
+    "item": "17 brown_leather_jacket",
+    "newProviderRequestId": "d7737e39-a258-9fc7-a8fe-5b54ab949764",
+    "elapsedSeconds": 5.96,
+    "usage": {
+      "width": 768,
+      "height": 1024,
+      "image_count": 1
+    },
+    "artifact": "raw/brown_leather_jacket_v2.png"
+  }
+}

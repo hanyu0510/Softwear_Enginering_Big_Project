@@ -1,0 +1,36 @@
+{
+  "number": "06",
+  "id": "white_turtleneck",
+  "name": "白色高领毛衣",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:26:56+00:00",
+  "prompt_sha256": "b0e8dcf46a6dea7140d0289626309a5fee18fb791e2b075743c62d09b3e10a10",
+  "prompt_file": "prompts/white_turtleneck.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/white_turtleneck.png",
+      "sha256": "8e2aec34a0e9b06b05429b1c4ef56e8f57fd1c0ac98ee332d4bcc218236e0675"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "5599072c-3d70-95d4-a3f2-b28c4d270dda",
+  "elapsed_seconds": 6.17,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "4fa4f29db2155734de8ffc70c8165157d7a313c03e57cbc7751055d109cfca6f",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/white_turtleneck.png"
+}

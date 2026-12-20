@@ -1,0 +1,375 @@
+{
+  "runId": "20261220_164028_f9baf5",
+  "createdAt": "2026-12-20T16:40:28+08:00",
+  "request": {
+    "sceneText": "今天出门，帮我搭配一套。",
+    "styleText": "温柔风",
+    "city": "深圳",
+    "date": "2026-12-21",
+    "locks": [],
+    "includeAccessories": true
+  },
+  "algorithmVersion": "style-first-four-v4.0-20261220",
+  "modelStatus": "style_policy",
+  "parseModelStatus": "qwen",
+  "textModel": "qwen3.8-flash",
+  "parseAudit": {
+    "requestedModel": "qwen3.8-flash",
+    "responseModel": "qwen3.8-flash",
+    "responseId": "chatcmpl-9ddfbc08-d956-969d-9718-2d7f116fb6f9",
+    "usage": {
+      "prompt_tokens": 448,
+      "completion_tokens": 109,
+      "total_tokens": 557,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 448
+      },
+      "completion_tokens_details": {
+        "text_tokens": 109
+      }
+    },
+    "elapsedMs": 1470,
+    "cacheHit": true,
+    "endpointHost": "maas.qianwenaiapi.com"
+  },
+  "parsed": {
+    "scene": null,
+    "scene_attrs": {
+      "indoor": false,
+      "formality": 2,
+      "walking": 3,
+      "photoFriendly": true
+    },
+    "style_tags": [
+      "sweet",
+      "minimal",
+      "casual"
+    ],
+    "color_family": [],
+    "style_note": "",
+    "low_confidence_fields": [
+      "scene"
+    ]
+  },
+  "weather": {
+    "cityId": "om_1795565",
+    "cityName": "深圳",
+    "date": "2026-12-21",
+    "temperatureMinC": 5.0,
+    "temperatureMaxC": 15.3,
+    "condition": "晴",
+    "rainProbability": 0,
+    "observedAt": "2026-12-20T08:40:12.903406+00:00",
+    "source": "Open-Meteo",
+    "forecast": true
+  },
+  "styleAnalysis": {
+    "requested": "温柔风",
+    "tags": [
+      "sweet",
+      "minimal",
+      "casual"
+    ],
+    "labels": [
+      "柔甜",
+      "极简",
+      "松弛休闲"
+    ],
+    "headline": "「温柔风」→ 柔甜 × 极简 × 松弛休闲",
+    "palette": [
+      "蓝",
+      "白",
+      "米"
+    ],
+    "summary": "雾蓝麻花针织衫用蓝色打底，米色针织开衫轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、白、米，用干净色彩和留白提升质感。"
+  },
+  "weatherPolicy": {
+    "version": "style-first-four-v4.0-20261220",
+    "band": "cold",
+    "label": "寒冷",
+    "temperatureMinC": 5.0,
+    "temperatureMaxC": 15.3,
+    "rainProbability": 0.0,
+    "requiresOuterwear": true,
+    "rainy": false,
+    "gateApplied": true,
+    "lockedLightTop": false,
+    "lockedWeatherExceptions": [],
+    "includeAccessories": true
+  },
+  "items": [
+    {
+      "id": "blue_knit_sweater",
+      "name": "雾蓝麻花针织衫",
+      "number": "02",
+      "group": "上装",
+      "category": "tops",
+      "color": "蓝",
+      "warmth": 4,
+      "season": [
+        "autumn",
+        "winter"
+      ],
+      "style": [
+        "sweet",
+        "minimal",
+        "casual"
+      ],
+      "occasion": [
+        "commute",
+        "date",
+        "casual"
+      ],
+      "material": "针织",
+      "image_url": "/assets/items/blue_knit_sweater.png",
+      "pixel_ready": true,
+      "pixel_ready_bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "why": "秋冬针织，适合通勤与温柔风，厚于短袖吊带",
+      "reason": null
+    },
+    {
+      "id": "white_wide_leg_pants",
+      "name": "白色阔腿裤",
+      "number": "13",
+      "group": "下装",
+      "category": "bottoms",
+      "color": "白",
+      "warmth": 2,
+      "season": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "style": [
+        "minimal",
+        "formal",
+        "casual"
+      ],
+      "occasion": [
+        "commute",
+        "travel",
+        "date",
+        "formal"
+      ],
+      "material": "垂感混纺",
+      "image_url": "/assets/items/white_wide_leg_pants.png",
+      "pixel_ready": true,
+      "pixel_ready_bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "why": "替代绿色纱裙，提供干净、轻松的春夏长裤和通勤极简轮廓",
+      "reason": null
+    },
+    {
+      "id": "beige_knit_cardigan",
+      "name": "米色针织开衫",
+      "number": "16",
+      "group": "外套",
+      "category": "outerwear",
+      "color": "米",
+      "warmth": 3,
+      "season": [
+        "spring",
+        "autumn"
+      ],
+      "style": [
+        "sweet",
+        "minimal",
+        "casual"
+      ],
+      "occasion": [
+        "commute",
+        "date",
+        "travel",
+        "casual"
+      ],
+      "material": "针织",
+      "image_url": "/assets/items/beige_knit_cardigan.png",
+      "pixel_ready": true,
+      "pixel_ready_bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "why": "春秋薄外套，温柔通勤叠穿；针织材质与夹克形成区别",
+      "reason": null
+    },
+    {
+      "id": "blue_high_tops",
+      "name": "湖蓝高帮帆布鞋",
+      "number": "22",
+      "group": "鞋",
+      "category": "shoes",
+      "color": "蓝",
+      "warmth": 2,
+      "season": [
+        "spring",
+        "autumn"
+      ],
+      "style": [
+        "casual",
+        "sporty",
+        "street"
+      ],
+      "occasion": [
+        "casual",
+        "travel",
+        "sport",
+        "date"
+      ],
+      "material": "帆布",
+      "image_url": "/assets/items/blue_high_tops.png",
+      "pixel_ready": true,
+      "pixel_ready_bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "why": "两双帆布鞋中保留蓝色高帮，颜色更跳、更有校园街头感，休闲步行与春秋都能用",
+      "reason": null
+    },
+    {
+      "id": "prada_handbag",
+      "name": "奶白 Prada 手提包",
+      "number": "25",
+      "group": "包袋",
+      "category": "bag",
+      "color": "奶白",
+      "warmth": null,
+      "season": [],
+      "style": [
+        "sweet",
+        "street",
+        "minimal"
+      ],
+      "occasion": [
+        "date",
+        "party",
+        "commute"
+      ],
+      "material": "亮面皮革",
+      "image_url": "/assets/items/prada_handbag.png",
+      "pixel_ready": true,
+      "pixel_ready_bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "why": "替换银色腋下包；奶白亮面皮革、拱形手柄与三角标，负责精致约会、聚会和通勤造型",
+      "reason": null
+    },
+    {
+      "id": "silver_pendant_necklace",
+      "name": "银水滴吊坠细链",
+      "number": "31",
+      "group": "配饰",
+      "category": "accessory",
+      "color": "银",
+      "warmth": null,
+      "season": [],
+      "style": [
+        "sweet",
+        "minimal",
+        "formal"
+      ],
+      "occasion": [
+        "date",
+        "commute",
+        "formal"
+      ],
+      "material": "银饰",
+      "image_url": "/assets/items/silver_pendant_necklace.png",
+      "pixel_ready": true,
+      "pixel_ready_bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "why": "约会、精致与通勤，细链比串珠更轻巧",
+      "reason": null
+    }
+  ],
+  "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。雾蓝麻花针织衫用蓝色打底，米色针织开衫轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、白、米，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，雾蓝麻花针织衫叠穿米色针织开衫配白色阔腿裤刚好，既保暖也不牺牲这一身风格。",
+  "tips": [
+    "温柔感靠低饱和与软质纹理：雾蓝麻花针织衫的蓝色和米色针织开衫的柔和层次已经协调，不必再加抢眼大图案。",
+    "银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。"
+  ],
+  "warnings": [],
+  "locks": [],
+  "manualLocks": [],
+  "autoLocks": [],
+  "candidateCount": 1080,
+  "shortlistCount": 12,
+  "selectionRotation": {
+    "poolSize": 8,
+    "offset": 0,
+    "attempt": 0,
+    "poolIndex": 0,
+    "anchorAwareOffset": false,
+    "attemptNumber": 1,
+    "requestKey": "b5ec836cda243b4a"
+  },
+  "includeAccessories": true,
+  "durationMs": 262,
+  "cached": false,
+  "timingsMs": {
+    "parseAndWeatherMs": 0.9,
+    "candidateMs": 62.6,
+    "collageMs": 118.1,
+    "totalMs": 261.5
+  },
+  "collageUrl": "/outputs/20261220_164028_f9baf5/collage.png",
+  "collageError": null,
+  "realisticUrl": null,
+  "realisticRawUrl": null,
+  "realisticModel": "qwen-image-3.0",
+  "realisticModelLabel": "千问图像 3.0",
+  "collageLayout": "editorial-style-first-v1",
+  "collageGeometry": {
+    "accessories": [
+      [
+        541,
+        98,
+        188,
+        165
+      ]
+    ],
+    "bag": [
+      541,
+      391,
+      188,
+      158
+    ],
+    "shoes": [
+      541,
+      756,
+      188,
+      109
+    ],
+    "outerwear": [
+      42,
+      106,
+      228,
+      282
+    ],
+    "top": [
+      290,
+      76,
+      228,
+      342
+    ],
+    "bottoms": [
+      189,
+      465,
+      182,
+      465
+    ]
+  }
+}

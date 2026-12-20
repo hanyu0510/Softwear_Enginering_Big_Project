@@ -1,0 +1,409 @@
+{
+  "modelCalls": 0,
+  "bases": [
+    "A",
+    "B",
+    "C"
+  ],
+  "items": [
+    {
+      "id": "white_turtleneck",
+      "number": "06",
+      "name": "白色高领毛衣",
+      "category": "tops",
+      "sourceReviewImage": "pixel_generation_review/raw/white_turtleneck.png",
+      "layer": "generated_pixel/top_textures/white_turtleneck.png",
+      "alphaPixels": 50837,
+      "bbox": [
+        259,
+        226,
+        503,
+        519
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/top_textures/white_turtleneck.png",
+        "B": "generated/top_textures/white_turtleneck.png",
+        "C": "generated/top_textures/white_turtleneck.png"
+      },
+      "bakedByBase": {},
+      "sha256": "7b6a9947c3c9bfef8d25e7cfe73bea752e29d026edf8f5b158e626cb2bc1b024"
+    },
+    {
+      "id": "white_long_sleeve_shirt",
+      "number": "07",
+      "name": "白色长袖衬衫",
+      "category": "tops",
+      "sourceReviewImage": "pixel_generation_review/raw/white_long_sleeve_shirt.png",
+      "layer": "generated_pixel/top_textures/white_long_sleeve_shirt.png",
+      "alphaPixels": 49804,
+      "bbox": [
+        262,
+        235,
+        501,
+        518
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/top_textures/white_long_sleeve_shirt.png",
+        "B": "generated/top_textures/white_long_sleeve_shirt.png",
+        "C": "generated/top_textures/white_long_sleeve_shirt.png"
+      },
+      "bakedByBase": {},
+      "sha256": "34e0875eef862dd8b542559465dae74ff949ada963c88ff0c4d54a9e7fd46117"
+    },
+    {
+      "id": "white_pleated_skirt",
+      "number": "10",
+      "name": "白色百褶短裙",
+      "category": "bottoms",
+      "sourceReviewImage": "pixel_generation_review/raw/white_pleated_skirt.png",
+      "layer": "generated_pixel/bottoms/A/white_pleated_skirt.png",
+      "alphaPixels": 23975,
+      "bbox": [
+        270,
+        401,
+        479,
+        558
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/bottoms/A/white_pleated_skirt.png",
+        "B": "generated/bottoms/A/white_pleated_skirt.png",
+        "C": "generated/bottoms/A/white_pleated_skirt.png"
+      },
+      "bakedByBase": {},
+      "sha256": "f847bdb6abc69596fd9d3725bf3faa474b4ad4bd3cedbb67c2d7e6a5a08529b8"
+    },
+    {
+      "id": "brown_flared_pants",
+      "number": "12",
+      "name": "棕色喇叭裤",
+      "category": "bottoms",
+      "sourceReviewImage": "pixel_generation_review/raw/brown_flared_pants.png",
+      "layer": "generated_pixel/bottoms/A/brown_flared_pants.png",
+      "alphaPixels": 76765,
+      "bbox": [
+        288,
+        393,
+        476,
+        929
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/bottoms/A/brown_flared_pants.png",
+        "B": "generated/bottoms/A/brown_flared_pants.png",
+        "C": "generated/bottoms/A/brown_flared_pants.png"
+      },
+      "bakedByBase": {},
+      "sha256": "78951db9473c188acb85925b3d3e2d48d1644dcb8b6df8c17faa02589c122949"
+    },
+    {
+      "id": "white_wide_leg_pants",
+      "number": "13",
+      "name": "白色阔腿裤",
+      "category": "bottoms",
+      "sourceReviewImage": "pixel_generation_review/raw/white_wide_leg_pants.png",
+      "layer": "generated_pixel/bottoms/A/white_wide_leg_pants.png",
+      "alphaPixels": 95323,
+      "bbox": [
+        272,
+        395,
+        490,
+        931
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/bottoms/A/white_wide_leg_pants.png",
+        "B": "generated/bottoms/A/white_wide_leg_pants.png",
+        "C": "generated/bottoms/A/white_wide_leg_pants.png"
+      },
+      "bakedByBase": {},
+      "sha256": "eb7ce3bcadb1c8ad9f1e07496f81105235ceed24b78b25aa5bf3639b0bddfe1b"
+    },
+    {
+      "id": "beige_knit_cardigan",
+      "number": "16",
+      "name": "米色针织开衫",
+      "category": "outerwear",
+      "sourceReviewImage": "pixel_generation_review/raw/beige_knit_cardigan.png",
+      "layer": "generated_pixel/outerwear/A/beige_knit_cardigan.png",
+      "alphaPixels": 45828,
+      "bbox": [
+        250,
+        239,
+        517,
+        533
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/outerwear/A/beige_knit_cardigan.png",
+        "B": "generated/outerwear/A/beige_knit_cardigan.png",
+        "C": "generated/outerwear/A/beige_knit_cardigan.png"
+      },
+      "bakedByBase": {},
+      "sha256": "53beb89636c4ffd2bed666d4639df925570a6db5f2f4509cddccc3ad9d2904f0"
+    },
+    {
+      "id": "brown_leather_jacket",
+      "number": "17",
+      "name": "棕色皮夹克",
+      "category": "outerwear",
+      "sourceReviewImage": "pixel_generation_review/raw/brown_leather_jacket_v2.png",
+      "layer": "generated_pixel/outerwear/A/brown_leather_jacket.png",
+      "alphaPixels": 44588,
+      "bbox": [
+        260,
+        232,
+        504,
+        520
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/outerwear/A/brown_leather_jacket.png",
+        "B": "generated/outerwear/A/brown_leather_jacket.png",
+        "C": "generated/outerwear/A/brown_leather_jacket.png"
+      },
+      "bakedByBase": {},
+      "sha256": "f6e17bd7fd8cdabb123be46ecb4456c73f2d426be646f6521d30dda2f7c817c1"
+    },
+    {
+      "id": "white_puffer_jacket",
+      "number": "18",
+      "name": "白色毛领短款羽绒服",
+      "category": "outerwear",
+      "sourceReviewImage": "pixel_generation_review/raw/white_puffer_jacket.png",
+      "layer": "generated_pixel/outerwear/A/white_puffer_jacket.png",
+      "alphaPixels": 45678,
+      "bbox": [
+        250,
+        222,
+        515,
+        513
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/outerwear/A/white_puffer_jacket.png",
+        "B": "generated/outerwear/A/white_puffer_jacket.png",
+        "C": "generated/outerwear/A/white_puffer_jacket.png"
+      },
+      "bakedByBase": {},
+      "sha256": "5e744f3c2faf0330cdfa914bad72e6d89c89d7c99ee3a44c848a0b4db3c184fe"
+    },
+    {
+      "id": "rhinestone_pumps",
+      "number": "23",
+      "name": "水钻扣高跟鞋",
+      "category": "shoes",
+      "sourceReviewImage": "pixel_generation_review/raw/rhinestone_pumps.png",
+      "layer": "generated_pixel/shoes/A/rhinestone_pumps.png",
+      "alphaPixels": 5318,
+      "bbox": [
+        322,
+        820,
+        451,
+        967
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": "generated/shoes/A/rhinestone_pumps.png",
+        "B": "generated/shoes/A/rhinestone_pumps.png",
+        "C": "generated/shoes/A/rhinestone_pumps.png"
+      },
+      "bakedByBase": {},
+      "sha256": "d81e9b9810231923db95a2d15e69ca15867e888baebfa65124251668f7504d8d"
+    },
+    {
+      "id": "blue_ribbon_hair_accessory",
+      "number": "32",
+      "name": "浅蓝色蝴蝶结丝带",
+      "category": "accessory",
+      "sourceReviewImage": "pixel_generation_review/raw/blue_ribbon_hair_accessory.png",
+      "layer": "generated_pixel/accessories/A/blue_ribbon_hair_accessory.png",
+      "alphaPixels": 3586,
+      "bbox": [
+        282,
+        104,
+        344,
+        231
+      ],
+      "bases": [
+        "A",
+        "B",
+        "C"
+      ],
+      "layerByBase": {
+        "A": [
+          "generated/accessories/A/blue_ribbon_hair_accessory.png"
+        ],
+        "B": [
+          "generated/accessories/A/blue_ribbon_hair_accessory.png"
+        ],
+        "C": [
+          "generated/accessories/A/blue_ribbon_hair_accessory.png"
+        ]
+      },
+      "bakedByBase": {},
+      "sha256": "f60ea63d1ab623f4b0af12ab1d5931345dc3b046cb9c2a67eb903fd9d414e174"
+    }
+  ],
+  "canonicalOldTops": [
+    {
+      "id": "pink_camisole",
+      "garmentLayer": "assets/clothes/A/top_pink_camisole.png",
+      "sameGarmentForAllBases": true
+    },
+    {
+      "id": "blue_knit_sweater",
+      "garmentLayer": "assets/clothes/A/top_blue_knit_sweater.png",
+      "sameGarmentForAllBases": true
+    },
+    {
+      "id": "white_offshoulder_top",
+      "garmentLayer": "assets/clothes/A/top_white_offshoulder.png",
+      "sameGarmentForAllBases": true
+    },
+    {
+      "id": "mint_square_neck_top",
+      "garmentLayer": "assets/clothes/A/top_mint_square_neck.png",
+      "sameGarmentForAllBases": true
+    },
+    {
+      "id": "black_star_long_sleeve",
+      "garmentLayer": "generated/top_textures/black_star_long_sleeve.png",
+      "sameGarmentForAllBases": true
+    }
+  ],
+  "replacementAssets": [
+    {
+      "id": "pink_long_sleeve_top",
+      "replaces": "brown_hoodie",
+      "layer": "generated_pixel/top_textures/pink_long_sleeve_top.png",
+      "bbox": [
+        264,
+        252,
+        500,
+        531
+      ],
+      "positionReference": "Qwen edit drawn directly on same 768x1024 shared body coordinates; no rescale/offset; same texture on A/B/C",
+      "sourceKind": "authorized Qwen pixel generation + local alpha extraction only",
+      "upstreamImageModel": "qwen-image-2.1-turbo",
+      "generationRequestId": "3410985e-9968-91ee-99c5-acf00a603203",
+      "generationRecord": "pixel_generation_review/replacements_round3/records/pink_long_sleeve_top.json",
+      "generatedRaw": "pixel_generation_review/replacements_round3/raw/pink_long_sleeve_top.png",
+      "localOperations": [
+        "chroma alpha extraction",
+        "fill enclosed cloth highlights",
+        "include discrete neutral-metal chain straps and clasp components",
+        "cover old camisole sliver with raw-generated neck skin pixels",
+        "no recolor or resampling"
+      ],
+      "modelCalls": 1
+    },
+    {
+      "id": "black_moto_jacket",
+      "replaces": "pink_trench_coat",
+      "layer": "generated_pixel/outerwear/A/black_moto_jacket.png",
+      "bbox": [
+        246,
+        230,
+        523,
+        534
+      ],
+      "positionReference": "Qwen edit drawn directly on same 768x1024 shared body coordinates; no rescale/offset; same texture on A/B/C",
+      "sourceKind": "authorized Qwen pixel generation + local alpha extraction only",
+      "upstreamImageModel": "qwen-image-2.1-turbo",
+      "generationRequestId": "bb5661b9-7411-9e1a-a3f4-13d62e955935",
+      "generationRecord": "pixel_generation_review/replacements_round3/records/black_moto_jacket.json",
+      "generatedRaw": "pixel_generation_review/replacements_round3/raw/black_moto_jacket.png",
+      "typographyFocus": [
+        "LEON DORE on both sleeves — legible in generated raw",
+        "Aimé chest script — legible in generated raw"
+      ],
+      "otherPatches": "X-RAY / CHAMPION / vanson / ROAR / small flags are Qwen pixel-art approximations; tiny secondary patch lettering is less legible than main sleeve/chest text",
+      "localOperations": [
+        "dark-cloth alpha extraction below hair line",
+        "fill enclosed bright lettering and patch highlights",
+        "stop alpha at cuff bottom; exclude raw shorts/skin",
+        "no recolor or resampling"
+      ],
+      "modelCalls": 1
+    },
+    {
+      "id": "prada_handbag",
+      "replaces": "silver_shoulder_bag",
+      "layer": "generated_pixel/accessories/A/prada_handbag.png",
+      "bbox": [
+        390,
+        543,
+        589,
+        710
+      ],
+      "anchor": [
+        390,
+        543
+      ],
+      "width": 199,
+      "positionReference": "teal_tote_bag",
+      "modelCalls": 0
+    }
+  ],
+  "upstreamImageGeneration": {
+    "authorizedByUser": "可以的，开始生成两件衣服的pixel。尤其要注意黑色夹克的生成",
+    "model": "qwen-image-2.1-turbo",
+    "successfulRequests": 2,
+    "failedRequests": 0,
+    "records": [
+      "pixel_generation_review/replacements_round3/records/black_moto_jacket.json",
+      "pixel_generation_review/replacements_round3/records/pink_long_sleeve_top.json"
+    ],
+    "note": "manifest.modelCalls=0 counts builder-time image calls; these two upstream artwork requests are recorded here and in image_generation_cost_audit.json"
+  },
+  "sharedAvatarBody": {
+    "editedPixelsPerBase": 6289,
+    "editYMin": 393,
+    "editYMax": 928,
+    "sameEditAppliedTo": [
+      "A",
+      "B",
+      "C"
+    ],
+    "rule": "one body artwork + original A/B/C head/hair only"
+  }
+}

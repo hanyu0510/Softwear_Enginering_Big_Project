@@ -1,0 +1,36 @@
+{
+  "number": "13",
+  "id": "white_wide_leg_pants",
+  "name": "白色阔腿裤",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:27:28+00:00",
+  "prompt_sha256": "660dd021602e3ff2deb549a85e032e944ee6bbf3d3b81f8e7b34c067d9ccac02",
+  "prompt_file": "prompts/white_wide_leg_pants.txt",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/white_wide_leg_pants.png",
+      "sha256": "6dd5be80086cec50e93c50ab0e16e8c04e401ad09046f2f37ff25cf3bc5d3705"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "f4297089-9fee-9a27-bdd0-2199b84ce5a7",
+  "elapsed_seconds": 6.56,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "209f49c0b1d681fc83a87550aefe207ccd02cc033ebf2fd6e29a063b8ae18247",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/white_wide_leg_pants.png"
+}

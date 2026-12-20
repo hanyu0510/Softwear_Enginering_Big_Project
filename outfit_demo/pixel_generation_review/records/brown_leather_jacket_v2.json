@@ -1,0 +1,38 @@
+{
+  "number": "17",
+  "id": "brown_leather_jacket",
+  "name": "棕色皮夹克",
+  "revision": 2,
+  "requested_change": "前襟拉链完全拉上，并补回原图的同色腰带与银色方形金属扣",
+  "status": "SUCCESS",
+  "model": "qwen-image-2.1-turbo",
+  "seed": 20261220,
+  "submitted_at": "2026-12-20T04:44:55+00:00",
+  "prompt_file": "prompts/brown_leather_jacket_v2.txt",
+  "prompt_sha256": "cd5382c230f6dc6b410b1378170a658a654bf7df3350155a3a7bfb485466690d",
+  "references": [
+    {
+      "path": "pixel_dressup_v3/assets/avatars/A.png",
+      "sha256": "30cdc9999d59d955dadeab171ce9d747397b9ba668919acbcf7e055eff5dd005"
+    },
+    {
+      "path": "outfit_demo/assets/items/brown_leather_jacket.png",
+      "sha256": "b40a101abcf0afbb745b6000b172fb16d6c1c08335a3184a199e7e236172741a"
+    }
+  ],
+  "endpoint_host": "maas.qianwenaiapi.com",
+  "provider_request_id": "d7737e39-a258-9fc7-a8fe-5b54ab949764",
+  "elapsed_seconds": 5.96,
+  "usage": {
+    "width": 768,
+    "height": 1024,
+    "image_count": 1
+  },
+  "response_sha256": "659e9f1ab42785499164cb3a35897a6334668ee6467c3a7f657f76a7438484a7",
+  "original_format": "PNG",
+  "original_size": [
+    768,
+    1024
+  ],
+  "normalized_png": "raw/brown_leather_jacket_v2.png"
+}

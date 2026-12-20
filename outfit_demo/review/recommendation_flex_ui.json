@@ -1,0 +1,74 @@
+{
+  "onLoadedRun": "20261220_164028_f9baf5",
+  "checks": {
+    "pearlLockedBeforeOff": "true",
+    "accessoryDisabledWhenOff": 7,
+    "pearlClearedWhenOff": "false",
+    "lockCountAfterOff": "1 件已锁"
+  },
+  "loaded": {
+    "badge": "Qwen理解 · 风格精选",
+    "sub": "从 32 件衣橱里生成 1080 套合规候选，精选池 12 套，本次 6 件 · 同条件第 1 次生成，轮换选中候选池第 1/8 套 · 复用已解析的意图与天气",
+    "insights": "☁\n深圳 · 2026-12-21\n5°–15°C · 晴 · 降水 0%\n场景\n日常 · 步行 3/5 · 正式度 2/5\n风格分析\n「温柔风」→ 柔甜 × 极简 × 松弛休闲 · 配色 蓝、白、米\n配饰开关\n开启 · 包袋不受开关影响",
+    "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。雾蓝麻花针织衫用蓝色打底，米色针织开衫轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在蓝、白、米，用干净色彩和留白提升质感。银水滴吊坠细链只做一处点缀，甜度/酷感都不过量。深圳5–15℃偏凉，雾蓝麻花针织衫叠穿米色针织开衫配白色阔腿裤刚好，既保暖也不牺牲这一身风格。",
+    "tips": "✦ 温柔感靠低饱和与软质纹理：雾蓝麻花针织衫的蓝色和米色针织开衫的柔和层次已经协调，不必再加抢眼大图案。\n✦ 银水滴吊坠细链是全套的收尾点：别再叠第二条项链或第二顶帽子，让银水滴吊坠细链单独闪亮，其他位置保持干净。",
+    "items": 6,
+    "includeAccessoriesChecked": true,
+    "parsedText": "",
+    "collageVisible": true,
+    "collageNaturalWidth": 768,
+    "warningCount": 0
+  },
+  "offResponse": {
+    "status": 200,
+    "requestBody": {
+      "sceneText": "今天出门，帮我搭配一套。",
+      "styleText": "温柔风",
+      "city": "深圳",
+      "date": "2026-12-21",
+      "locks": [
+        "flared_jeans"
+      ],
+      "includeAccessories": false
+    },
+    "runId": "20261220_164052_a5d3d6",
+    "includeAccessories": false,
+    "items": [
+      "白色高领毛衣",
+      "炭灰微喇牛仔裤",
+      "棕色皮夹克",
+      "黑色厚底高帮靴",
+      "湖青帆布托特包"
+    ],
+    "accessoryCount": 0,
+    "collageUrl": "/outputs/20261220_164052_a5d3d6/collage.png",
+    "collageError": null,
+    "modelStatus": "style_policy",
+    "rotation": {
+      "poolSize": 8,
+      "offset": 2,
+      "attempt": 0,
+      "poolIndex": 2,
+      "anchorAwareOffset": true,
+      "attemptNumber": 1,
+      "requestKey": "50ae858509c92c39"
+    },
+    "parseCacheHit": true,
+    "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣用白色打底，棕色皮夹克轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在白、深灰、棕、黑，用干净色彩和留白提升质感。按你的设置不戴配饰，留白让衣服本身的轮廓和颜色说话。深圳5–15℃偏凉，白色高领毛衣叠穿棕色皮夹克配炭灰微喇牛仔裤刚好，既保暖也不牺牲这一身风格。",
+    "tips": [
+      "温柔感靠低饱和与软质纹理：白色高领毛衣的白色和棕色皮夹克的柔和层次已经协调，不必再加抢眼大图案。",
+      "这次特意留白不戴配饰，让领口、袖型和主色说话；包袋仍保留，保证造型完整。"
+    ]
+  },
+  "offUi": {
+    "badge": "Qwen理解 · 风格精选",
+    "sub": "从 32 件衣橱里生成 72 套合规候选，精选池 12 套，本次 5 件 · 同条件第 1 次生成，轮换选中候选池第 3/8 套 · 复用已解析的意图与天气",
+    "items": 5,
+    "toggleChecked": false,
+    "collageVisible": true,
+    "collageNaturalWidth": 768,
+    "reason": "「温柔风」→ 柔甜 × 极简 × 松弛休闲。白色高领毛衣用白色打底，棕色皮夹克轻叠在外，把柔和层次接住，整体低饱和不甜腻；配色收在白、深灰、棕、黑，用干净色彩和留白提升质感。按你的设置不戴配饰，留白让衣服本身的轮廓和颜色说话。深圳5–15℃偏凉，白色高领毛衣叠穿棕色皮夹克配炭灰微喇牛仔裤刚好，既保暖也不牺牲这一身风格。",
+    "tips": "✦ 温柔感靠低饱和与软质纹理：白色高领毛衣的白色和棕色皮夹克的柔和层次已经协调，不必再加抢眼大图案。\n✦ 这次特意留白不戴配饰，让领口、袖型和主色说话；包袋仍保留，保证造型完整。"
+  },
+  "errors": []
+}

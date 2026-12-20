@@ -1,0 +1,301 @@
+{
+  "auditOnly": true,
+  "newApiCallsDuringAudit": 2,
+  "models": {
+    "qwen-image-2.1-turbo": {
+      "successfulImages": 16,
+      "recordedRequests": 16,
+      "retries": 0,
+      "estimatedOfficialListPriceCNY": 1.6,
+      "note": "13 first-pass garment concepts + 1 explicitly approved jacket v2 revision + 2 explicitly authorized pixel replacements for pink long-sleeve top and black moto jacket",
+      "records": [
+        {
+          "record": "beige_knit_cardigan.json",
+          "id": "beige_knit_cardigan",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:35+00:00",
+          "requestId": "dcdc0625-12bf-93b1-bb10-11998c91008b",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "blue_ribbon_hair_accessory.json",
+          "id": "blue_ribbon_hair_accessory",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:28:16+00:00",
+          "requestId": "ee445486-9551-97b6-8af2-63e324371913",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "brown_flared_pants.json",
+          "id": "brown_flared_pants",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:21+00:00",
+          "requestId": "92ab0652-098f-9449-90b7-9ba847b0b208",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "brown_hoodie.json",
+          "id": "brown_hoodie",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:08+00:00",
+          "requestId": "e3c499f2-0a7a-9541-aa66-a8ddf5d760c4",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "brown_leather_jacket.json",
+          "id": "brown_leather_jacket",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:41+00:00",
+          "requestId": "8dddc7f2-089c-94d1-b6b6-1a86214291c4",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "brown_leather_jacket_v2.json",
+          "id": "brown_leather_jacket",
+          "revision": 2,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:44:55+00:00",
+          "requestId": "d7737e39-a258-9fc7-a8fe-5b54ab949764",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "pink_trench_coat.json",
+          "id": "pink_trench_coat",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:55+00:00",
+          "requestId": "1a29cc6c-ed75-9cf8-aafe-a3c0ead37626",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "rhinestone_pumps.json",
+          "id": "rhinestone_pumps",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:28:02+00:00",
+          "requestId": "fc327564-2077-9bdc-9a2f-85788fb5ce59",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "silver_shoulder_bag.json",
+          "id": "silver_shoulder_bag",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:28:09+00:00",
+          "requestId": "a0d6b0bd-a1d1-9fb8-9d69-d10d87c00c11",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "white_long_sleeve_shirt.json",
+          "id": "white_long_sleeve_shirt",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:03+00:00",
+          "requestId": "2ffbb046-7eff-9064-a2f6-906fb0bd0eec",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "white_pleated_skirt.json",
+          "id": "white_pleated_skirt",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:15+00:00",
+          "requestId": "ec1854fc-3497-96b8-bacd-bd5a0375f8ce",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "white_puffer_jacket.json",
+          "id": "white_puffer_jacket",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:47+00:00",
+          "requestId": "b100ad71-f030-90e0-b124-d2e323894ffb",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "white_turtleneck.json",
+          "id": "white_turtleneck",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:26:56+00:00",
+          "requestId": "5599072c-3d70-95d4-a3f2-b28c4d270dda",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "white_wide_leg_pants.json",
+          "id": "white_wide_leg_pants",
+          "revision": null,
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T04:27:28+00:00",
+          "requestId": "f4297089-9fee-9a27-bdd0-2199b84ce5a7",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          }
+        },
+        {
+          "record": "replacements_round3/records/black_moto_jacket.json",
+          "id": "black_moto_jacket",
+          "revision": "explicitly authorized generated pixel replacement",
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T07:46:38+00:00",
+          "requestId": "bb5661b9-7411-9e1a-a3f4-13d62e955935",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          },
+          "elapsedSeconds": 5.81,
+          "seed": 20261220
+        },
+        {
+          "record": "replacements_round3/records/pink_long_sleeve_top.json",
+          "id": "pink_long_sleeve_top",
+          "revision": "explicitly authorized generated pixel replacement",
+          "model": "qwen-image-2.1-turbo",
+          "submittedAt": "2026-12-20T07:46:52+00:00",
+          "requestId": "3410985e-9968-91ee-99c5-acf00a603203",
+          "usage": {
+            "width": 768,
+            "height": 1024,
+            "image_count": 1
+          },
+          "elapsedSeconds": 6.14,
+          "seed": 20261220
+        }
+      ]
+    },
+    "qwen-image-3.0": {
+      "successfulImages": 3,
+      "estimatedOfficialListPriceCNY": 0.54,
+      "note": "One initial explicitly approved cached realistic; two more at 14:27:03 and 14:28:51 after the generation button was enabled. They were not invoked by the assistant; metadata shows successful outputs.",
+      "records": [
+        {
+          "runId": "20261220_112346_4b74f2",
+          "model": "qwen-image-3.0",
+          "requestId": "f7bb1d3b-d7a0-9598-8b2f-09335369bb22",
+          "durationSeconds": 20.11,
+          "usage": {
+            "output_height": 1024,
+            "output_width": 768,
+            "input_image_count": 2,
+            "input_image_type": "qima_input_1k",
+            "output_image_count": 1,
+            "output_image_type": "qima_output_1k"
+          },
+          "metadataFile": "runs/20261220_112346_4b74f2/realistic.json"
+        },
+        {
+          "runId": "20261220_142703_5b3f39",
+          "model": "qwen-image-3.0",
+          "requestId": "acc92974-5cf5-9a60-a2c2-8d2c26c24b10",
+          "durationSeconds": 20.59,
+          "usage": {
+            "output_height": 1024,
+            "output_width": 768,
+            "input_image_count": 2,
+            "input_image_type": "qima_input_1k",
+            "output_image_count": 1,
+            "output_image_type": "qima_output_1k"
+          },
+          "metadataFile": "runs/20261220_142703_5b3f39/realistic.json"
+        },
+        {
+          "runId": "20261220_142851_41e05a",
+          "model": "qwen-image-3.0",
+          "requestId": "e1d2ccc6-6c81-987f-8ff4-8598294d2fa1",
+          "durationSeconds": 13.75,
+          "usage": {
+            "output_height": 1024,
+            "output_width": 768,
+            "input_image_count": 2,
+            "input_image_type": "qima_input_1k",
+            "output_image_count": 1,
+            "output_image_type": "qima_output_1k"
+          },
+          "metadataFile": "runs/20261220_142851_41e05a/realistic.json"
+        }
+      ]
+    }
+  },
+  "estimatedTotalOfficialListPriceCNY": 2.14,
+  "actualBilledAmount": "Not available in local metadata; third-party platform invoice is authoritative. Estimates use previously recorded public list prices, not real bill.",
+  "wrongPerBaseRenderLogicPaidCalls": 0,
+  "localHeroImageCount": 103,
+  "localHeroImageNote": "Local Canvas/Pillow QA images have zero API cost; the two Qwen raw pixel-art edits are tracked as provider requests, not local heroes.",
+  "latestAuthorizedGeneration": {
+    "authorization": "可以的，开始生成两件衣服的pixel。尤其要注意黑色夹克的生成",
+    "model": "qwen-image-2.1-turbo",
+    "submitted": 2,
+    "successful": 2,
+    "failed": 0,
+    "estimatedIncrementCNY": 0.2,
+    "requestIds": [
+      "bb5661b9-7411-9e1a-a3f4-13d62e955935",
+      "3410985e-9968-91ee-99c5-acf00a603203"
+    ],
+    "records": [
+      "pixel_generation_review/replacements_round3/records/black_moto_jacket.json",
+      "pixel_generation_review/replacements_round3/records/pink_long_sleeve_top.json"
+    ],
+    "note": "Only these two image requests were made after explicit user approval; no retries and no realistic-model calls."
+  }
+}

@@ -1,0 +1,507 @@
+{
+  "accessoryToggle": [
+    {
+      "city": "北京",
+      "runId": "20261220_164107_62c44d",
+      "requested": false,
+      "responseFlag": false,
+      "accessories": [],
+      "bags": [
+        "奶白 Prada 手提包"
+      ],
+      "items": [
+        "雾蓝麻花针织衫",
+        "棕色喇叭裤",
+        "白色毛领短款羽绒服",
+        "黑色厚底高帮靴",
+        "奶白 Prada 手提包"
+      ],
+      "collageUrl": "/outputs/20261220_164107_62c44d/collage.png",
+      "collageError": null,
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true
+    },
+    {
+      "city": "深圳",
+      "runId": "20261220_164107_f70fba",
+      "requested": false,
+      "responseFlag": false,
+      "accessories": [],
+      "bags": [
+        "奶白 Prada 手提包"
+      ],
+      "items": [
+        "雾蓝麻花针织衫",
+        "白色阔腿裤",
+        "米色针织开衫",
+        "湖蓝高帮帆布鞋",
+        "奶白 Prada 手提包"
+      ],
+      "collageUrl": "/outputs/20261220_164107_f70fba/collage.png",
+      "collageError": null,
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true
+    },
+    {
+      "city": "三亚",
+      "runId": "20261220_164107_91bf69",
+      "requested": false,
+      "responseFlag": false,
+      "accessories": [],
+      "bags": [
+        "奶白 Prada 手提包"
+      ],
+      "items": [
+        "粉色细条纹吊带",
+        "白色百褶短裙",
+        "米色针织开衫",
+        "水钻扣高跟鞋",
+        "奶白 Prada 手提包"
+      ],
+      "collageUrl": "/outputs/20261220_164107_91bf69/collage.png",
+      "collageError": null,
+      "responseModel": "qwen3.8-flash",
+      "parseCacheHit": true
+    },
+    {
+      "conflictStatus": 400,
+      "detail": "已关闭配饰开关，请取消配饰锁定或重新打开“加入配饰”。"
+    }
+  ],
+  "lockSwitch": [
+    {
+      "lock": "pink_camisole",
+      "runs": [
+        {
+          "runId": "20261220_164108_6e3031",
+          "items": [
+            "粉色细条纹吊带",
+            "炭灰微喇牛仔裤",
+            "亮面蝴蝶结玛丽珍",
+            "湖青帆布托特包",
+            "银水滴吊坠细链"
+          ],
+          "ids": [
+            "pink_camisole",
+            "flared_jeans",
+            "mary_janes",
+            "teal_tote_bag",
+            "silver_pendant_necklace"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 5,
+            "attempt": 0,
+            "poolIndex": 5,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "913cd6b9091dd7c1"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164110_be70ec",
+          "items": [
+            "粉色细条纹吊带",
+            "炭灰微喇牛仔裤",
+            "湖蓝高帮帆布鞋",
+            "奶白 Prada 手提包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "pink_camisole",
+            "flared_jeans",
+            "blue_high_tops",
+            "prada_handbag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 5,
+            "attempt": 1,
+            "poolIndex": 6,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "913cd6b9091dd7c1"
+          },
+          "lockedPresent": true
+        }
+      ]
+    },
+    {
+      "lock": "mint_square_neck_top",
+      "runs": [
+        {
+          "runId": "20261220_164110_f70c1c",
+          "items": [
+            "薄荷方领短袖",
+            "炭灰微喇牛仔裤",
+            "亮面蝴蝶结玛丽珍",
+            "湖青帆布托特包",
+            "银水滴吊坠细链"
+          ],
+          "ids": [
+            "mint_square_neck_top",
+            "flared_jeans",
+            "mary_janes",
+            "teal_tote_bag",
+            "silver_pendant_necklace"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 5,
+            "attempt": 0,
+            "poolIndex": 5,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "04b601b5b9a9d4d2"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164110_a90ade",
+          "items": [
+            "薄荷方领短袖",
+            "炭灰微喇牛仔裤",
+            "湖蓝高帮帆布鞋",
+            "奶白 Prada 手提包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "mint_square_neck_top",
+            "flared_jeans",
+            "blue_high_tops",
+            "prada_handbag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 5,
+            "attempt": 1,
+            "poolIndex": 6,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "04b601b5b9a9d4d2"
+          },
+          "lockedPresent": true
+        }
+      ]
+    },
+    {
+      "lock": "white_offshoulder_top",
+      "runs": [
+        {
+          "runId": "20261220_164110_9e1860",
+          "items": [
+            "奶白蕾丝一字肩",
+            "炭灰微喇牛仔裤",
+            "米色针织开衫",
+            "亮面蝴蝶结玛丽珍",
+            "奶白 Prada 手提包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "white_offshoulder_top",
+            "flared_jeans",
+            "beige_knit_cardigan",
+            "mary_janes",
+            "prada_handbag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 2,
+            "attempt": 0,
+            "poolIndex": 2,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "671e7635c89393dd"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164111_4979ac",
+          "items": [
+            "奶白蕾丝一字肩",
+            "炭灰微喇牛仔裤",
+            "湖蓝高帮帆布鞋",
+            "湖青帆布托特包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "white_offshoulder_top",
+            "flared_jeans",
+            "blue_high_tops",
+            "teal_tote_bag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 2,
+            "attempt": 1,
+            "poolIndex": 3,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "671e7635c89393dd"
+          },
+          "lockedPresent": true
+        }
+      ]
+    },
+    {
+      "lock": "pink_long_sleeve_top",
+      "runs": [
+        {
+          "runId": "20261220_164111_af38f9",
+          "items": [
+            "粉色长袖吊带上衣",
+            "炭灰微喇牛仔裤",
+            "米色针织开衫",
+            "湖蓝高帮帆布鞋",
+            "湖青帆布托特包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "pink_long_sleeve_top",
+            "flared_jeans",
+            "beige_knit_cardigan",
+            "blue_high_tops",
+            "teal_tote_bag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 0,
+            "attempt": 0,
+            "poolIndex": 0,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "ea1fb5b5fff62e40"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164111_dce49c",
+          "items": [
+            "粉色长袖吊带上衣",
+            "炭灰微喇牛仔裤",
+            "黑色机车夹克",
+            "水钻扣高跟鞋",
+            "湖青帆布托特包",
+            "银水滴吊坠细链"
+          ],
+          "ids": [
+            "pink_long_sleeve_top",
+            "flared_jeans",
+            "black_moto_jacket",
+            "rhinestone_pumps",
+            "teal_tote_bag",
+            "silver_pendant_necklace"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 0,
+            "attempt": 1,
+            "poolIndex": 1,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "ea1fb5b5fff62e40"
+          },
+          "lockedPresent": true
+        }
+      ]
+    },
+    {
+      "lock": "black_star_long_sleeve",
+      "runs": [
+        {
+          "runId": "20261220_164111_61244a",
+          "items": [
+            "星点黑长袖T恤",
+            "炭灰微喇牛仔裤",
+            "水钻扣高跟鞋",
+            "奶白 Prada 手提包",
+            "心形蓝晶耳环"
+          ],
+          "ids": [
+            "black_star_long_sleeve",
+            "flared_jeans",
+            "rhinestone_pumps",
+            "prada_handbag",
+            "heart_earrings"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 4,
+            "attempt": 0,
+            "poolIndex": 4,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "e82fee1e0f668b01"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164111_4430ba",
+          "items": [
+            "星点黑长袖T恤",
+            "炭灰微喇牛仔裤",
+            "亮面蝴蝶结玛丽珍",
+            "湖青帆布托特包",
+            "银水滴吊坠细链"
+          ],
+          "ids": [
+            "black_star_long_sleeve",
+            "flared_jeans",
+            "mary_janes",
+            "teal_tote_bag",
+            "silver_pendant_necklace"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 4,
+            "attempt": 1,
+            "poolIndex": 5,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "e82fee1e0f668b01"
+          },
+          "lockedPresent": true
+        }
+      ]
+    },
+    {
+      "lock": "beige_knit_cardigan",
+      "runs": [
+        {
+          "runId": "20261220_164112_0a4e6a",
+          "items": [
+            "薄荷方领短袖",
+            "炭灰微喇牛仔裤",
+            "米色针织开衫",
+            "湖蓝高帮帆布鞋",
+            "湖青帆布托特包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "mint_square_neck_top",
+            "flared_jeans",
+            "beige_knit_cardigan",
+            "blue_high_tops",
+            "teal_tote_bag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 0,
+            "attempt": 0,
+            "poolIndex": 0,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "aaa51aaf79bdb427"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164112_451456",
+          "items": [
+            "粉色长袖吊带上衣",
+            "炭灰微喇牛仔裤",
+            "米色针织开衫",
+            "水钻扣高跟鞋",
+            "湖青帆布托特包",
+            "银水滴吊坠细链"
+          ],
+          "ids": [
+            "pink_long_sleeve_top",
+            "flared_jeans",
+            "beige_knit_cardigan",
+            "rhinestone_pumps",
+            "teal_tote_bag",
+            "silver_pendant_necklace"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 0,
+            "attempt": 1,
+            "poolIndex": 1,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "aaa51aaf79bdb427"
+          },
+          "lockedPresent": true
+        }
+      ]
+    },
+    {
+      "lock": "prada_handbag",
+      "runs": [
+        {
+          "runId": "20261220_164112_1c709c",
+          "items": [
+            "粉色长袖吊带上衣",
+            "炭灰微喇牛仔裤",
+            "黑色机车夹克",
+            "水钻扣高跟鞋",
+            "奶白 Prada 手提包",
+            "银水滴吊坠细链"
+          ],
+          "ids": [
+            "pink_long_sleeve_top",
+            "flared_jeans",
+            "black_moto_jacket",
+            "rhinestone_pumps",
+            "prada_handbag",
+            "silver_pendant_necklace"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 1,
+            "attempt": 0,
+            "poolIndex": 1,
+            "anchorAwareOffset": true,
+            "attemptNumber": 1,
+            "requestKey": "ec8dceabecfe1037"
+          },
+          "lockedPresent": true
+        },
+        {
+          "runId": "20261220_164112_4f4247",
+          "items": [
+            "星点黑长袖T恤",
+            "炭灰微喇牛仔裤",
+            "米色针织开衫",
+            "亮面蝴蝶结玛丽珍",
+            "奶白 Prada 手提包",
+            "浅蓝色蝴蝶结丝带"
+          ],
+          "ids": [
+            "black_star_long_sleeve",
+            "flared_jeans",
+            "beige_knit_cardigan",
+            "mary_janes",
+            "prada_handbag",
+            "blue_ribbon_hair_accessory"
+          ],
+          "rotation": {
+            "poolSize": 8,
+            "offset": 1,
+            "attempt": 1,
+            "poolIndex": 2,
+            "anchorAwareOffset": true,
+            "attemptNumber": 2,
+            "requestKey": "ec8dceabecfe1037"
+          },
+          "lockedPresent": true
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "toggledOffAllNoAccessory": true,
+    "conflictRejected400": true,
+    "lockVariants": 11,
+    "runs": 14,
+    "lockPresentEveryRun": true
+  }
+}

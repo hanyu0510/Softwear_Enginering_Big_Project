@@ -1,0 +1,222 @@
+{
+  "rule": "one fixed shared body silhouette per base (only head/hair differs); one shared transparent texture path for every garment and bag on all three bases",
+  "rendererUsesBakedClothes": false,
+  "avatarBody": "generated_pixel/avatars/{A,B,C}.png: original v3 avatars with same body-only hip/leg edit; pixel-identical y>=400",
+  "avatarEdit": {
+    "editedPixelsPerBase": 6289,
+    "editYMin": 393,
+    "editYMax": 928,
+    "sameEditAppliedTo": [
+      "A",
+      "B",
+      "C"
+    ],
+    "rule": "one body artwork + original A/B/C head/hair only"
+  },
+  "clothingAndBags": [
+    {
+      "id": "pink_camisole",
+      "category": "tops",
+      "textureRef": "assets/clothes/A/top_pink_camisole.png",
+      "sha256": [
+        "4b74b6843185b0e2086004af19dbd03720fbd766450dee4a08121fe38db7b851"
+      ]
+    },
+    {
+      "id": "blue_knit_sweater",
+      "category": "tops",
+      "textureRef": "assets/clothes/A/top_blue_knit_sweater.png",
+      "sha256": [
+        "d3b4f2cf17bd0a8fc06febd7b31763cc6656274872dea708d84ca7c3c614ead8"
+      ]
+    },
+    {
+      "id": "white_offshoulder_top",
+      "category": "tops",
+      "textureRef": "assets/clothes/A/top_white_offshoulder.png",
+      "sha256": [
+        "d8f078c77b9ac625c6d838b7a56b57562cb3a1b723e5f1c64011ae337ddea5fd"
+      ]
+    },
+    {
+      "id": "mint_square_neck_top",
+      "category": "tops",
+      "textureRef": "assets/clothes/A/top_mint_square_neck.png",
+      "sha256": [
+        "361594129430a5724b6e0f5a427ace29a70e618a9ece5aa25b0e52b5b49e45ca"
+      ]
+    },
+    {
+      "id": "black_star_long_sleeve",
+      "category": "tops",
+      "textureRef": "generated/top_textures/black_star_long_sleeve.png",
+      "sha256": [
+        "516e82172ca737abcb7b1aece5364593112097ebc0208bf2fb76eead8bb0aaef"
+      ]
+    },
+    {
+      "id": "white_turtleneck",
+      "category": "tops",
+      "textureRef": "generated/top_textures/white_turtleneck.png",
+      "sha256": [
+        "b83179c431354e997b40d05592d905af727979a1c88c226eb750a7d97a209f36"
+      ]
+    },
+    {
+      "id": "white_long_sleeve_shirt",
+      "category": "tops",
+      "textureRef": "generated/top_textures/white_long_sleeve_shirt.png",
+      "sha256": [
+        "2ba0ec7c595698ca927e33c53c5e96be6e7ad8655325c64f21068c1ef761db25"
+      ]
+    },
+    {
+      "id": "pink_long_sleeve_top",
+      "category": "tops",
+      "textureRef": "generated/top_textures/pink_long_sleeve_top.png",
+      "sha256": [
+        "c9ca4ef1ad386c5e2f052522512548b63cf842bb3eb95eb7cb37402c390afca9"
+      ]
+    },
+    {
+      "id": "flared_jeans",
+      "category": "bottoms",
+      "textureRef": "assets/clothes/A/bottom_flared_jeans.png",
+      "sha256": [
+        "2ad0b51e783293ead78cc349b64b819ec80d0217c7ddc6f223b6af6ceb507bf5"
+      ]
+    },
+    {
+      "id": "cargo_pants",
+      "category": "bottoms",
+      "textureRef": "assets/clothes/A/bottom_cargo_pants.png",
+      "sha256": [
+        "f8a3b3e3924726ca1c35512fcf128fb43de38f408d614a4b2d3194ca0437b68b"
+      ]
+    },
+    {
+      "id": "beige_pencil_skirt",
+      "category": "bottoms",
+      "textureRef": "assets/clothes/A/bottom_beige_pencil_skirt.png",
+      "sha256": [
+        "4edd036fc7d7c8b5f61868bf098f56713a3b0dbffc06c5426ae72bb05a34e006"
+      ]
+    },
+    {
+      "id": "washed_denim_shorts",
+      "category": "bottoms",
+      "textureRef": "assets/clothes/A/bottom_washed_denim_shorts.png",
+      "sha256": [
+        "8077306a721bb458b8d0064813ce9e7000b4e2e36b75f7ddac2f6acd1b5d9e67"
+      ]
+    },
+    {
+      "id": "white_pleated_skirt",
+      "category": "bottoms",
+      "textureRef": "generated/bottoms/A/white_pleated_skirt.png",
+      "sha256": [
+        "f30610b18e1f122f16ffbd71335f3c06347b210a0528f0177465f0048d2f55ad"
+      ]
+    },
+    {
+      "id": "brown_flared_pants",
+      "category": "bottoms",
+      "textureRef": "generated/bottoms/A/brown_flared_pants.png",
+      "sha256": [
+        "6428385c5c0364d1f0b90774a7f13117b95c7b30cd78e6f0fcc82cc3e1075d98"
+      ]
+    },
+    {
+      "id": "white_wide_leg_pants",
+      "category": "bottoms",
+      "textureRef": "generated/bottoms/A/white_wide_leg_pants.png",
+      "sha256": [
+        "4bdd60ac122bbaed515973e2448613551f8483bbe61d89406ab17d4af37dcea5"
+      ]
+    },
+    {
+      "id": "beige_knit_cardigan",
+      "category": "outerwear",
+      "textureRef": "generated/outerwear/A/beige_knit_cardigan.png",
+      "sha256": [
+        "ea6b55d459f46b8545b5fa958d6bf5fb3449962c4c36d7fd1411389255c71f30"
+      ]
+    },
+    {
+      "id": "brown_leather_jacket",
+      "category": "outerwear",
+      "textureRef": "generated/outerwear/A/brown_leather_jacket.png",
+      "sha256": [
+        "60bc8b1dfe2e92d8bacad4bce5d353e1dd378418036759be65e518a86b07502c"
+      ]
+    },
+    {
+      "id": "white_puffer_jacket",
+      "category": "outerwear",
+      "textureRef": "generated/outerwear/A/white_puffer_jacket.png",
+      "sha256": [
+        "5f63369d45ee6d519b84e7d7e095aa508a44d40e6a23c18955eec16d92d2e4d0"
+      ]
+    },
+    {
+      "id": "black_moto_jacket",
+      "category": "outerwear",
+      "textureRef": "generated/outerwear/A/black_moto_jacket.png",
+      "sha256": [
+        "87e278d21b32b173f9f51541154ac5c061c42c367f4b879ca91c1528a4a81eab"
+      ]
+    },
+    {
+      "id": "platform_boots",
+      "category": "shoes",
+      "textureRef": "assets/clothes/A/shoes_platform_boots.png",
+      "sha256": [
+        "7b5864dd8d2b6c3e0e6135df325665409623d2f5decd8924e062239a858a8137"
+      ]
+    },
+    {
+      "id": "mary_janes",
+      "category": "shoes",
+      "textureRef": "assets/clothes/A/shoes_mary_janes.png",
+      "sha256": [
+        "45d4c41ab8de5659648dcc24c8f7019edda6d75876b901891b142dd5f1dee383"
+      ]
+    },
+    {
+      "id": "blue_high_tops",
+      "category": "shoes",
+      "textureRef": "assets/clothes/A/shoes_blue_high_tops.png",
+      "sha256": [
+        "6c3a67547ed229d4eb1b95357bc18895d75b381e740de0b3ec38c9c538106058"
+      ]
+    },
+    {
+      "id": "rhinestone_pumps",
+      "category": "shoes",
+      "textureRef": "generated/shoes/A/rhinestone_pumps.png",
+      "sha256": [
+        "853fab6d0289cc164367248deb30aebe1ec0d0fa32030589299188f9aa06d65e"
+      ]
+    },
+    {
+      "id": "teal_tote_bag",
+      "category": "accessories",
+      "textureRef": [
+        "assets/accessories/A/teal_tote_bag.png"
+      ],
+      "sha256": [
+        "c92b2814edb7307b22ad7bfa5d8199e54fbf167318e5e1a98e26bbd0e96403d1"
+      ]
+    },
+    {
+      "id": "prada_handbag",
+      "category": "accessories",
+      "textureRef": [
+        "generated/accessories/A/prada_handbag.png"
+      ],
+      "sha256": [
+        "6fa9d2af1e878699eb6dc6760b07d1f39e0e993fdbc453ea2d3a01b838aa7fe9"
+      ]
+    }
+  ]
+}
