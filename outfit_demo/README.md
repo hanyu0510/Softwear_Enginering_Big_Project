@@ -1,6 +1,14 @@
-# 衣搭 YIDA · 独立 32 件胶囊衣橱穿搭演示
+# 衣搭 YIDA · 独立 43 件胶囊衣橱穿搭演示
 
-这是主仓库中的独立全流程 demo：输入场景、风格、城市、日期和锁定单品 → `qwen3.8-flash` 解析意图 → 本地风格/配色/材质/场合策略选款 → 单品拼贴 → Canvas A/B/C 换装游戏 → 可选真人试穿。它只使用本目录的 32 件胶囊衣橱，不接入登录、社区、私信或正式衣橱数据库。
+这是主仓库中的独立全流程 demo：输入场景、风格、城市、日期和锁定单品 → `qwen3.8-flash` 解析意图 → 本地风格/配色/材质/场合策略选款 → 单品拼贴 → Canvas A/B/C 换装游戏 → 可选真人试穿。它只使用本目录的 **43 件胶囊衣橱**（32 件既有 + 11 件 Wardrobe Expansion Round 1 新增），不接入登录、社区、私信或正式衣橱数据库。
+
+> **2026-12-20 合并更新：** 用户授权的一轮 pixel 生成恰好调用 `qwen-image-2.1-turbo` 11 次（每件 n=1、11/11 成功、0 重试），随后本地抠成透明 RGBA 并接入 33–43 号：灰色斜肩褶皱短袖、驼色麂皮腰带A字短裙、浅粉色修身短袖T、法式斜戴草编蝴蝶结帽、白色小马标低帮板鞋、绿白格纹抽绳短裙、橄榄绿铆钉堆堆靴、迷彩字母印花及膝短裤、黑色哥特字母十字无袖背心、黑白三条纹贝壳头板鞋、深棕色 COACH 复古手提包（仅短提手）。新增素材在 `generated_pixel/{top_textures,bottoms/A,shoes/A,accessories/A}` 与 `assets/items/`；`generated_pixel/manifest.json` 新增 `wardrobeExpansionRound1` 小节。合并操作本身没有调用模型 API。
+>
+> **Round-2 贴合修正（0 API）：** 36 草帽透明层整体上移 12px，不再遮眼；37 白板鞋、42 黑板鞋改用原始响应中完整脚踝+鞋+自然阴影的羽化局部补丁，鞋口与鞋底自然包住脚，不再露出旧脚趾。其他 8 件与旧 32 件未变；修正后浏览器 QA 和全量 e2e 再次通过。
+>
+> **39 号橄榄绿铆钉堆堆靴专属规则：** 它是唯一在裤装之后渲染的鞋履；穿它时不显示任何长裤类下装（自动收起当前长裤、禁用长裤选项），裙子/短裤仍可搭配。换下靴子后长裤恢复可选，其他鞋仍位于裤下。数据由 `pixel_catalog.json` 的 `layerPolicy=above-pants-exclusive` / `garmentType=pants` 驱动。
+>
+> **B/C 长发前景修正（0 API）：** 新增 `generated_pixel/hair_overlays/{B,C}_hair_foreground.png`，用各底模原生长发像素做成透明前景层，在所有上衣/外套之后、配饰之前绘制，避免共享透明上衣盖住 B/C 的长发。B/C × 11件ready上衣 + 4件外套共30组合逐像素验收通过；A短发无需加层。manifest `foregroundHairFix` 存档。
 
 > **风格优先 v4.0**：推荐先看风格、配色、材质与场合。天气只做底层可行性校验，并在理由末尾简短提一次；正常结果不再显示“天气硬约束”标签或连续天气 tips。
 
@@ -56,9 +64,10 @@ Set-Location .\outfit_demo
 - **关闭配饰**：右上留白，包在中部右列、鞋在最下；锁定多配饰在右上框内排成一组。
 - `collage_layout.py` 的 `compose_editorial` 按原比例 contain 不拉伸，输出768×1024；每个新run保存 `collageLayout` 和 `collageGeometry`。`rebuild_editorial_collages.py` 可本地重组已保存的 style-first 拼贴（零模型调用）。
 
-### 5. 32件衣橱与三底模统一结构
+### 5. 43件衣橱与三底模统一结构
 - 08 粉色长袖吊带上衣、19 黑色机车夹克（Qwen生成像素后本地抠透明纹理）、25 奶白 Prada手提包（用户参考照片本地抠图像素化）已替换旧棕卫衣/粉风衣/银包。
-- 8件上装、25件服装/包袋在A/B/C下引用同一路径且字节相同；没有按底模烘焙整身衣服。A/B/C仅头脸发型不同，共享胯腿轮廓修正。
+- 11件上装、35件服装/包袋在A/B/C下引用同一路径且字节相同；没有按底模烘焙整身衣服。A/B/C仅头脸发型不同，共享胯腿轮廓修正。
+- 33–43号新增11件与旧32件合计43/43可换装；每件新增仅一张原始生成响应，经本地抠图后的透明纹理同时用于A/B/C，旧素材/旧catalog条目/旧manifest字段保持不变。
 - 还有已修复的白色高领/白衬衫放大、黑色长袖恢复 `Acne Studios STOCKHOLM 1996` 字样、开衫只放大肩臂且袖口对齐手、风衣已替换机车夹克等。
 - 原始v3目录只读；本仓库在 `vendor/pixel_dressup_v3` 仅收运行时用到的36个透明原图层、妆容mask与catalog；完整生成/调试资产不作为运行依赖。
 
@@ -71,9 +80,9 @@ Set-Location .\outfit_demo
 | `collage_layout.py` | 新拼贴方位；`rebuild_editorial_collages.py` 本地重组已保存style-first run |
 | `realistic_focused.py` | demo自带的真人模特组合sheet/提示词本地依赖，避免依赖主仓库未跟踪文件 |
 | `static/` | 原生HTML/CSS/JS：推荐界面、配饰开关、Canvas换装、真人按钮 |
-| `data/` | `wardrobe.json` 32件、合并 `pixel_catalog.json`、旋转计数（已重置）、golden标记 |
-| `assets/items/` | 32张真实/参考商品图（本地demo输入素材） |
-| `generated_pixel/` | 共享透明纹理与底模、manifest；25件游戏用素材 |
+| `data/` | `wardrobe.json` 43件、合并 `pixel_catalog.json`、旋转计数（已重置）、golden标记 |
+| `assets/items/` | 43张真实/参考商品图（本地demo输入素材） |
+| `generated_pixel/` | 共享透明纹理与底模、manifest；43件游戏用素材（旧32 + 新增11） |
 | `vendor/pixel_dressup_v3/` | runtime用原版A透明衣物/饰品层、妆容mask；原始素材不修改 |
 | `pixel_generation_review/` | 两件授权生成的原始图、提示、成功记录及历史生成审计（不自动调用） |
 | `review/` | 最终精简证据：36次矩阵、锁定/配饰对照、UI实拍、拼贴预览、哈希与费用审计 |

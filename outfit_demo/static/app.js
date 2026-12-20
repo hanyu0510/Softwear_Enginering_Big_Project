@@ -104,8 +104,23 @@
     for (const id of ['swapTop', 'swapBottom', 'swapShoes', 'swapOuterwear', 'swapAccessory', 'swapBag']) {
       $('#' + id).addEventListener('change', event => {
         const slot = { swapTop: 'top', swapBottom: 'bottom', swapShoes: 'shoes', swapOuterwear: 'outerwear', swapAccessory: 'accessory', swapBag: 'bag' }[id]
+        const previousBottom = app.game.bottom
         app.game[slot] = event.target.value || null
+        let bootsNotice = ''
+        // 专属规则：橄榄绿铆钉堆堆靴是唯一渲染在裤装之上的鞋履；穿着它时
+        // 长裤不能露出/叠选。裙子、短裤仍可正常搭配。
+        if (isOverPantsBoots(app.game.shoes) && isPantsBottom(app.game.bottom)) {
+          if (slot === 'shoes') {
+            app.game.bottom = null
+            bootsNotice = '铆钉靴专属规则：已自动取下长裤；换下靴子后可重新选择长裤。'
+          } else {
+            app.game.bottom = previousBottom && !isPantsBottom(previousBottom) ? previousBottom : null
+            bootsNotice = '穿橄榄绿铆钉堆堆靴时不能叠穿长裤；裙子、短裤仍可搭配。'
+          }
+        }
+        if (slot === 'shoes') refillGameSelects()
         syncGame()
+        if (bootsNotice) toast(bootsNotice)
       })
     }
     $$('[data-realistic-mode]').forEach(button => button.addEventListener('click', () => setRealisticMode(button.dataset.realisticMode)))
@@ -192,7 +207,7 @@
     $('#loadingState').classList.remove('hidden')
     const steps = [
       ['正在读懂你的风格小愿望…', 'Qwen 解析场景、风格和情绪词；接着先看风格、配色、材质与场合。'],
-      ['正在翻找 32 件衣橱做造型…', '风格优先选款并检查冷热是否合理，天气只做辅助可行性校验。'],
+      ['正在翻找 43 件衣橱做造型…', '风格优先选款并检查冷热是否合理，天气只做辅助可行性校验。'],
       ['正在把选中的单品排成拼贴…', '真实照片本地合成，不调用图像模型。'],
     ]
     const started = Date.now()
@@ -399,6 +414,14 @@
     return app.wardrobe.filter(item => item.pixel_ready && item.category === map[slot] && supportsBase(item, app.pixelBase))
   }
 
+  function isOverPantsBoots(shoesId) {
+    return !!shoesId && app.pixel.shoes.some(item => item.id === shoesId && item.layerPolicy === 'above-pants-exclusive')
+  }
+
+  function isPantsBottom(bottomId) {
+    return !!bottomId && app.pixel.bottoms.some(item => item.id === bottomId && item.garmentType === 'pants')
+  }
+
   function supportsBase(item, base) {
     const bases = item.pixel_ready_bases || ['A', 'B', 'C']
     return bases.includes(base)
@@ -472,7 +495,7 @@
     renderMakeupChoices()
     refillGameSelects()
     syncGame()
-    toast(`已切换到底模 ${baseId}，32 件服装仍可继续换搭。`)
+    toast(`已切换到底模 ${baseId}，43 件服装仍可继续换搭。`)
   }
 
   function refillGameSelects() {
@@ -499,6 +522,10 @@
       const option = document.createElement('option')
       option.value = item.id
       option.textContent = item.name
+      if (slot === 'bottom' && isOverPantsBoots(app.game?.shoes) && isPantsBottom(item.id)) {
+        option.disabled = true
+        option.title = '穿橄榄绿铆钉堆堆靴时不显示长裤；请换下靴子或改选裙子/短裤'
+      }
       select.append(option)
     }
     select.value = options.some(item => item.id === current) ? current : ''
@@ -515,6 +542,8 @@
       else if (['shoes', 'outerwear', 'accessory', 'bag'].includes(item.category)) initial[item.category] = item.id
       else unsupported.push(item)
     }
+    // 推荐结果若同时含铆钉靴与长裤，按专属规则不显示长裤。
+    if (isOverPantsBoots(initial.shoes) && isPantsBottom(initial.bottom)) initial.bottom = null
     app.initialGame = { ...initial }
     app.game = { ...initial }
     app.gameUnsupported = unsupported
@@ -553,6 +582,9 @@
     if (missing) {
       const names = app.gameUnsupported.map(item => item.name).join('、')
       note += `<span class="note-warn">待补游戏图层：${esc(names)}。不会用旧素材替代。</span>`
+    }
+    if (isOverPantsBoots(app.game.shoes)) {
+      note += '<span class="note-warn">橄榄绿铆钉堆堆靴为专属叠层：它是唯一画在裤装之上的鞋履；穿这双靴子时不显示长裤（已自动收起长裤，裙子/短裤仍可搭配）。</span>'
     }
     $('#gameNote').innerHTML = note
     drawGame()
@@ -599,15 +631,24 @@
     const sequence = []
     // Fixed avatar + clothing textures:
     // one shared body/head bitmap -> shoes -> bottoms -> the SAME transparent
-    // top texture for every base -> outerwear -> accessories. There are no
-    // per-base baked clothes; A/B/C changes only the avatar head/hair bitmap.
+    // top texture for every base -> outerwear -> B/C foreground hair -> accessories.
+    // There are no per-base baked clothes; A/B/C changes only the avatar head/hair bitmap.
     // Shared canonical body silhouette (hip/leg width corrected once for all
     // bases); only the upper head/hair pixels differ between A/B/C.
     sequence.push(`generated/avatars/${base}.png`)
-    if (shoes) sequence.push(shoes.layers[base])
-    if (bottom) sequence.push(bottom.layers[base])
+    const exclusiveAbovePantsBoots = !!shoes && shoes.layerPolicy === 'above-pants-exclusive'
+    const pantsHiddenByBoots = exclusiveAbovePantsBoots && !!bottom && bottom.garmentType === 'pants'
+    // 普通鞋履仍在裤装之下；唯一例外是橄榄绿铆钉堆堆靴，它在裤子之后绘制。
+    // 且穿着它时任何长裤层都被抑制，不会从靴筒两侧/裤脚处露出来。
+    if (shoes && !exclusiveAbovePantsBoots) sequence.push(shoes.layers[base])
+    if (bottom && !pantsHiddenByBoots) sequence.push(bottom.layers[base])
+    if (exclusiveAbovePantsBoots) sequence.push(shoes.layers[base])
     if (top) sequence.push(top.layers[base])
     if (outerwear) sequence.push(outerwear.layers[base])
+    // B/C 的长发会垂到肩/胸前：底模里的原生长发像素另存为透明前景层，
+    // 必须在所有上衣/外套之后恢复，否则会被共享透明上衣盖住。这里仅重放
+    // 同一底模原有的头发像素（不重画、不调色），A 短发不越过衣服故无此层。
+    if (base === 'B' || base === 'C') sequence.push(`generated/hair_overlays/${base}_hair_foreground.png`)
     for (const item of app.pixel.accessories) {
       if (item.group === '手链' && top && top.coversBracelet) continue
       if (selectedAccessories.some(selected => selected.id === item.id)) sequence.push(...item.layers[base])

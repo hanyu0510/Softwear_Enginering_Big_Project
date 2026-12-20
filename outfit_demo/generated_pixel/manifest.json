@@ -405,5 +405,495 @@
       "C"
     ],
     "rule": "one body artwork + original A/B/C head/hair only"
+  },
+  "wardrobeExpansionRound1": {
+    "version": "wardrobe-expansion-round1-20261220",
+    "status": "merged_into_runtime",
+    "authorization": "好的，现在开始生成一轮pixel，每一个单品只生成一张，控制API的调用",
+    "generation": {
+      "model": "qwen-image-2.1-turbo",
+      "seed": 20261220,
+      "imagesPerItem": 1,
+      "plannedRequests": 11,
+      "apiAttempts": 11,
+      "success": 11,
+      "failed": 0,
+      "automaticRetries": 0,
+      "sumElapsedSeconds": 77.21,
+      "recordsDir": "wardrobe_expansion_round4/pixel_generation_round1/records",
+      "rawDir": "wardrobe_expansion_round4/pixel_generation_round1/raw",
+      "generationSummary": "wardrobe_expansion_round4/pixel_generation_round1/generation_summary.json",
+      "generationAudit": "wardrobe_expansion_round4/pixel_generation_round1/generation_audit.json"
+    },
+    "localExtraction": {
+      "modelCalls": 0,
+      "networkCalls": 0,
+      "method": "raw-vs-base silhouette plus colour/fringe cleanup; RGB pixels straight from raw responses; RGBA 768x1024",
+      "extractor": "wardrobe_expansion_round4/scripts/extract_pixel_round1_layers.py",
+      "mergeScript": "wardrobe_expansion_round4/scripts/merge_pixel_round1_into_demo.py"
+    },
+    "items": [
+      {
+        "id": "gray_asymmetric_ruched_top",
+        "number": "33",
+        "name": "灰色斜肩褶皱短袖上衣",
+        "category": "tops",
+        "collection": "tops",
+        "layer": "generated_pixel/top_textures/gray_asymmetric_ruched_top.png",
+        "layerRef": "generated/top_textures/gray_asymmetric_ruched_top.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "b2ca1bfba7e7410d590144f97613c35783effae2fdfadf01074a89ecea9547ee",
+        "alphaPixels": 32122,
+        "bbox": [
+          290,
+          257,
+          475,
+          511
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/gray_asymmetric_ruched_top.png",
+        "generationProviderRequestId": "4af672d0-9978-9f72-8156-dd123c06103a",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "beige_belted_a_line_skirt",
+        "number": "34",
+        "name": "驼色麂皮腰带A字短裙",
+        "category": "bottoms",
+        "collection": "bottoms",
+        "layer": "generated_pixel/bottoms/A/beige_belted_a_line_skirt.png",
+        "layerRef": "generated/bottoms/A/beige_belted_a_line_skirt.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "95936be896dad66985d27f9b84d22bbbc53eca9abfe34f7fd47663532ec7f921",
+        "alphaPixels": 25306,
+        "bbox": [
+          280,
+          395,
+          483,
+          561
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/beige_belted_a_line_skirt.png",
+        "generationProviderRequestId": "3faf8530-1f5f-960e-8522-109796eb98b2",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "pale_pink_crewneck_tee",
+        "number": "35",
+        "name": "浅粉色修身短袖T恤",
+        "category": "tops",
+        "collection": "tops",
+        "layer": "generated_pixel/top_textures/pale_pink_crewneck_tee.png",
+        "layerRef": "generated/top_textures/pale_pink_crewneck_tee.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "add19198c7db951c16d72065e01b654dd55796ad9ed6cea208816ac3352aa4dc",
+        "alphaPixels": 24285,
+        "bbox": [
+          293,
+          250,
+          471,
+          457
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/pale_pink_crewneck_tee.png",
+        "generationProviderRequestId": "b21bf080-cf3d-9c4a-afe2-5b189be63394",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "straw_bow_sun_hat",
+        "number": "36",
+        "name": "草编蝴蝶结宽檐帽",
+        "category": "accessory",
+        "collection": "accessories",
+        "layer": "generated_pixel/accessories/A/straw_bow_sun_hat.png",
+        "layerRef": "generated/accessories/A/straw_bow_sun_hat.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "22dd58fbe6e90d2c2d6a2c187c617fb4ea0267384df434c531d72917dc387b61",
+        "alphaPixels": 19978,
+        "bbox": [
+          291,
+          30,
+          503,
+          190
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/straw_bow_sun_hat.png",
+        "generationProviderRequestId": "92845e54-5dd0-9151-97ae-a59fb8d05dcc",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "round2: same extracted RGBA layer translated dy=-12px (hat raise); no API",
+        "fitFixRound2": {
+          "revision": "round2-20261220-hat-raise",
+          "operation": "translate same extracted RGBA layer up 12px on shared canvas; no resize/redraw/API",
+          "reason": "用户反馈草帽有点遮眼睛；上移后 A/B/C 两眼露出，帽冠仍贴合头顶。",
+          "oldBBox": [
+            291,
+            42,
+            503,
+            202
+          ],
+          "newBBox": [
+            291,
+            30,
+            503,
+            190
+          ]
+        },
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "white_pony_sneakers",
+        "number": "37",
+        "name": "白色小马标低帮板鞋",
+        "category": "shoes",
+        "collection": "shoes",
+        "layer": "generated_pixel/shoes/A/white_pony_sneakers.png",
+        "layerRef": "generated/shoes/A/white_pony_sneakers.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "af31ceea748a4734e968b46d223c49bba4fee696ab986868ff5fe2cce8c97acf",
+        "alphaPixels": 37060,
+        "bbox": [
+          268,
+          820,
+          486,
+          990
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/white_pony_sneakers.png",
+        "generationProviderRequestId": "d310f080-e3b0-9bd2-a263-266b44b6ed9e",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "round2: raw ankles+shoes used as a feathered local lower-leg patch with backdrop normalized to base bg; no API",
+        "fitFixRound2": {
+          "revision": "round2-20261220-lowerleg-shoe-feathered-patch",
+          "operation": "use raw response's intact ankles+shoes+shadow as a feathered local patch; normalize raw backdrop to canonical base bg; erase leftover base toes under raw background",
+          "reason": "用户反馈鞋子和脚部不贴合；shoe-only alpha 露出旧脚趾。整段 raw 小腿/鞋局部补丁后脚踝自然进入鞋口、鞋底完整包脚。",
+          "patchRect": [
+            268,
+            820,
+            486,
+            990
+          ],
+          "topFeatherRows": 14,
+          "alphaPixels": 37060,
+          "apiCalls": 0
+        },
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "green_gingham_tie_skirt",
+        "number": "38",
+        "name": "绿白格纹抽绳短裙",
+        "category": "bottoms",
+        "collection": "bottoms",
+        "layer": "generated_pixel/bottoms/A/green_gingham_tie_skirt.png",
+        "layerRef": "generated/bottoms/A/green_gingham_tie_skirt.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "7546596a6f9b26393c95dc6b5ea929c0c6bf0b6118866d784746a7d865328bde",
+        "alphaPixels": 23336,
+        "bbox": [
+          275,
+          403,
+          488,
+          561
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/green_gingham_tie_skirt.png",
+        "generationProviderRequestId": "e6020135-1084-986a-a427-980d0fcf2497",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "olive_studded_slouch_boots",
+        "number": "39",
+        "name": "橄榄绿铆钉堆堆靴",
+        "category": "shoes",
+        "collection": "shoes",
+        "layer": "generated_pixel/shoes/A/olive_studded_slouch_boots.png",
+        "layerRef": "generated/shoes/A/olive_studded_slouch_boots.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "36afe3ba4a5ebecccbd7f6d805bd2d7bce5522e038f5df15f506d3465f33b3e6",
+        "alphaPixels": 31943,
+        "bbox": [
+          288,
+          728,
+          481,
+          962
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/olive_studded_slouch_boots.png",
+        "generationProviderRequestId": "5823edff-698c-95a0-9d84-231bf6f0c4ec",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "camo_graphic_knee_shorts",
+        "number": "40",
+        "name": "迷彩字母印花及膝短裤",
+        "category": "bottoms",
+        "collection": "bottoms",
+        "layer": "generated_pixel/bottoms/A/camo_graphic_knee_shorts.png",
+        "layerRef": "generated/bottoms/A/camo_graphic_knee_shorts.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "ba3cc4daac76f22a806290d50dd44918bdf4406e8684911b8bca6e09eafbd4a8",
+        "alphaPixels": 53248,
+        "bbox": [
+          269,
+          412,
+          501,
+          706
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/camo_graphic_knee_shorts.png",
+        "generationProviderRequestId": "64fe7f10-e9d4-9e9c-a3dc-b5a5bab76ab6",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "black_gothic_cross_tank",
+        "number": "41",
+        "name": "黑色哥特字母十字无袖背心",
+        "category": "tops",
+        "collection": "tops",
+        "layer": "generated_pixel/top_textures/black_gothic_cross_tank.png",
+        "layerRef": "generated/top_textures/black_gothic_cross_tank.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "5cca834727b49669826a6924993489aee4f6cd7f2451396cecd27449c378f6f8",
+        "alphaPixels": 31343,
+        "bbox": [
+          298,
+          230,
+          466,
+          511
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/black_gothic_cross_tank.png",
+        "generationProviderRequestId": "b74bdaee-48c3-94c1-bc37-f2f80a7ab6c7",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "black_striped_shell_sneakers",
+        "number": "42",
+        "name": "黑白三条纹贝壳头板鞋",
+        "category": "shoes",
+        "collection": "shoes",
+        "layer": "generated_pixel/shoes/A/black_striped_shell_sneakers.png",
+        "layerRef": "generated/shoes/A/black_striped_shell_sneakers.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "22353e9520c3e6060ee0e63a342ffa9555400a2476ff2679ce30f4e96b6151a2",
+        "alphaPixels": 37060,
+        "bbox": [
+          268,
+          820,
+          486,
+          990
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/black_striped_shell_sneakers.png",
+        "generationProviderRequestId": "2a1810cf-197b-9636-8b1e-0aee9bdf69db",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "round2: raw ankles+shoes used as a feathered local lower-leg patch with backdrop normalized to base bg; no API",
+        "fitFixRound2": {
+          "revision": "round2-20261220-lowerleg-shoe-feathered-patch",
+          "operation": "use raw response's intact ankles+shoes+shadow as a feathered local patch; normalize raw backdrop to canonical base bg; erase leftover base toes under raw background",
+          "reason": "用户反馈鞋子和脚部不贴合；shoe-only alpha 露出旧脚趾。整段 raw 小腿/鞋局部补丁后脚踝自然进入鞋口、鞋底完整包脚。",
+          "patchRect": [
+            268,
+            820,
+            486,
+            990
+          ],
+          "topFeatherRows": 14,
+          "alphaPixels": 37060,
+          "apiCalls": 0
+        },
+        "modelCallsForExtraction": 0
+      },
+      {
+        "id": "brown_coach_shoulder_bag",
+        "number": "43",
+        "name": "深棕色 COACH 复古手提包",
+        "category": "bag",
+        "collection": "accessories",
+        "layer": "generated_pixel/accessories/A/brown_coach_shoulder_bag.png",
+        "layerRef": "generated/accessories/A/brown_coach_shoulder_bag.png",
+        "bases": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bakedByBase": {},
+        "sha256": "a0aee89292628338fd98c84226c7e46fd1c610ca590feeff7d6c1f8cb562ae19",
+        "alphaPixels": 24434,
+        "bbox": [
+          187,
+          533,
+          382,
+          737
+        ],
+        "sourceRaw": "wardrobe_expansion_round4/pixel_generation_round1/raw/brown_coach_shoulder_bag.png",
+        "generationProviderRequestId": "d7c3a562-d73d-9a78-8ce3-422830956a9a",
+        "generationRound": "wardrobe_expansion_round4_pixel_round1",
+        "localOperations": "raw-vs-base silhouette + colour/fringe cleanup; RGB pixels from raw response; no resampling/recolour",
+        "fitFixRound2": null,
+        "modelCallsForExtraction": 0
+      }
+    ],
+    "notes": [
+      "每件仅一张原始生成图，11 次请求 / 11 成功 / 0 重试；随后纯本地抠出透明纹理。",
+      "运行时 A/B/C 三层都引用同一路径同一 PNG；无按底模重绘、无烘焙整身。",
+      "旧 32 件素材、旧 manifest items/replacementAssets/upstreamImageGeneration 字段不改，本轮另有此独立小节。"
+    ],
+    "postMergeFitRevision": {
+      "revision": "round2-20261220-hat-raise-and-sneaker-fit",
+      "authorization": "用户反馈：草帽有点遮眼睛；这两双鞋子和脚部不贴合，其他没问题。",
+      "apiCalls": 0,
+      "changedItems": [
+        "straw_bow_sun_hat",
+        "white_pony_sneakers",
+        "black_striped_shell_sneakers"
+      ],
+      "summary": "仅本地调整已抠出的 hat / 两双低帮鞋透明纹理；其它8件与旧32件不变。"
+    },
+    "specialLayerPolicy": {
+      "requestedByUser": "我想对这个绿色的铆钉靴做个特殊处理，它的图层是唯一一个能在裤子之上的，而且穿这个铆钉靴的时候，裤子不能露出来",
+      "bootsId": "olive_studded_slouch_boots",
+      "layerPolicy": "above-pants-exclusive",
+      "hidesBottomType": "pants",
+      "pantsBottomIds": [
+        "flared_jeans",
+        "cargo_pants",
+        "gray_sweatpants",
+        "brown_flared_pants",
+        "white_wide_leg_pants"
+      ],
+      "allowedWithBoots": [
+        "skirts",
+        "shorts",
+        "dresses-not-present-in-demo"
+      ],
+      "renderOrder": "avatar -> regular shoes(below bottoms) -> bottoms(non-pants or hidden if pants) -> exclusive boots -> top -> outerwear -> accessories",
+      "apiCalls": 0,
+      "note": "穿橄榄绿铆钉堆堆靴时，长裤自动不可见/不可叠选；换下靴子后可重新选择长裤。其他鞋履仍在裤装之下。"
+    }
+  },
+  "foregroundHairFix": {
+    "version": "foreground-hair-over-tops-v1-20261220",
+    "status": "merged_into_runtime",
+    "userFeedback": "底模B的头发会被上衣挡住，头发应该是在所有上衣的前面才对。解决靴子和底模B的问题。",
+    "rule": "B/C long hair is a foreground RGBA overlay rendered AFTER tops and outerwear, BEFORE accessories (hats/ribbons stay on top). A's short bob does not drape over garments; no A overlay / existing layer counts stay intact.",
+    "renderOrder": "avatar -> regular shoes or hidden-pants logic -> bottoms -> exclusive olive boots or top -> top -> outerwear -> B/C foreground hair -> accessories",
+    "items": [
+      {
+        "base": "B",
+        "id": "B_hair_foreground",
+        "file": "generated_pixel/hair_overlays/B_hair_foreground.png",
+        "generatedRef": "generated/hair_overlays/B_hair_foreground.png",
+        "sha256": "3e599b61e8834bf9180772e1fcf0c057a00d2ed84f3a81c45996f5b619b7443c",
+        "rgbaSize": [
+          768,
+          1024
+        ],
+        "mode": "RGBA",
+        "alphaPixels": 13274,
+        "bbox": [
+          288,
+          215,
+          488,
+          390
+        ],
+        "sourceAvatar": "generated_pixel/avatars/B.png",
+        "sourceAvatarSha256": "2ad2591387070a8b8df39a41dd0bcdb41b0d6f6980e2e5c501c25d5be976704f",
+        "referenceBody": "generated_pixel/avatars/A.png",
+        "referenceBodySha256": "df02457416b6f539e8c579034cd0cb861f47421690c0118106fc282e857ff048",
+        "yStart": 215,
+        "maskRule": "abs(baseRGB - ARGB)>0, y>=215, fill holes; alpha binary255; RGB copied from same base's native hair pixels",
+        "modelCalls": 0
+      },
+      {
+        "base": "C",
+        "id": "C_hair_foreground",
+        "file": "generated_pixel/hair_overlays/C_hair_foreground.png",
+        "generatedRef": "generated/hair_overlays/C_hair_foreground.png",
+        "sha256": "46cf9675cdbbfb3f7a853ac8e757c3017a8316d556f157a628b743681cf36c56",
+        "rgbaSize": [
+          768,
+          1024
+        ],
+        "mode": "RGBA",
+        "alphaPixels": 14588,
+        "bbox": [
+          258,
+          215,
+          514,
+          330
+        ],
+        "sourceAvatar": "generated_pixel/avatars/C.png",
+        "sourceAvatarSha256": "7c3a7a0a7c8d4f8b8665815717e450a55cc1e704b805e3dc699bdd2fb4e30b46",
+        "referenceBody": "generated_pixel/avatars/A.png",
+        "referenceBodySha256": "df02457416b6f539e8c579034cd0cb861f47421690c0118106fc282e857ff048",
+        "yStart": 215,
+        "maskRule": "abs(baseRGB - ARGB)>0, y>=215, fill holes; alpha binary255; RGB copied from same base's native hair pixels",
+        "modelCalls": 0
+      }
+    ],
+    "apiCalls": 0,
+    "note": "Overlay RGB is copied from the same base's own pixels, spatially aligned at (0,0); it restores hair locks over every top texture instead of repainting or changing hair art. Hair still appears once on bare shoulders because the opaque overlay is byte-for-byte same RGB as the baked base."
   }
 }

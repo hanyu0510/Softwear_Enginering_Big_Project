@@ -2,7 +2,7 @@
 
 The demo imports only the existing recommendation/visualization *code and
 configured credentials*. It does not read the account, community or wardrobe
-database, and every request acts on the isolated 32-piece seed wardrobe in
+database, and every request acts on the isolated 43-piece demo wardrobe in
 this directory.
 """
 from __future__ import annotations
