@@ -46,7 +46,8 @@ def list_posts(
     tag: str | None = Query(None, max_length=20),
     sort: str = Query("hot", pattern="^(hot|newest)$"),
     scope: str = Query("all", pattern="^(all|following)$"),
-    authorId: str | None = Query(None, max_length=32, description="作者主页：只看某人的帖子"),
+    authorId: str | None = Query(None, max_length=64, description="作者主页：只看某人的帖子"),
+    featured: bool = Query(False, description="只看精选帖子（管理端置为精选的）"),
     viewer: str | None = Depends(current_viewer),
     conn=Depends(get_db),
 ):
@@ -54,7 +55,7 @@ def list_posts(
     # 这里复用 service 的校验，保证「参数非法 -> 40001」这件事只有一处实现
     q = service.parse_feed_query(
         {"page": page, "pageSize": pageSize, "tag": tag or "", "sort": sort,
-         "scope": scope, "authorId": authorId or ""},
+         "scope": scope, "authorId": authorId or "", "featured": "true" if featured else ""},
         viewer,
     )
     return service.list_feed(conn, q)
@@ -107,10 +108,11 @@ def list_comments(
     page: int = Query(1, ge=1),
     pageSize: int = Query(20, ge=1, le=100),
     commentId: str | None = Query(None, min_length=1, max_length=128, description="定位该评论所在页；不可见时返回第一页与targetFound=false"),
+    sort: str = Query("newest", pattern="^(newest|hot|oldest)$", description="评论排序：最新/热门/最早"),
     viewer: str | None = Depends(current_viewer),
     conn=Depends(get_db),
 ):
-    return service.list_comments(conn, post_id, viewer, page, pageSize, commentId)
+    return service.list_comments(conn, post_id, viewer, page, pageSize, commentId, sort)
 
 
 @router.post("/posts/{post_id}/comments")
@@ -127,6 +129,13 @@ def add_comment(
 @router.delete("/comments/{comment_id}")
 def delete_comment(comment_id: str, viewer: str | None = Depends(current_viewer), conn=Depends(get_db)):
     return service.delete_comment(conn, viewer, comment_id)
+
+
+@router.post("/comments/{comment_id}/like")
+def set_comment_like(comment_id: str, payload: dict = Body(...),
+                     viewer: str | None = Depends(current_viewer), conn=Depends(get_db)):
+    """点赞 / 取消点赞评论：body 传 {"liked": true|false}。"""
+    return service.set_comment_like(conn, viewer, comment_id, bool(payload.get("liked")))
 
 
 @router.get("/users/{user_id}")
