@@ -14,7 +14,7 @@ class SQLiteCommunityGateway:
         keyword = keyword.strip()
 
         # SQL fragments are internal constants; every caller-supplied value is bound.
-        where = " AND p.status = 'normal'"
+        where = " AND p.status = 'normal' AND " + community._visibility_sql()
         order = "f.created_at DESC, f.id DESC"
         if kind == "posts":
             where += " AND p.user_id = :owner"

@@ -113,3 +113,35 @@ def test_snapshot_keeps_callers_transaction(env):
         assert conn.in_transaction and data['targetFound'] is True
         conn.rollback()
         assert conn.execute("SELECT text FROM comments WHERE id='c100'").fetchone()[0]=='Comment 100'
+
+
+def test_comment_like_notification_parent_and_privacy(env):
+    e = env
+    response = e.client.post(API+'/comments/c100/like', headers=e.ah, json={'liked': True})
+    assert response.status_code == 200, response.text
+
+    def event():
+        rows = e.client.get(API+'/notifications?group=likes', headers=e.bh).json()['data']['list']
+        return next(row for row in rows if row['target_type'] == 'comment' and row['target_id'] == 'c100')
+
+    row = event()
+    assert row['type'] == 'like' and row['post_id'] == 'p1' and row['comment_id'] == 'c100'
+    assert 'event_key' not in row
+    located = e.client.get(API+'/posts/p1/comments', headers=e.bh, params={'commentId': row['comment_id'], 'pageSize': 10})
+    assert located.status_code == 200 and located.json()['data']['targetFound'] is True
+    with e.app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET visibility='mutual' WHERE id='p1'")
+        conn.execute('INSERT INTO follows VALUES(?,?,?)', (e.a,e.b,'2026-12-20'))
+        conn.execute('INSERT INTO follows VALUES(?,?,?)', (e.b,e.a,'2026-12-20'))
+    assert event()['post_id'] == 'p1'
+    with e.app.state.database.connection() as conn:
+        conn.execute('DELETE FROM follows WHERE follower_id=? AND followee_id=?', (e.b,e.a))
+    assert event()['post_id'] is None and event()['comment_id'] is None
+    with e.app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET visibility='private' WHERE id='p1'")
+    assert event()['post_id'] is None and event()['comment_id'] is None
+    with e.app.state.database.connection() as conn:
+        conn.execute("UPDATE posts SET visibility='public' WHERE id='p1'")
+        conn.execute("UPDATE comments SET status='deleted' WHERE id='c100'")
+    assert event()['post_id'] is None and event()['comment_id'] is None
+    assert event()['id'] == row['id']  # 历史通知、未读状态及原目标字段保留

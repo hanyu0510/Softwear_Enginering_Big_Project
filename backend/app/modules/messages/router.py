@@ -16,6 +16,7 @@ from app.modules.account.dependencies import current_user, get_connection
 from app.modules.account.router import require_write_user
 from app.modules.account.schemas import StrictBody
 from app.modules.account.service import user_view
+from app.modules.community.service import _visibility_sql
 
 router = APIRouter(prefix='/api/v1/messages', tags=['私信'])
 Identifier = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=128, pattern=r'^[A-Za-z0-9_-]+$')]
@@ -70,11 +71,18 @@ def may_send(conn, row, uid):
 
 
 def public_post(conn, pid):
-    post = conn.execute("SELECT p.id,p.title FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.status='normal' AND u.status='active'", (pid,)).fetchone()
-    if not post:
-        return None
-    cover = conn.execute('SELECT thumb_url,url FROM post_images WHERE post_id=? ORDER BY sort_order LIMIT 1', (pid,)).fetchone()
-    return {**dict(post), 'cover': (cover['thumb_url'] or cover['url']) if cover else None}
+    # 私信分享仅支持公开帖；历史卡片和新分享均使用同一检查。
+    # viewer=None 复用社区公开权限，不因发送者是作者或互关而放宽。
+    # 标题、封面和权限在同一 SQL 快照内读取。
+    post = conn.execute(
+        """SELECT p.id,p.title,
+           (SELECT COALESCE(NULLIF(i.thumb_url,''),i.url)
+            FROM post_images i WHERE i.post_id=p.id ORDER BY i.sort_order LIMIT 1) AS cover
+           FROM posts p JOIN users u ON u.id=p.user_id
+           WHERE p.id=:pid AND p.status='normal' AND u.status='active' AND """
+        + _visibility_sql(), {"pid": pid, "viewer": None},
+    ).fetchone()
+    return dict(post) if post else None
 
 
 def message_view(conn, row):

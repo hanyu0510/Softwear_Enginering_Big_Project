@@ -13,7 +13,7 @@ from app.core.security import hash_password, hash_token, iso_time, new_id, new_t
 from app.modules.account.dependencies import access_token, current_user, get_connection
 from app.modules.account.dictionaries import STYLES, dictionary_data
 from app.modules.account.schemas import ChangePasswordBody, ForgotBody, LoginBody, PreferencesBody, ProfilePatch, RegisterBody, SearchKeyword, EmailCodeBody, NotificationReadBody, PrivacyBody
-from app.modules.account.service import create_notification, find_session, issue_session, read_preferences, require_identity, revoke_all, user_view, require_active_user, notification_comment_id
+from app.modules.account.service import create_notification, find_session, issue_session, read_preferences, require_identity, revoke_all, user_view, require_active_user, notification_comment_id, notification_comment_like_target
 
 from app.modules.account.privacy import read_privacy, check_visibility, read_follow_list
 from app.modules.account.email_codes import send_code, consume_code
@@ -381,6 +381,10 @@ def notifications(
         for row in rows:
             data = dict(row)
             data["comment_id"] = notification_comment_id(conn, row)
+            data["post_id"] = row["target_id"] if row["target_type"] == "post" else None
+            if row["type"] == "like" and row["target_type"] == "comment":
+                data["post_id"], data["comment_id"] = notification_comment_like_target(
+                    conn, row, user["id"])
             data.pop("event_key", None)
             data["is_read"] = bool(data["is_read"])
 
