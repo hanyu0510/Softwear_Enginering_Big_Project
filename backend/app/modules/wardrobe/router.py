@@ -80,17 +80,32 @@ DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
-def _is_normal_post_attachment(db: Session, file_id: str, owner_id: str) -> bool:
+def _is_normal_post_attachment(
+    db: Session, file_id: str, owner_id: str, viewer_id: str | None
+) -> bool:
     """Allow a published attachment without making the underlying upload public.
 
     Community posts store resolved upload URLs rather than ``file_id``.  Requiring
     the normal post author to match the upload owner prevents another user from
     publishing a guessed private-upload URL to bypass wardrobe permissions.
+
+    Visibility follows the post itself: public images are readable by anyone,
+    mutual images only by the author and mutual followers, private images only
+    by the author (handled by the owner check in ``read_image``).
     """
     bind = db.get_bind()
     schema = inspect(bind)
     if not schema.has_table("posts") or not schema.has_table("post_images"):
         return False
+    mutual_sql = ""
+    if schema.has_table("follows"):
+        mutual_sql = (
+            " OR (p.visibility = 'mutual' AND :viewer IS NOT NULL"
+            " AND EXISTS (SELECT 1 FROM follows vf1"
+            "             WHERE vf1.follower_id = :viewer AND vf1.followee_id = p.user_id)"
+            " AND EXISTS (SELECT 1 FROM follows vf2"
+            "             WHERE vf2.follower_id = p.user_id AND vf2.followee_id = :viewer))"
+        )
     original_url = f"/api/v1/uploads/{file_id}"
     thumb_url = f"{original_url}?variant=thumb"
     return db.execute(
@@ -102,6 +117,9 @@ def _is_normal_post_attachment(db: Session, file_id: str, owner_id: str) -> bool
             WHERE p.status = 'normal'
               AND p.user_id = :owner_id
               AND (pi.url = :original_url OR pi.thumb_url = :thumb_url)
+              AND (p.visibility = 'public'"""
+            + mutual_sql
+            + """)
             LIMIT 1
             """
         ),
@@ -109,6 +127,7 @@ def _is_normal_post_attachment(db: Session, file_id: str, owner_id: str) -> bool
             "owner_id": owner_id,
             "original_url": original_url,
             "thumb_url": thumb_url,
+            "viewer": viewer_id,
         },
     ).first() is not None
 
@@ -167,7 +186,8 @@ def read_image(
     variant: str = Query(default="original", pattern="^(original|thumb)$"),
 ):
     # 游客（user_id=None）也能走到下面的可见性判断，但只放行
-    # 「已发布（status=normal）帖子关联的原图/缩略图」这一条通路。
+    # 「已发布（status=normal）且 visibility=public 的帖子关联的原图/缩略图」这一条通路。
+    # mutual 帖图片只对作者与互关好友放行，private 帖图片只对作者放行。
     # 公开衣橱单品图、私人衣橱图、私信图、草稿及已删除/下架帖子的图片一律返回 404。
     stored_file = db.get(UploadedFile, file_id)
     if stored_file is None:
@@ -181,7 +201,7 @@ def read_image(
             Item.deleted_at.is_(None),
         )
     )
-    may_read_post = _is_normal_post_attachment(db, file_id, stored_file.owner_id)
+    may_read_post = _is_normal_post_attachment(db, file_id, stored_file.owner_id, user_id)
     if (
         stored_file.owner_id != user_id
         and (is_guest or may_read_public is None)  # 游客不享有公开单品图通路
@@ -489,7 +509,7 @@ def create_wardrobe_recap(
     dest = recap.film_path(settings, user_id, story)
     cached = dest.is_file()
     db.rollback()  # Release the SQLite read transaction during CPU rendering.
-    recap.generate(story, dest, settings)
+    recap.generate(story, dest)
     return success(request, {"url": "/api/v1/wardrobe/recap/video", "cached": cached})
 
 
