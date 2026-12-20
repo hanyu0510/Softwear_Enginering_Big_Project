@@ -527,18 +527,20 @@ def download_wardrobe_recap(
 
 @router.get("/wardrobe/insights")
 def read_wardrobe_insights(
-    request: Request, user_id: CurrentUserId, db: DbSession
+    request: Request, user_id: CurrentUserId, db: DbSession,
+    unused_page: int = Query(1, alias="unusedPage", ge=1),
+    unused_page_size: int = Query(5, alias="unusedPageSize", ge=1, le=100),
 ):
-    return success(request, wardrobe_insights(db, user_id))
-    OrphanCleanupRequest,
-    ReplaceImageRequest,
+    return success(request, wardrobe_insights(db, user_id, unused_page, unused_page_size))
 
 
 @router.get("/wardrobe/audit")
 def read_wardrobe_audit(
-    request: Request, user_id: CurrentUserId, db: DbSession
+    request: Request, user_id: CurrentUserId, db: DbSession,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, alias="pageSize", ge=1, le=100),
 ):
-    return success(request, wardrobe_audit(db, user_id))
+    return success(request, wardrobe_audit(db, user_id, page, page_size))
 
 
 @router.post("/wardrobe/duplicates/ignore")

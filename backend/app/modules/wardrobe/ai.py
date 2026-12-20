@@ -17,6 +17,14 @@ from app.core.errors import ApiError
 PROMPT_VERSION = "wardrobe-v2"
 
 
+def suggested_name(category: str | None, color: str | None) -> str:
+    label = {
+        "tops": "上装", "bottoms": "下装", "outerwear": "外套", "dress": "连衣裙",
+        "shoes": "鞋", "bag": "包", "accessory": "配饰",
+    }.get(category, "衣物")
+    return f"{(color or '').strip()}{label}"[:120]
+
+
 @dataclass(frozen=True)
 class Recognition:
     category: str | None

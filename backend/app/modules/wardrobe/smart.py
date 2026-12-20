@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import hashlib
+import heapq
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from PIL import Image
 from sqlalchemy import inspect, select, text
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,6 +22,7 @@ from app.modules.wardrobe.ai import (
     Recognition,
     get_recognizer,
     recognition_from_dict,
+    suggested_name,
 )
 from app.modules.wardrobe.models import (
     AiRecognitionCache,
@@ -28,7 +32,6 @@ from app.modules.wardrobe.models import (
     MediaFingerprint,
     RecognitionBatch,
     RecognitionCandidate,
-    SavedOutfit,
     SavedOutfitItem,
     UploadedFile,
     WishItem,
@@ -118,6 +121,40 @@ def _image_features(path: Path) -> tuple[str, list[int], int, int]:
     return dhash, signature, width, height
 
 
+# Bound decoding across simultaneous audits on the same server. Workers receive
+# file paths only, never a SQLAlchemy session or a mapped database object.
+_audit_pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="wardrobe-audit")
+
+
+def _read_fingerprint(source: tuple[str, str]) -> MediaFingerprint | None:
+    file_id, filename = source
+    path = Path(filename)
+    try:
+        dhash, signature, width, height = _image_features(path)
+        digest = _file_sha256(path)
+    except (OSError, Image.DecompressionBombError):
+        return None
+    return MediaFingerprint(
+        file_id=file_id, sha256=digest, dhash=dhash, signature=signature,
+        width=width, height=height,
+    )
+
+
+def _cache_fingerprints(db: Session, records: list[MediaFingerprint]) -> None:
+    if not records:
+        return
+    # Both a search and an audit may finish computing the same file concurrently.
+    # The expensive image decoding must finish before SQLite takes a write lock.
+    table = MediaFingerprint.__table__
+    stmt = sqlite_insert(table).on_conflict_do_nothing(index_elements=["file_id"])
+    db.execute(stmt, [
+        {"file_id": r.file_id, "sha256": r.sha256, "dhash": r.dhash,
+         "signature": r.signature, "width": r.width, "height": r.height}
+        for r in records
+    ])
+    db.commit()
+
+
 def fingerprint(db: Session, stored: UploadedFile) -> MediaFingerprint:
     existing = db.get(MediaFingerprint, stored.id)
     if existing is not None:
@@ -140,6 +177,49 @@ def fingerprint(db: Session, stored: UploadedFile) -> MediaFingerprint:
     db.add(record)
     db.flush()
     return record
+
+
+def _audit_catalog(db: Session, user_id: str):
+    """Load owned files and their cached features in one query, including missing links."""
+    stmt = (
+        select(Item, UploadedFile, MediaFingerprint)
+        .outerjoin(UploadedFile, (Item.image_file_id == UploadedFile.id)
+                   & (UploadedFile.owner_id == user_id))
+        .outerjoin(MediaFingerprint, MediaFingerprint.file_id == UploadedFile.id)
+        .where(Item.user_id == user_id, Item.deleted_at.is_(None))
+        .order_by(Item.created_at.desc(), Item.id.desc())
+    )
+    rows = db.execute(stmt).all()
+    sources = {
+        stored.id: stored.stored_path
+        for item, stored, cached in rows
+        if stored and cached is None and item.verify_status == "confirmed"
+    }
+    pending = {
+        fp.file_id: fp for fp in _audit_pool.map(_read_fingerprint, sources.items())
+        if fp is not None
+    }
+    features = {}
+    broken = []
+    for item, stored, cached in rows:
+        if not item.image_file_id:
+            continue
+        absent = stored is None or not Path(stored.stored_path).is_file()
+        if not absent and item.verify_status == "confirmed":
+            feature = cached or pending.get(stored.id)
+            if feature is None:
+                absent = True
+            else:
+                features[item.id] = feature
+        thumb_absent = stored is None or not Path(stored.thumb_path).is_file()
+        if absent or thumb_absent:
+            broken.append({
+                "item": _item_dict(item),
+                "missingOriginal": absent,
+                "missingThumbnail": thumb_absent,
+            })
+    _cache_fingerprints(db, list(pending.values()))
+    return [item for item, _, _ in rows], features, broken
 
 
 def _hamming(left: str, right: str) -> int:
@@ -168,57 +248,55 @@ def _ignored_pairs(db: Session, user_id: str) -> set[tuple[str, str]]:
     }
 
 
-def duplicate_suggestions(db: Session, user_id: str) -> list[dict]:
-    items = list(
-        db.scalars(
-            select(Item).where(
-                Item.user_id == user_id,
-                Item.deleted_at.is_(None),
-                Item.verify_status == "confirmed",
-                Item.image_file_id.is_not(None),
-            )
-        )
-    )
-    ignored = _ignored_pairs(db, user_id)
-    features: dict[str, MediaFingerprint] = {}
-    output = []
-    for index, left in enumerate(items):
-        left_file = db.get(UploadedFile, left.image_file_id)
-        if left_file is None or not Path(left_file.stored_path).is_file():
-            continue
-        features[left.id] = fingerprint(db, left_file)
-        for right in items[index + 1 :]:
-            pair = tuple(sorted((left.id, right.id)))
-            if pair in ignored:
+def _duplicate_suggestions(items, features, ignored, page: int, page_size: int):
+    # Compare plain integers first. Only close pairs need the 48-channel comparison.
+    indexed = [
+        (item, fp, int(fp.dhash, 16), fp.sha256)
+        for item in items if (fp := features.get(item.id)) is not None
+    ]
+    # Keep only the best page prefix, even if every pair is a duplicate.
+    capacity = page * page_size
+    matches = []
+    total = 0
+    for i, (left, left_fp, bits, digest) in enumerate(indexed):
+        for j in range(i + 1, len(indexed)):
+            right, right_fp, other_bits, other_digest = indexed[j]
+            exact = digest == other_digest
+            if not exact and (bits ^ other_bits).bit_count() > 8:
                 continue
-            right_file = db.get(UploadedFile, right.image_file_id)
-            if right_file is None or not Path(right_file.stored_path).is_file():
+            if ignored and tuple(sorted((left.id, right.id))) in ignored:
                 continue
-            if right.id not in features:
-                features[right.id] = fingerprint(db, right_file)
-            left_fp, right_fp = features[left.id], features[right.id]
-            distance = _hamming(left_fp.dhash, right_fp.dhash)
-            exact = left_fp.sha256 == right_fp.sha256
-            similarity = _visual_similarity(left_fp, right_fp)
-            if exact or (distance <= 8 and similarity >= 0.84):
-                output.append({
-                    "left": _item_dict(left),
-                    "right": _item_dict(right),
-                    "matchType": "exact" if exact else "similar",
-                    "similarity": round(similarity, 3),
-                })
-    db.commit()
-    return sorted(
-        output,
-        key=lambda row: (row["matchType"] != "exact", -row["similarity"]),
-    )
+            score = 1.0 if exact else _visual_similarity(left_fp, right_fp)
+            if score >= 0.84:
+                total += 1
+                rank = (exact, round(score, 3), -i, -j)
+                if len(matches) < capacity:
+                    heapq.heappush(matches, rank)
+                else:
+                    heapq.heappushpop(matches, rank)
+
+    # Expand only the requested page, even when hundreds of photos are identical.
+    matches.sort(reverse=True)
+    start = (page - 1) * page_size
+    pairs = [
+        {
+            "left": _item_dict(indexed[-neg_i][0]),
+            "right": _item_dict(indexed[-neg_j][0]),
+            "matchType": "exact" if exact else "similar",
+            "similarity": score,
+        }
+        for exact, score, neg_i, neg_j in matches[start:start + page_size]
+    ]
+    return pairs, total
 
 
-def _referenced_upload_ids(db: Session) -> set[str]:
+def _referenced_upload_ids(db: Session, candidates: list[UploadedFile]) -> set[str]:
     referenced = set(
         db.scalars(select(RecognitionBatch.source_file_id))
     ) | set(db.scalars(select(RecognitionCandidate.crop_file_id)))
-    all_files = list(db.scalars(select(UploadedFile)))
+    referenced.update(db.scalars(select(Item.image_file_id).where(
+        Item.deleted_at.is_(None), Item.image_file_id.is_not(None)
+    )))
     searchable_text = []
     searchable_text.extend(
         json.dumps(value, ensure_ascii=False)
@@ -235,14 +313,13 @@ def _referenced_upload_ids(db: Session) -> set[str]:
             for row in db.execute(text("SELECT url, thumb_url FROM post_images"))
         )
     combined = "\n".join(searchable_text)
-    for stored in all_files:
+    for stored in candidates:
         if stored.id in combined:
             referenced.add(stored.id)
     return referenced
 
 
 def orphan_uploads(db: Session, user_id: str) -> list[dict]:
-    protected = _referenced_upload_ids(db)
     rows = list(
         db.scalars(
             select(UploadedFile)
@@ -253,6 +330,9 @@ def orphan_uploads(db: Session, user_id: str) -> list[dict]:
             .order_by(UploadedFile.created_at.desc())
         )
     )
+    if not rows:
+        return []
+    protected = _referenced_upload_ids(db, rows)
     return [
         {
             "fileId": row.id,
@@ -266,17 +346,10 @@ def orphan_uploads(db: Session, user_id: str) -> list[dict]:
     ]
 
 
-def wardrobe_audit(db: Session, user_id: str) -> dict:
-    items = list(
-        db.scalars(
-            select(Item)
-            .where(Item.user_id == user_id, Item.deleted_at.is_(None))
-            .order_by(Item.created_at.desc())
-        )
-    )
+def wardrobe_audit(db: Session, user_id: str, page: int = 1, page_size: int = 50) -> dict:
+    items, features, broken = _audit_catalog(db, user_id)
     missing = []
     abnormal = []
-    broken = []
     stale_before = datetime.now(timezone.utc) - timedelta(minutes=10)
     for item in items:
         fields = []
@@ -302,32 +375,27 @@ def wardrobe_audit(db: Session, user_id: str) -> dict:
                 "item": _item_dict(item),
                 "reason": "识别失败" if item.verify_status == "failed" else "识别超时",
             })
-        if item.image_file_id:
-            stored = db.get(UploadedFile, item.image_file_id)
-            absent = stored is None or not Path(stored.stored_path).is_file()
-            thumb_absent = stored is None or not Path(stored.thumb_path).is_file()
-            if absent or thumb_absent:
-                broken.append({
-                    "item": _item_dict(item),
-                    "missingOriginal": absent,
-                    "missingThumbnail": thumb_absent,
-                })
-    duplicates = duplicate_suggestions(db, user_id)
+    duplicates, pair_count = _duplicate_suggestions(
+        items, features, _ignored_pairs(db, user_id), page, page_size
+    )
     orphans = orphan_uploads(db, user_id)
+    window = slice((page - 1) * page_size, page * page_size)
     return {
         "summary": {
             "totalItems": len(items),
-            "duplicatePairs": len(duplicates),
+            "duplicatePairs": pair_count,
             "incompleteItems": len(missing),
             "abnormalItems": len(abnormal),
             "brokenImages": len(broken),
             "orphanUploads": len(orphans),
         },
         "duplicatePairs": duplicates,
-        "incompleteItems": missing,
-        "abnormalItems": abnormal,
-        "brokenImages": broken,
-        "orphanUploads": orphans,
+        "page": page,
+        "pageSize": page_size,
+        "incompleteItems": missing[window],
+        "abnormalItems": abnormal[window],
+        "brokenImages": broken[window],
+        "orphanUploads": orphans[window],
         "generatedAt": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -657,7 +725,10 @@ def _candidate_dict(candidate: RecognitionCandidate) -> dict:
         "cropFileId": candidate.crop_file_id,
         "imageUrl": f"/api/v1/uploads/{candidate.crop_file_id}",
         "thumbUrl": f"/api/v1/uploads/{candidate.crop_file_id}?variant=thumb",
-        "suggestion": candidate.suggestion,
+        "suggestion": {
+            "name": suggested_name(candidate.suggestion.get("category"), candidate.suggestion.get("color")),
+            **candidate.suggestion,
+        },
         "confidence": candidate.confidence,
         "lowConfidenceFields": candidate.low_confidence_fields or [],
         "status": candidate.status,

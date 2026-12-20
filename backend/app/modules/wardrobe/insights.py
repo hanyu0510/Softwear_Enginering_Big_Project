@@ -19,7 +19,7 @@ def _distribution(counter: Counter, total: int) -> list[dict]:
     ]
 
 
-def wardrobe_insights(db: Session, user_id: str) -> dict:
+def wardrobe_insights(db: Session, user_id: str, unused_page: int = 1, page_size: int = 5) -> dict:
     items = list(
         db.scalars(
             select(Item)
@@ -63,17 +63,11 @@ def wardrobe_insights(db: Session, user_id: str) -> dict:
     used_ids = {item_id for item_id in usage_counts if item_id in item_by_id}
     participation_rate = round(len(used_ids) * 100 / total, 1) if total else 0
     top_used = [
-        {**item_to_dict(item_by_id[item_id]), "usageCount": count}
-        for item_id, count in sorted(
-            usage_counts.items(), key=lambda entry: (-entry[1], entry[0])
-        )
-        if item_id in item_by_id
-    ][:5]
-    unused = (
-        [item_to_dict(item) for item in items if item.id not in used_ids]
-        if outfits
-        else []
-    )
+        {**item_to_dict(item_by_id[key]), "usageCount": usage_counts[key]}
+        for key in sorted(used_ids, key=lambda k: (-usage_counts[k], k))[:5]
+    ]
+    unused = [item for item in items if item.id not in used_ids] if outfits else []
+    start = (unused_page - 1) * page_size
 
     return {
         "summary": {
@@ -89,7 +83,10 @@ def wardrobe_insights(db: Session, user_id: str) -> dict:
         "colorDistribution": _distribution(color_counts, total),
         "seasonDistribution": _distribution(season_counts, total),
         "topUsedItems": top_used,
-        "unusedItemList": unused,
+        "untaggedSeasonCount": sum(not item.season for item in items),
+        "unusedPage": unused_page,
+        "unusedPageSize": page_size,
+        "unusedItemList": [item_to_dict(item) for item in unused[start:start + page_size]],
         "note": (
             "按已保存套装统计衣物参与情况。"
             if outfits
