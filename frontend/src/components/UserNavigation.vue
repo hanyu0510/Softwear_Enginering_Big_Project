@@ -68,7 +68,11 @@ const badge = (n) => (n > 99 ? '99+' : n)
       </nav></template
     >
     <header class="mobile-top">
-      <BrandLink /><RouterLink v-if="!session.token" :to="login" class="text-button">登录</RouterLink>
+      <BrandLink />
+      <RouterLink v-if="route.path === '/profile' && session.user" to="/profile/edit"
+        class="navmark" aria-label="编辑资料" title="编辑资料"><AppIcon name="edit" /></RouterLink>
+      <RouterLink v-if="route.path === '/profile' && session.user" to="/profile/account" class="navmark" aria-label="设置"><AppIcon name="settings" /></RouterLink>
+      <RouterLink v-if="!session.token" :to="login" class="text-button">登录</RouterLink>
       <RouterLink
         v-for="t in menu.slice(4, 6)"
         :key="t.path"

@@ -8,7 +8,7 @@ import { labelFor, searchWardrobe } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { useWardrobeSelection } from '../composables/useWardrobeSelection'
 import { notify } from '../composables/useFeedback'
-import { imageSearchLocation, savedOutfitsBack, wardrobeFilters, wardrobeQuery } from '../router/wardrobe'
+import { savedOutfitsBack, wardrobeFilters, wardrobeQuery } from '../router/wardrobe'
 import AppIcon from '../components/AppIcon.vue'
 import AppButton from '../components/AppButton.vue'
 import AppImage from '../components/AppImage.vue'
@@ -207,9 +207,6 @@ const retry = () => {
     </header>
     <div v-show="toolsOpen" class="closet-menu actions">
       <RouterLink :to="withContext('/wardrobe/insights')" class="button secondary">衣橱体检</RouterLink>
-      <RouterLink :to="imageSearchLocation(route)" class="button secondary"
-        ><AppIcon name="image" />以图搜衣</RouterLink
-      >
       <AppButton
         v-if="!batch"
         variant="secondary"

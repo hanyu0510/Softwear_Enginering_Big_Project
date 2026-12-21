@@ -49,7 +49,7 @@ onScopeDispose(clear)
   <AppSheet v-model="open" title="衣橱映记">
     <div class="stack recap">
       <div v-if="!url" class="recap-symbol" :class="{ rendering: busy }"><AppIcon name="hanger" /></div>
-      <p>使用已确认入库的衣物照片生成配乐短片。制作需要一些时间。</p>
+      <p>使用已确认入库的衣物照片生成配乐短片。成片时长随照片数量和生成方式而变化。远程制作可能需要更久，请耐心等待。</p>
       <p v-if="error" role="alert" class="notice is-error">{{ error }}</p>
       <video
         v-if="url"

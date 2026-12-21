@@ -1,4 +1,5 @@
 <script setup>
+import { usePostAccess } from '../composables/usePostAccess'
 import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { fetchPosts } from '../api/community'
@@ -45,7 +46,16 @@ function remember(value) {
     localStorage.setItem(historyKey, JSON.stringify(recent.value))
   } catch {}
 }
+const shortcutLabel = /Mac/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+function cancelSearch() {
+  searchTerm.value = keyword.value || tag.value || ''
+  typeChoice.value = tag.value ? 'tag' : searchType.value
+  search.value = false
+  input.value?.blur()
+}
 function shortcut(event) {
+  if (event.defaultPrevented || event.isComposing || (event.target !== input.value &&
+      (event.target.isContentEditable || event.target.matches?.('input,textarea,select')))) return
   if (route.path !== '/home') return
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
@@ -53,8 +63,7 @@ function shortcut(event) {
     search.value = true
   }
   if (event.key === 'Escape') {
-    search.value = false
-    input.value?.blur()
+    cancelSearch()
   }
 }
 onMounted(() => window.addEventListener('keydown', shortcut))
@@ -94,7 +103,8 @@ async function load(reset = false) {
     page: target,
     pageSize,
     sort: sort.value,
-    scope: scope.value,
+    scope: scope.value === 'featured' ? 'all' : scope.value,
+    featured: scope.value === 'featured',
     tag: tag.value,
   })
   if (!result) return
@@ -108,6 +118,15 @@ async function load(reset = false) {
         ...result.list.filter((post) => !rows.value.some((existing) => existing.id === post.id)),
       ]
 }
+usePostAccess(async () => {
+  const pages = page.value
+  const top = window.scrollY
+  const query = location.value
+  await load(true)
+  for (let n = 1; n < pages && query === location.value && hasMore.value && !error.value; n++) await load()
+  await nextTick()
+  if (query === location.value && route.path === '/home') window.scrollTo(0, top)
+})
 defineExpose({
   snapshot: () => ({
     top: window.scrollY,
@@ -153,6 +172,7 @@ watch(
 async function submitSearch(value) {
   const q = Array.from(value.trim()).slice(0, 50).join('')
   search.value = false
+  input.value?.blur()
   searchTerm.value = q
   if (q) remember(q)
   if (typeChoice.value === 'tag' && q) return filterTag(q)
@@ -206,7 +226,7 @@ function touchEnd(event) {
         <AppIcon name="search" /><input
           ref="input"
           type="search"
-          id="community-search"
+          id="community-search" enterkeyhint="search"
           v-model="searchTerm"
           @focus="search = true"
           @click="search = true"
@@ -223,7 +243,9 @@ function touchEnd(event) {
         >
           <AppIcon name="close" />
         </button>
-        <button type="submit" @mousedown.prevent>{{ search ? '搜索' : 'Ctrl K' }}</button>
+        <button v-if="search" type="submit" @mousedown.prevent>搜索</button>
+        <button v-else type="button" class="key-hint" @click="input.focus(); search = true">{{ shortcutLabel }}</button>
+        <button v-if="search" type="button" class="cancel-search" @mousedown.prevent @click="cancelSearch">取消</button>
         <div v-if="search" class="finder-pop" @mousedown.prevent>
           <div class="choices">
             <button
@@ -262,6 +284,7 @@ function touchEnd(event) {
       >
         推荐
       </button>
+      <button :aria-pressed="scope === 'featured'" @click="changeScope('featured')">精选</button>
       <button :aria-pressed="scope === 'following'" @click="changeScope('following')">关注</button>
       <button :aria-pressed="sort === 'newest'" @click="changeSort('newest')">最新</button>
       <button v-for="item in tags" :key="item" :aria-pressed="tag === item" @click="filterTag(item)">
@@ -305,7 +328,7 @@ function touchEnd(event) {
       >
         <AppButton variant="secondary" @click="changeScope('all')">浏览全部帖子</AppButton>
       </StatusPanel>
-      <StatusPanel v-else-if="!rows.length" :title="tag ? '没有符合标签的帖子' : '暂时没有帖子'" />
+      <StatusPanel v-else-if="!rows.length" :title="scope === 'featured' ? '暂无精选帖子' : tag ? '没有符合标签的帖子' : '暂时没有帖子'" />
       <template v-else>
         <div v-if="people" class="community-people">
           <PublicUserRow v-for="user in rows" :key="user.id" :user="user" />
@@ -333,3 +356,10 @@ function touchEnd(event) {
     </div>
   </section>
 </template>
+
+<style scoped>
+@media(max-width:760px),(pointer:coarse),(hover:none) {
+  .yida .finder > .key-hint { display:none }
+  .yida .finder > button { flex:none; padding-inline:4px; white-space:nowrap }
+}
+</style>

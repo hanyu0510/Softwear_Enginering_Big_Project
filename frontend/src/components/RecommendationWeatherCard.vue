@@ -21,11 +21,11 @@ const temperature = value => value == null ? '—' : value + '°C'
         <p class="meta">{{ forecast?.date || date || (readOnly ? '天气日期未提供' : '待选日期') }}</p>
       </div>
       <div class="forecast-caption">
-        <strong>{{ forecast?.condition || '—' }}</strong>
+        <strong>{{ forecast?.condition || '' }}</strong>
         <p class="meta" role="status">{{ status }}</p>
       </div>
     </div>
-    <dl class="forecast-metrics">
+    <dl v-if="forecast" class="forecast-metrics">
       <div><dt>最低气温</dt><dd>{{ temperature(forecast?.temperatureMinC) }}</dd></div>
       <div><dt>最高气温</dt><dd>{{ temperature(forecast?.temperatureMaxC) }}</dd></div>
       <div><dt>降水概率</dt><dd>{{ forecast?.rainProbability == null ? '—' : forecast.rainProbability + '%' }}</dd></div>

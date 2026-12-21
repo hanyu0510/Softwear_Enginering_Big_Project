@@ -1,26 +1,19 @@
 <script setup>
 import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { loadIdentity, logout, session } from '../api/session'
-import { describeError } from '../api/http'
+import { useRoute } from 'vue-router'
+import { loadIdentity, session } from '../api/session'
 import { conversations } from '../api/messages'
 import { fetchNotifications } from '../api/profile'
 import { useRequest } from '../composables/useRequest'
 import ProfilePostsView from './ProfilePostsView.vue'
-import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppImage from '../components/AppImage.vue'
-import AppSheet from '../components/AppSheet.vue'
 import ProfileInteractionStats from '../components/ProfileInteractionStats.vue'
 import StatusPanel from '../components/StatusPanel.vue'
 import { publicUserLocation } from '../router/community'
 
-const router = useRouter()
 const route = useRoute()
 const statsVersion = ref(0)
-const ask = ref(false)
-const busy = ref(false)
-const message = ref('')
 const { error: inboxError, run: loadInbox } = useRequest((signal) =>
   fetchNotifications({ page: 1, pageSize: 1 }, signal),
 )
@@ -33,20 +26,6 @@ const { run: refreshDM } = useRequest((signal) => conversations(1, signal, 1))
 refreshDM().then((data) => {
   if (data) session.dmUnread = data.unreadCount
 })
-async function exit() {
-  if (busy.value) return
-  busy.value = true
-  message.value = ''
-  try {
-    await logout()
-    ask.value = false
-    await router.replace('/login')
-  } catch (error) {
-    if (error.kind !== 'stale') message.value = describeError(error)
-  } finally {
-    busy.value = false
-  }
-}
 </script>
 
 <template>
@@ -81,25 +60,31 @@ async function exit() {
         <ProfileInteractionStats :key="statsVersion" />
       </div>
       <div class="member-actions">
-        <RouterLink to="/profile/account" class="button primary"><AppIcon name="edit" />编辑资料</RouterLink>
+        <RouterLink to="/profile/edit" class="button secondary"><AppIcon name="edit" />编辑资料</RouterLink>
         <RouterLink to="/profile/account" class="icon-button" aria-label="账号设置"
           ><AppIcon name="settings"
         /></RouterLink>
-        <RouterLink to="/profile/preferences" class="text-button">穿搭偏好</RouterLink>
-        <button class="text-button" @click="ask = true">退出登录</button>
       </div>
     </div>
     <p v-if="inboxError" class="meta">
       未读数暂不可用 <button class="text-button" @click="refreshInbox()">重试</button>
     </p>
     <ProfilePostsView @reaction="statsVersion++" />
-    <AppSheet v-model="ask" title="退出登录？">
-      <p class="body-small muted">当前登录会话将结束。</p>
-      <p v-if="message" class="notice is-error" role="alert">{{ message }}</p>
-      <div class="actions">
-        <AppButton variant="secondary" :disabled="busy" @click="ask = false">继续使用</AppButton
-        ><AppButton :busy="busy" @click="exit">退出</AppButton>
-      </div>
-    </AppSheet>
   </section>
 </template>
+<style scoped>
+@media(max-width:700px){
+ .member .member-hero { display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;padding:16px;background:white;border-radius:22px }
+ .member-hero .member-copy h1 {grid-area:1/2;font-size:19px;overflow-wrap:anywhere}
+ .member-hero .member-copy p {overflow-wrap:anywhere}
+ .member .member-hero>.avatar {width:58px;height:58px}
+ .member .member-hero .member-actions { display:none }
+ .member-hero .member-stats {display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+ .member-hero .member-stats a:last-child {margin-left:auto;color:var(--muted)}
+ .member-hero :deep(.interaction-counts) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
+ .member-hero :deep(.interaction-counts > div) { flex-direction:column-reverse; align-items:center; gap:3px }
+ .member-hero :deep(.interaction-counts dd) { font-size:17px; font-variant-numeric:tabular-nums; max-width:100% }
+ .member-hero :deep(.interaction-counts dt) { font-size:12px }
+ .member :deep(.profile-post-grid:not(.profile-single-result)){columns:2;column-gap:12px}
+}
+</style>

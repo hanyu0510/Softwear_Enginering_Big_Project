@@ -9,6 +9,8 @@ export const removePost = id => api(postPath(id), { method: 'DELETE' })
 export const reportContent = body => api('/reports', { method: 'POST', body })
 export const fetchComments = (id, options, signal) => api(postPath(id) + '/comments' + query(options), { signal })
 export const addComment = (id, body) => api(postPath(id) + '/comments', { method: 'POST', body })
+export const setCommentLike = (id, liked) =>
+  api('/comments/' + encodeURIComponent(id) + '/like', { method: 'POST', body: { liked } })
 export const removeComment = id => api('/comments/' + encodeURIComponent(id), { method: 'DELETE' })
 export const postWriteUncertain = problem => ['network', 'protocol'].includes(problem.kind) ||
   problem.status === 408 || problem.status >= 500
@@ -22,8 +24,8 @@ export function uploadPostImage(file, signal) {
 export const readPostUpload = (id, signal) =>
   api('/uploads/' + encodeURIComponent(id) + '?variant=thumb', { binary: true, signal })
 
-export function fetchPosts({ q, type = 'post', page, pageSize, sort, scope, tag, authorId }, signal) {
-  const path = q ? '/search' + query({ q, type, page, pageSize }) : '/posts' + query({ page, pageSize, sort, scope, tag, authorId })
+export function fetchPosts({ q, type = 'post', page, pageSize, sort, scope, tag, authorId, featured }, signal) {
+  const path = q ? '/search' + query({ q, type, page, pageSize }) : '/posts' + query({ page, pageSize, sort, scope, tag, authorId, ...(featured && { featured: true }) })
   return api(path, { signal })
 }
 

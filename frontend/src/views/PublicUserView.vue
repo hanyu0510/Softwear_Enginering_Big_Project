@@ -1,4 +1,5 @@
 <script setup>
+import { usePostAccess } from '../composables/usePostAccess'
 import PublicLists from '../components/PublicLists.vue'
 import ReportDialog from '../components/ReportDialog.vue'
 import { openConversation, chatPath } from '../api/messages'
@@ -23,7 +24,6 @@ const router = useRouter()
 const id = route.params.id
 const own = computed(() => id === session.user?.id)
 const page = computed(() => pageNumber(route.query.page))
-const supportedAuthor = Array.from(id).length <= 32
 const pageSize = 8
 const report = ref(null)
 const opening = ref(false)
@@ -55,11 +55,16 @@ const followingCount = computed(
   () => user.value?.following_count ?? (own.value ? session.user?.following_count : null),
 )
 
+function reloadWorks() {
+  works.cancel()
+  works.run(page.value)
+}
+usePostAccess(reloadWorks)
 profile.run()
 watch(
   [page, () => user.value?.id],
   ([number, userId]) => {
-    if (userId && (supportedAuthor || own.value)) works.run(number)
+    if (userId) works.run(number)
   },
   { immediate: true },
 )
@@ -76,7 +81,7 @@ function go(number) {
       v-else-if="profile.error.value && !user"
       error
       retry
-      title="公开资料暂不可用"
+      :title="profile.failure.value?.status === 403 ? '无权查看该资料' : profile.failure.value?.status === 404 ? '账号不存在或不可见' : '公开资料暂不可用'"
       :message="profile.error.value"
       @retry="profile.run"
     >
@@ -119,23 +124,16 @@ function go(number) {
         </div>
         <p v-if="problem" class="notice is-error">{{ problem }}</p>
         <ReportDialog v-model="report" @unavailable="profile.run()" />
-        <PublicLists :id="id" />
       </template>
+      <PublicLists v-if="!own" :id="id" />
       <section class="section stack" aria-labelledby="public-works">
         <h2 id="public-works" class="section-title">公开作品</h2>
-        <StatusPanel
-          v-if="!own && !supportedAuthor"
-          title="暂时无法加载该用户的作品"
-          message="目前无法展示作品列表。你仍可查看公开资料和关注此用户。"
-        >
-          <RouterLink :to="publicUserBack(route)" class="button secondary">返回原页面</RouterLink>
-        </StatusPanel>
-        <StatusPanel v-else-if="works.busy.value" loading title="正在读取公开作品" />
+        <StatusPanel v-if="works.busy.value" loading title="正在读取公开作品" />
         <StatusPanel
           v-else-if="works.error.value"
           error
           retry
-          title="作品加载失败"
+          :title="works.failure.value?.status === 403 ? '无权查看这些作品' : '作品加载失败'"
           :message="works.error.value"
           @retry="works.run(page)"
         />

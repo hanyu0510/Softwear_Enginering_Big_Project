@@ -22,7 +22,7 @@ const props = defineProps({
   travelIssue: String,
   disabled: Boolean,
 })
-const emit = defineEmits(['mode', 'city', 'date', 'retry'])
+const emit = defineEmits(['city', 'date', 'retry'])
 const continueWithoutWeather = defineModel('continueWithoutWeather', { type: Boolean, default: false })
 const wantsWeather = defineModel('wantsWeather', { type: Boolean, default: true })
 const showCities = ref(false)
@@ -75,26 +75,6 @@ function clearCity() {
 <template>
   <section class="travel-conditions stack" aria-labelledby="recommend-travel-heading">
     <h2 id="recommend-travel-heading" class="section-title"><AppIcon name="sun" />日期与天气</h2>
-    <div class="choice-wrap recommend-mode-options" role="group" aria-label="搭配类型">
-      <button
-        type="button"
-        class="choice"
-        :aria-pressed="!travel"
-        :disabled="disabled"
-        @click="$emit('mode', false)"
-      >
-        <span>日常搭配</span>
-      </button>
-      <button
-        type="button"
-        class="choice"
-        :aria-pressed="travel"
-        :disabled="disabled"
-        @click="$emit('mode', true)"
-      >
-        <span>旅行搭配</span>
-      </button>
-    </div>
     <div class="travel-fields">
       <div class="field">
         <span id="recommend-city-label" class="field-label">{{ cityLabel }}</span>
@@ -145,7 +125,7 @@ function clearCity() {
           aria-describedby="recommend-weather-policy"
         />
         <span class="weather-switch-track" aria-hidden="true"></span>
-        参考当地天气
+        {{ travel ? '自动查询目的地天气' : '自动查询当地天气' }}
       </label>
       <p id="recommend-weather-policy" class="meta wrap">
         {{
@@ -153,7 +133,7 @@ function clearCity() {
             ? '可查询当地天气。所选城市、日期和天气暂未用于日常推荐。'
             : wantsWeather
               ? '旅行推荐生成时会尝试参考目的地天气。'
-              : '已关闭天气偏好。当前旅行推荐仍会尝试参考目的地天气。'
+              : '自动查询已关闭。请手动获取天气，生成时仍会尝试参考目的地天气。'
         }}
       </p>
     </div>

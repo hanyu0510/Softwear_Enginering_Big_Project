@@ -2,7 +2,7 @@
 import { ref, watch, nextTick, computed, onMounted } from 'vue'
 import { session } from '../api/session'
 import { useVisualization } from '../composables/useVisualization'
-import { styles, statusLabels, canCompose, taskFailure, waiting, notDeployed } from '../visualization'
+import { creationStyles as styleOrder, styles, statusLabels, canCompose, taskFailure, waiting, notDeployed } from '../visualization'
 import AppImage from './AppImage.vue'
 import AppIcon from './AppIcon.vue'
 
@@ -16,7 +16,7 @@ const zooming = ref(false)
 const confirming = ref(false)
 watch([open, style, screen, task], () => { confirming.value = false })
 function generate() {
-  if (task.value && !pending.value && !confirming.value) {
+  if ((task.value || style.value === 'REALISTIC_MODEL') && !confirming.value) {
     confirming.value = true
     return
   }
@@ -71,7 +71,7 @@ watch([open, screen, page, viewId], () => {
 <template>
   <div class="viz-entry">
     <button v-if="result" type="button" class="viz-trigger" @click="generatePanel">
-      <AppIcon name="sparkle" />穿搭效果图
+      <AppIcon name="sparkle" />生成效果图
     </button>
     <button type="button" class="text-button" @click="history(1)">效果图历史</button>
   </div>
@@ -85,18 +85,23 @@ watch([open, screen, page, viewId], () => {
       <div ref="body" class="viz-body">
         <div v-if="generating" class="viz-creation">
           <div class="viz-tabs" role="group" aria-label="效果图风格">
-            <button v-for="(item, key) in styles" :key="key" type="button"
+            <button v-for="key in styleOrder" :key="key" type="button"
               :aria-pressed="style === key" :disabled="writing || busy === 'plan' || busy === 'history'"
-              @click="style !== key && choose(key)">{{ item.name }}</button>
+              @click="style !== key && choose(key)">
+              <span>{{ styles[key].name }}</span>
+              <small>{{ key === 'OUTFIT_COLLAGE' ? '免费排版' : '模型生成' }}</small>
+            </button>
           </div>
           <div class="viz-row">
             <strong>当前搭配 · {{ plan?.items?.length || 0 }} 件</strong>
             <button class="text-button" type="button" :disabled="writing" @click="history(1)">效果图历史</button>
           </div>
-          <div class="viz-pieces">
+          <div class="viz-pieces" :class="{ five: plan?.items?.length === 5 }">
             <AppImage v-for="piece in plan?.items" :key="piece.id" :path="piece.imageUrl" :alt="piece.name" />
           </div>
-          <p class="body-small">{{ styles[style].hint }}</p>
+          <p class="meta">沿用这套衣物。切换风格不会换衣或生成图片。</p>
+          <p v-if="style !== 'OUTFIT_COLLAGE'" class="body-small">{{ styles[style].hint }}</p>
+          <p v-if="style === 'OUTFIT_COLLAGE'" class="viz-info">页面上的原图可即时预览。点击生成后，系统会免费排版并将图片存入效果图历史。</p>
           <p v-if="styles[style].mode === 'HYBRID'" class="viz-fee">生成或重新生成可能产生费用，实际费用以服务账单为准。</p>
           <p v-if="!busy && !problem && blocked" class="notice">{{ blocked }}</p>
         </div>
@@ -148,17 +153,18 @@ watch([open, screen, page, viewId], () => {
                 :disabled="!!busy || !!pending" @click="compose">免费重新排版</button>
             </div>
           </template>
-          <small class="meta wrap">任务编号 {{ task.taskId }}</small>
+          <p v-if="canCompose(task)" class="meta">重排复用已有主体素材，不再调用模型。</p>
+          <details><summary class="meta">任务信息</summary><small class="meta wrap">{{ task.taskId }}</small></details>
         </section>
         <p v-if="pending && !writing" class="notice">上一次提交结果尚未确认，请先查看历史。手动重试会沿用原请求标识。</p>
         <button v-if="!confirming && generating && !blocked && !waiting(task) && (!viewId || task) && problem !== notDeployed"
           type="button" class="button primary full viz-submit" :disabled="!!busy"
           @click="generate">{{ pending && !writing ? '使用原标识重试' : task ? '重新生成效果图' : '生成效果图' }}</button>
         <div v-if="confirming" class="notice">
-          {{ styles[style].mode === 'HYBRID' ? '重新生成可能再次收费。' : '将使用原图重新生成拼贴。' }}
+          {{ styles[style].mode === 'HYBRID' ? '生成真人模特可能收费，确定继续吗？' : '将使用原图重新生成拼贴。' }}
           <div class="viz-row">
             <button type="button" class="text-button" @click="confirming = false">取消</button>
-            <button type="button" class="button primary" @click="generate">确认重新生成</button>
+            <button type="button" class="button primary" @click="generate">{{ task ? '确认重新生成' : '确认生成' }}</button>
           </div>
         </div>
       </div>
@@ -229,7 +235,7 @@ watch([open, screen, page, viewId], () => {
   background:var(--paper);
   padding:4px;
   display:grid;
-  grid-template-columns:repeat(3,1fr);
+  grid-template-columns:repeat(2,minmax(0,1fr));
   border-radius:28px;
 }
 .viz-tabs button, .viz-card, .viz-picture {
@@ -290,5 +296,30 @@ watch([open, screen, page, viewId], () => {
 }
 @media(prefers-reduced-motion:reduce) {
   .viz-drawer[open] { animation:none; }
+}
+
+.viz-creation .viz-tabs button { display:grid; justify-items:center; gap:4px; padding:12px 2px; border-radius:16px; min-width:0 }
+.viz-tabs small { font-size:11px; font-weight:400; opacity:.8 }
+.viz-info { padding:14px; border-radius:16px; background:var(--paper); font-size:13px; line-height:1.65 }
+.viz-pieces { overflow-x:auto }
+.viz-pieces .image-frame { border:1px solid var(--line); border-radius:14px }
+.viz-body .viz-submit { position:relative; margin-top:4px }
+.viz-picture :deep(img),.viz-pieces :deep(img) { object-fit:contain }
+@media(max-width:760px) {
+  .viz-body { padding-bottom:calc(18px + var(--safe-bottom)) }
+  .viz-tabs button { font-size:13px }
+}
+@media(max-width:760px) {
+  .viz-pieces.five { gap:5px }
+  .viz-pieces.five .image-frame { flex:0 0 calc((100% - 20px) / 5); min-width:44px; max-width:74px }
+}
+@media(max-width:420px) and (max-height:680px) {
+  .viz-header { padding-block:8px }
+  .viz-body { padding-top:12px }
+  .viz-creation { gap:8px }
+  .viz-creation .viz-tabs button { padding-block:8px }
+  .viz-pieces { padding:8px }
+  .viz-pieces .image-frame { flex-basis:56px; height:64px }
+  .viz-info { padding:9px }
 }
 </style>

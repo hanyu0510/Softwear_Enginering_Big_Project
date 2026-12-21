@@ -123,7 +123,7 @@ function previous(event) {
     :class="{
       folded,
       'in-layer': overlay,
-      'full-mode': route.params.cid || route.path.startsWith('/posts/'),
+      'full-mode': route.path === '/outfit/fitting-room' || route.params.cid || route.path.startsWith('/posts/'),
     }"
   >
     <a class="skip-link" href="#main-content" @click.prevent="main?.focus()">跳到主要内容</a>
@@ -144,7 +144,7 @@ function previous(event) {
           v-if="
             back &&
             !overlay &&
-            !['/messages', '/profile/notifications'].includes(route.path) &&
+            !['/outfit/fitting-room', '/messages', '/profile/notifications'].includes(route.path) &&
             !route.params.cid
           "
           class="return-bar"
