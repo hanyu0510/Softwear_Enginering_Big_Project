@@ -1,4 +1,5 @@
 <script setup>
+import { restrictedLabel } from '../postVisibility'
 import PublishedTime from './PublishedTime.vue'
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -36,6 +37,7 @@ function measure(e) {
     </RouterLink>
     <div class="post-card-content">
       <h2>
+        <small v-if="restrictedLabel(post.visibility)" class="tag">{{ restrictedLabel(post.visibility) }}</small>
         <RouterLink :to="destination">{{ post.title || post.text?.slice(0, 32) }}</RouterLink>
       </h2>
       <p v-if="!photo && post.text" class="post-card-excerpt body-small">{{ post.text }}</p>

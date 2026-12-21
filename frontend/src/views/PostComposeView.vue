@@ -1,4 +1,5 @@
 <script setup>
+import { audiences, audienceOf } from '../postVisibility'
 import { computed, nextTick, onScopeDispose, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import {
@@ -33,8 +34,10 @@ const owner = computed(() => !!session.user?.id && original.value?.author?.id ==
 const unavailable = computed(() => failure.value?.status === 404 || (original.value && !owner.value))
 const previous = id ? null : takePendingPostDraft()
 const draft = reactive(
-  previous?.draft || { title: '', text: '', post_type: 'outfit', tags: '', outfit_id: '' },
+  previous?.draft || { visibility: id ? '' : 'public', title: '', text: '', post_type: 'outfit', tags: '', outfit_id: '' },
 )
+const choosingAudience = ref(false)
+const audience = computed(() => audienceOf(draft.visibility))
 const images = ref(previous?.images || [])
 const outfit = ref(previous?.outfit || null)
 const outfitError = ref('')
@@ -83,18 +86,26 @@ const mediaChanged = computed(
     images.value.some((photo, index) => photo.id !== originalImageIds[index]),
 )
 
+const editReady = ref(false)
+function cancelEdit() {
+  const target = postLocation(id, route.query)
+  if (router.options.history.state.back === router.resolve(target).fullPath) router.back()
+  else router.replace(target)
+}
 const dirty = computed(
   () =>
     !saved &&
     (id
-      ? owner.value &&
-        (draft.title !== original.value.title ||
+      ? editReady.value && owner.value &&
+        (draft.visibility !== (audienceOf(original.value.visibility)?.value || '') ||
+          draft.title !== original.value.title ||
           draft.text !== original.value.text ||
           draft.post_type !== original.value.post_type ||
           draft.outfit_id !== (original.value.outfit_id || '') ||
           draft.tags !== (original.value.tags || []).join('，') ||
           mediaChanged.value)
       : !!(
+          draft.visibility !== 'public' ||
           draft.title ||
           draft.text ||
           draft.tags ||
@@ -118,6 +129,7 @@ function textError(value, label, max) {
   return Array.from(trimmed).length > max ? label + '不能超过 ' + max + ' 字。' : ''
 }
 const errors = computed(() => ({
+  visibility: audience.value ? '' : '请确认帖子可见范围',
   title: touched.title ? textError(draft.title, '标题', 60) : '',
   text: touched.text ? textError(draft.text, '正文', 2000) : '',
   tags:
@@ -134,6 +146,7 @@ async function loadExisting() {
   const post = await run()
   if (!post || !owner.value) return
   Object.assign(draft, {
+    visibility: audienceOf(post.visibility)?.value || '',
     title: post.title,
     text: post.text,
     post_type: post.post_type,
@@ -151,6 +164,7 @@ async function loadExisting() {
     }),
   )
   originalImageIds = images.value.map((image) => image.id)
+  editReady.value = true
   if (post.outfit_id) loadOutfit(post.outfit_id)
 }
 
@@ -421,6 +435,7 @@ async function submit() {
   let editAccepted = false
   try {
     const content = {
+      visibility: draft.visibility,
       title: draft.title.trim(),
       text: draft.text.trim(),
       post_type: draft.post_type,
@@ -448,12 +463,12 @@ async function submit() {
     const media = !id || mediaChanged.value ? imagePayload() : {}
     if (id)
       outcomeSnapshot.value = {
-        fields,
+        fields: { ...fields, visibility: content.visibility },
         urls: mediaChanged.value ? images.value.map((photo) => photo.media.url) : null,
       }
     writeStarted = true
     const result = id
-      ? await editPost(id, { ...fields, ...media }, publishSignal)
+      ? await editPost(id, { ...fields, visibility: content.visibility, ...media }, publishSignal)
       : await publishPost({ ...fields, ...media }, publishSignal)
     if (disposed) return
     if (!id && !result?.id) {
@@ -496,6 +511,7 @@ const ready = computed(
     !checking.value &&
     !sending.value &&
     !editChecking.value &&
+    !!audience.value &&
     !textError(draft.title, '标题', 60) &&
     !textError(draft.text, '正文', 2000),
 )
@@ -811,6 +827,11 @@ function step(n) {
               </button>
             </div>
           </div>
+          <button id="compose-visibility" class="scope-picker" type="button" :disabled="sending"
+            @click="choosingAudience = true">
+            <AppIcon :name="audience?.icon || 'lock'" />可见范围
+            <span>{{ audience?.name || '请确认' }}</span><AppIcon name="next" />
+          </button>
           <section class="stack compose-associations" aria-label="帖子关联">
             <div class="spread">
               <h2 class="section-title">关联穿搭</h2>
@@ -831,7 +852,8 @@ function step(n) {
             <p v-if="outfitError" class="notice is-error wrap" role="alert">{{ outfitError }}</p>
           </section>
           <p v-if="submitError" class="notice is-error wrap" role="alert">{{ submitError }}</p>
-          <div class="studio-actions">
+          <div class="studio-actions" :class="{ editing: id }">
+            <AppButton v-if="id" variant="secondary" :disabled="sending || editChecking" @click="cancelEdit">取消编辑</AppButton>
             <AppButton variant="secondary" :disabled="!ready" @click="preview.showModal()"
               ><AppIcon name="eye" />预览</AppButton
             >
@@ -866,7 +888,7 @@ function step(n) {
       <p class="body-small muted">离开后会清除这次编辑的文字和图片。</p>
       <div class="actions">
         <AppButton variant="secondary" @click="leave(false)">继续编辑</AppButton
-        ><AppButton @click="leave(true)">放弃并离开</AppButton>
+        ><AppButton @click="leave(true)">{{ id ? '放弃修改' : '放弃并离开' }}</AppButton>
       </div>
     </AppSheet>
     <AppSheet v-model="showOutcome" :title="id ? '编辑结果未知' : '发布结果未知'">
@@ -893,6 +915,15 @@ function step(n) {
           <AppButton @click="submit">{{ id ? '我已核对，重新保存' : '我已核对，重新发布' }}</AppButton>
         </div>
       </div>
+    </AppSheet>
+    <AppSheet v-model="choosingAudience" title="可见范围">
+      <button v-for="option in audiences" :key="option.value" type="button" class="scope-picker"
+        :aria-pressed="draft.visibility === option.value"
+        @click="draft.visibility = option.value; choosingAudience = false">
+        <AppIcon :name="option.icon" />
+        <strong>{{ option.name }}<small>{{ option.hint }}</small></strong>
+        <span v-if="draft.visibility === option.value">✓</span>
+      </button>
     </AppSheet>
     <dialog ref="preview" aria-label="发布预览" class="studio-preview" @click.self="preview.close()">
       <article class="story-card" :class="{ words: !slide }">
@@ -928,6 +959,7 @@ function step(n) {
             />{{ session.user?.nickname }}
           </div>
           <div class="story-scroll">
+            <small class="meta">{{ audience?.name }}</small>
             <h1 class="display">{{ draft.title }}</h1>
             <p class="post-body">{{ draft.text }}</p>
             <div class="actions">
@@ -944,3 +976,16 @@ function step(n) {
     <PostOutfitPicker v-model="selectingOutfit" @pick="pickOutfit" />
   </section>
 </template>
+
+<style scoped>
+.scope-picker {
+  display:flex; align-items:center; gap:9px; width:100%; min-height:48px; text-align:left;
+  border:0; background:transparent; padding:10px 4px; font-size:14px; cursor:pointer; color:inherit
+}
+.scope-picker span { margin-left:auto; color:var(--muted) }
+.scope-picker small { display:block; margin-top:5px; font-weight:400; color:var(--muted) }
+.scope-picker[aria-pressed=true],.scope-picker[aria-pressed=true] span { color:#ad285f }
+
+.yida .studio-actions.editing { grid-template-columns: repeat(3,minmax(0,1fr)); gap:6px }
+.studio-actions.editing :deep(button) { padding-inline:4px; min-width:0; white-space:normal }
+</style>

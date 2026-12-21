@@ -73,7 +73,7 @@ const router = createRouter({
     {
       path: '/users/:id',
       component: () => import('../views/PublicUserView.vue'),
-      meta: { private: true, title: '公开主页', back: publicUserBack, returnScroll: true },
+      meta: { title: '公开主页', back: publicUserBack, returnScroll: true },
     },
     {
       path: '/posts/:id',
@@ -84,6 +84,11 @@ const router = createRouter({
       path: '/posts/:id/edit',
       component: () => import('../views/PostComposeView.vue'),
       meta: { private: true, title: '编辑帖子', back: (route) => postLocation(route.params.id, route.query) },
+    },
+    {
+      path: '/outfit/fitting-room',
+      component: () => import('../views/FittingRoomView.vue'),
+      meta: { private: true, title: '虚拟试衣间', back: '/outfit' },
     },
     {
       path: '/outfit/history',
@@ -180,9 +185,15 @@ const router = createRouter({
     },
     {
       path: '/profile/account',
-      component: () => import('../views/AccountView.vue'),
-      meta: { private: true, title: '账号管理', back: '/profile' },
+      component: () => import('../views/SettingsView.vue'),
+      meta: { private: true, title: '设置', back: '/profile' },
     },
+    ...Object.entries({ edit: '编辑资料', password: '修改密码', email: '换绑邮箱', privacy: '隐私设置' }).map(([mode, title]) => ({
+      path: '/profile/' + mode,
+      component: () => import('../views/AccountView.vue'),
+      props: { mode },
+      meta: { private: true, title, back: mode === 'edit' ? () => history.state?.back === '/profile/account' ? '/profile/account' : '/profile' : '/profile/account' },
+    })),
     ...Object.keys(profilePostTitles).map((section) => ({
       path: '/profile/' + section,
       redirect: to => profileLocation(section, to.query.page, to.query.keyword),
@@ -215,7 +226,7 @@ const router = createRouter({
     {
       path: '/profile/:section',
       component: () => import('../views/ProfileSectionView.vue'),
-      meta: { private: true, title: '个人记录', back: '/profile' },
+      meta: { private: true, title: '个人记录', back: route => route.params.section === 'preferences' ? '/profile/account' : '/profile' },
     },
     { path: '/:pathMatch(.*)*', redirect: '/home' },
   ],

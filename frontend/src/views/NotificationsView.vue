@@ -1,4 +1,5 @@
 <script setup>
+import { usePostAccess } from '../composables/usePostAccess'
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { describeError } from '../api/http'
@@ -30,6 +31,10 @@ function switchTo(key) {
   saved[group.value] = { page: page.value, top: scrollY }
   setPage(saved[key]?.page || 1, key)
 }
+function noticePost(row) {
+  if (row.target_type === 'post') return row.target_id
+  return row.target_type === 'comment' && row.comment_id === row.target_id && row.post_id
+}
 async function enrich(rows) {
   controller?.abort()
   controller = new AbortController()
@@ -44,7 +49,7 @@ async function enrich(rows) {
   async function worker() {
     while (queue.length && !signal.aborted) {
       const r = queue.shift(),
-        id = r.target_id,
+        id = noticePost(r),
         info = {}
       try {
         if (r.type === 'follow' && r.from_user?.id) {
@@ -57,7 +62,7 @@ async function enrich(rows) {
           if (signal.aborted) return
           info.user = match || (await once(r.from_user.id, () => fetchPublicUser(r.from_user.id, signal)))
         }
-        if (r.target_type === 'post') {
+        if (id) {
           const p = await once('post' + id, () => fetchPost(id, signal))
           info.thumb = p.images?.[0]?.thumb_url || p.image_urls?.[0]
           info.title = p.title
@@ -117,6 +122,7 @@ function setPage(number, key = group.value) {
 
 let revision = 0
 let pendingRead
+usePostAccess(() => { if (data.value) enrich(data.value.list) })
 async function load(autoRead = true) {
   const current = ++revision
   if (pendingRead) await pendingRead
@@ -173,13 +179,13 @@ function mark(ids, automatic = false) {
 }
 
 function location(row) {
-  const target = postLocation(row.target_id, {
+  const target = postLocation(noticePost(row), {
     returnTo: route.fullPath,
     source: 'notifications',
     profilePage: page.value,
-    discussion: group.value === 'comments' ? '1' : undefined,
+    discussion: row.comment_id || group.value === 'comments' ? '1' : undefined,
   })
-  if (group.value === 'comments') {
+  if (row.comment_id || group.value === 'comments') {
     target.query.notice = row.id
     if (row.comment_id) target.query.commentId = row.comment_id
   }
@@ -248,17 +254,17 @@ function remember(row) {
                 ><strong>{{ row.from_user.nickname }}</strong></RouterLink
               ><span v-else>发送者暂不可用</span>
               <span class="meta">
-                {{ notificationKinds[row.type]?.text }} · {{ localTime(row.created_at) }}</span
+                {{ row.target_type === 'comment' && row.type === 'like' ? '赞了你的评论' : notificationKinds[row.type]?.text }} · {{ localTime(row.created_at) }}</span
               >
               <p v-if="extra[row.id]?.error" class="meta">{{ extra[row.id].error }}</p>
               <p v-else-if="extra[row.id]?.text">{{ extra[row.id].text }}</p>
               <div class="actions">
                 <RouterLink
-                  v-if="row.target_type === 'post' && row.target_id"
+                  v-if="noticePost(row)"
                   :to="location(row)"
                   @click="remember(row)"
                   class="text-button"
-                  >{{ group === 'comments' ? '查看并回复' : '查看帖子' }}</RouterLink
+                  >{{ group === 'comments' ? '查看并回复' : row.target_type === 'comment' ? '查看评论' : '查看帖子' }}</RouterLink
                 >
                 <button
                   v-if="!row.is_read"

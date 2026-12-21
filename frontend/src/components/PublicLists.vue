@@ -17,8 +17,10 @@ const keyword = ref('')
 const page = ref(1)
 const size = 8
 let applied = ''
-const { data, error, failure, busy, run, cancel } = useRequest(signal =>
-  publicList(props.id, section.value, { page: page.value, pageSize: size, keyword: applied }, signal))
+const { data, error, failure, busy, run, cancel } = useRequest(signal => {
+  const request = publicList(props.id, section.value, { page: page.value, pageSize: size, keyword: applied }, signal)
+  return request
+})
 const privateList = computed(() => failure.value?.status === 403 && failure.value.code === 40301)
 function load(number = page.value) {
   cancel()
@@ -33,7 +35,7 @@ function select(key) {
 }
 // The public profile has no privacy flags. Revalidate the open list after returning to the tab.
 function refreshVisible() {
-  if (!document.hidden && section.value && !busy.value) load()
+  if (!document.hidden && section.value) load()
 }
 onMounted(() => document.addEventListener('visibilitychange', refreshVisible))
 onScopeDispose(() => document.removeEventListener('visibilitychange', refreshVisible))

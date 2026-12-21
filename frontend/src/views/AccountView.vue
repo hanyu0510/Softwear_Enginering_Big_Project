@@ -12,6 +12,16 @@ import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AvatarEditor from '../components/AvatarEditor.vue'
 import StatusPanel from '../components/StatusPanel.vue'
+import { onBeforeRouteLeave } from 'vue-router'
+const props = defineProps({ mode: String })
+onBeforeRouteLeave(to => {
+  if (!session.user || to.path === '/login') return true
+  if (busy.value || avatarBusy.value) return false
+  const dirty = props.mode === 'edit' ? form.nickname !== session.user.nickname || form.bio !== (session.user.bio || '')
+    : props.mode === 'email' ? changingEmail.value || emailPassword.value
+    : props.mode === 'password' && Object.values(password).some(Boolean)
+  return !dirty || window.confirm('放弃未保存的修改？')
+})
 const router = useRouter()
 const form = reactive({ nickname: '', email: '', bio: '' })
 const emailPassword = ref('')
@@ -42,17 +52,17 @@ async function saveProfile() {
   const email = form.email.trim().toLowerCase()
   const nickname = form.nickname.trim()
   const bio = form.bio.trim()
-  if (!nickname || !validEmail(email)) {
-    error.value = '请填写昵称和有效邮箱'
+  if (props.mode === 'edit' ? !nickname : !validEmail(email)) {
+    error.value = props.mode === 'edit' ? '请填写昵称' : '请填写有效邮箱'
     return
   }
-  if (bioLength.value > bioLimit) {
+  if (props.mode === 'edit' && bioLength.value > bioLimit) {
     error.value = '请将个人简介缩短至 200 字符以内'
     return
   }
   const body = {}
-  if (nickname !== session.user.nickname) body.nickname = nickname
-  if (changingEmail.value) {
+  if (props.mode === 'edit' && nickname !== session.user.nickname) body.nickname = nickname
+  if (props.mode === 'email' && changingEmail.value) {
     if (!emailPassword.value) {
       error.value = '请填写当前密码'
       return
@@ -61,7 +71,7 @@ async function saveProfile() {
     if (!fields) return
     Object.assign(body, { email, oldPassword: emailPassword.value, ...fields })
   }
-  if (bio !== (session.user.bio ?? '')) body.bio = bio
+  if (props.mode === 'edit' && bio !== (session.user.bio ?? '')) body.bio = bio
   if (!Object.keys(body).length) {
     notify('资料没有变化')
     return
@@ -112,7 +122,6 @@ async function savePassword() {
 </script>
 <template>
   <section class="screen screen-form account-space">
-    <div class="page-lead"><h1 class="display">账号管理</h1></div>
     <StatusPanel
       v-if="!session.user"
       retry
@@ -121,15 +130,16 @@ async function savePassword() {
       @retry="loadIdentity"
     />
     <template v-else>
-      <section class="account-block">
-        <h2 class="section-title">个人资料</h2>
+      <section v-if="mode === 'edit' || mode === 'email'" class="account-block">
+        <template v-if="mode === 'edit'">
         <AvatarEditor v-if="session.config?.avatarUpdateEnabled" v-model:busy="avatarBusy" :disabled="busy" />
         <p v-else class="notice account-avatar">
           <AppIcon name="info" />{{ session.config ? '当前环境暂未开放头像编辑' : '暂未读取头像功能状态' }}
           <button v-if="!session.config" type="button" class="text-button" @click="loadIdentity">重试</button>
         </p>
+        </template>
         <form class="stack" @submit.prevent="saveProfile">
-          <div class="field">
+          <div v-if="mode === 'edit'" class="field">
             <label for="account-nickname">昵称</label
             ><input
               id="account-nickname"
@@ -140,7 +150,7 @@ async function savePassword() {
               required
             />
           </div>
-          <div class="field">
+          <div v-if="mode === 'email'" class="field">
             <label for="account-email">邮箱</label
             ><input
               id="account-email"
@@ -171,7 +181,7 @@ async function savePassword() {
               :disabled="busy"
             />
           </template>
-          <div class="field">
+          <div v-if="mode === 'edit'" class="field">
             <div class="bio-heading">
               <label for="account-bio">个人简介</label>
               <button type="button" class="text-button" :disabled="busy || !form.bio" @click="form.bio = ''">
@@ -196,14 +206,14 @@ async function savePassword() {
             </div>
           </div>
           <p v-if="error" class="notice is-error" role="alert">{{ error }}</p>
-          <AppButton type="submit" :busy="busy" :disabled="avatarBusy || bioLength > bioLimit">{{
-            busy ? '正在保存资料' : '保存资料'
+          <AppButton type="submit" :busy="busy" :disabled="avatarBusy || (mode === 'edit' && bioLength > bioLimit)">{{
+            busy ? '正在保存' : mode === 'email' ? '确认换绑' : '保存资料'
           }}</AppButton>
         </form>
       </section>
-      <section class="account-block"><PrivacySettings /></section>
-      <form class="stack account-block" @submit.prevent="savePassword">
-        <h2 class="section-title">修改密码</h2>
+      <section v-if="mode === 'privacy'" class="account-block"><PrivacySettings /></section>
+      <form v-if="mode === 'password'" class="stack account-block" @submit.prevent="savePassword">
+
         <p class="meta">新密码需 8–128 个字符，包含英文大小写字母和数字，不能含空白。</p>
         <div class="field">
           <label for="old-password">旧密码</label

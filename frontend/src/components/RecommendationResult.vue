@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, onScopeDispose, nextTick, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import {
   fetchRecommendation,
   fetchRecommendationInventory,
@@ -40,7 +40,7 @@ import RecommendationOperationStatus from './RecommendationOperationStatus.vue'
 import RecommendationFeedback from './RecommendationFeedback.vue'
 import RecommendationWeatherCard from './RecommendationWeatherCard.vue'
 import AppImage from './AppImage.vue'
-import { outfitSlots, gridPosition } from '../outfitSlots'
+import { outfitSlots, gridPosition, pieceRank } from '../outfitSlots'
 import StatusPanel from './StatusPanel.vue'
 
 const route = useRoute()
@@ -61,7 +61,10 @@ const result = detail.data
 watch(
   result,
   async (value) => {
-    if (value && matchMedia('(max-width:880px)').matches) {
+    if (value && roomReturn) {
+      await nextTick()
+      requestAnimationFrame(() => window.scrollTo(0, roomReturn.top))
+    } else if (value && matchMedia('(max-width:880px)').matches) {
       await nextTick()
       document.querySelector('.recommendation-result-screen')?.scrollIntoView({ block: 'start' })
     }
@@ -86,7 +89,14 @@ const regenerationBusy = computed(() => operations.value.some(isRecommendationBu
 const priorLocks =
   operations.value.find(isRecommendationUnresolved)?.body.locked_items ||
   (recommendationDraft.resultId === id ? recommendationDraft.locks : [])
-const lockedKeys = ref(priorLocks.map(recommendationItemKey))
+const previousRoom = history.state?.fittingReturn
+const roomReturn = previousRoom?.viewer === session.viewerVersion && previousRoom.id === id ? previousRoom : null
+const lockedKeys = ref(roomReturn?.locks || priorLocks.map(recommendationItemKey))
+onBeforeRouteLeave(to => {
+  if (to.path === '/outfit/fitting-room') history.replaceState({ ...history.state, fittingReturn: {
+    viewer: session.viewerVersion, id, locks: [...lockedKeys.value], top: window.scrollY,
+  } }, '')
+})
 const regenerateError = ref('')
 let active = true
 onScopeDispose(() => {
@@ -155,6 +165,24 @@ const notes = computed(() => [
       .map((line) => (/Qwen|API Key/i.test(line) ? '本次根据可识别的场景和风格词提供搭配建议。' : line)),
   ),
 ])
+const expandedReason = ref(false)
+const reasonText = computed(() => {
+  const value = result.value?.reason
+  if (typeof value !== 'string') return ''
+  const text = value.trim()
+  if (/^[{[]/.test(text)) {
+    try {
+      const parsed = JSON.parse(text)
+      return typeof parsed?.reason === 'string' ? parsed.reason : ''
+    } catch { /* Treat non-JSON prose as ordinary text. */ }
+  }
+  return text
+})
+const lookName = computed(() => {
+  const look = result.value
+  return [look?.styleText, look?.sceneText].filter(Boolean).join(' · ').slice(0, 34) ||
+    items.value.slice(0, 2).map(itemName).join(' + ') || '搭配建议'
+})
 const mode = computed(() => recommendationModeLabel(result.value?.modelStatus))
 const created = computed(() => recommendationCreatedAt(result.value?.createdAt))
 
@@ -326,15 +354,17 @@ function readSlots() {
   }
 }
 const previous = readSlots()
-if (!lockedKeys.value.length) lockedKeys.value = [...previous.keys()]
+if (!roomReturn && !lockedKeys.value.length) lockedKeys.value = [...previous.keys()]
 // Refreshing an open visualization must preserve the locks of this recommendation only.
 const restoredDrawer = window.history.state?.yidaDrawer
-if (session.user?.id && restoredDrawer?.owner === session.user.id && restoredDrawer.rec === id &&
+if (!roomReturn && session.user?.id && restoredDrawer?.owner === session.user.id && restoredDrawer.rec === id &&
     Array.isArray(restoredDrawer.locks) && !operations.value.some(isRecommendationUnresolved)) {
   lockedKeys.value = restoredDrawer.locks.slice(0, recommendationLockLimit)
 }
 const slots = computed(() =>
-  outfitSlots(items.value.map(recommendationItemKey), [...previous.keys()], previous),
+  outfitSlots([...items.value].sort((a, b) =>
+    pieceRank(a.category || category(a)) - pieceRank(b.category || category(b))
+  ).map(recommendationItemKey), [...previous.keys()], previous),
 )
 const size = computed(() => Math.max(items.value.length, ...[...slots.value.values()].map((v) => v + 1)))
 function togglePiece(item) {
@@ -509,15 +539,13 @@ async function recoverRegeneration(key) {
   <section class="screen recommendation-result-screen" :class="{ regenerating: regenerationBusy }">
     <header class="page-lead result-lead">
       <h1 class="display">搭配建议</h1>
-      <p v-if="result && !detail.error.value" class="body-small muted wrap">
-        {{ [result.sceneText, result.styleText].filter(Boolean).join(' · ') }}
-      </p>
       <div v-if="result && !detail.error.value" class="result-context">
         <span v-if="mode" class="tag">{{ mode }}</span>
         <time v-if="created" class="meta" :datetime="result.createdAt">{{ created }}</time>
       </div>
       <VisualizationDrawer v-if="result && !detail.error.value" :key="result.id" :result="result" :locks="lockedKeys" />
     </header>
+    <RouterLink v-if="route.query.from === 'history'" class="button secondary" to="/outfit/fitting-room">体验虚拟试衣间 · 使用精选单品</RouterLink>
     <StatusPanel v-if="detail.busy.value" loading title="正在读取推荐结果" />
     <StatusPanel v-else-if="detail.error.value && !accessibleId" title="推荐结果不存在或不可访问">
       <RouterLink :to="recommendationBack(route)" class="button secondary">{{
@@ -542,9 +570,10 @@ async function recoverRegeneration(key) {
               :disabled="checking || checkingRegeneration || regenerationBusy"
               @click="openRegenerate"
             >
-              {{ chosenLocks.length ? '保留锁定，换一套' : '重新推荐' }}
+              {{ chosenLocks.length ? '保留锁定，换一套' : '换一套' }}
             </button>
           </div>
+          <p v-if="chosenLocks.length" class="meta wrap lock-summary">下次保留 · {{ chosenLocks.map(itemName).join('、') }}</p>
           <div v-if="regenerationBusy" class="requesting overlay-progress" role="status">
             <AppIcon name="hanger" />正在重新搭配
           </div>
@@ -556,6 +585,7 @@ async function recoverRegeneration(key) {
             <figure
               v-for="item in items"
               :data-piece="recommendationItemKey(item)"
+              :data-rank="pieceRank(item.category || category(item))"
               :key="recommendationItemKey(item)"
               :style="gridPosition(slots.get(recommendationItemKey(item)), size)"
               :class="{ fixed: previous.has(recommendationItemKey(item)) }"
@@ -575,6 +605,7 @@ async function recoverRegeneration(key) {
               </button>
             </figure>
           </div>
+          <h2 class="section-title wrap look-name">{{ lookName }}</h2>
           <details class="result-pieces">
             <summary>搭配单品 · {{ items.length }} 件</summary>
             <div class="spread">
@@ -628,10 +659,12 @@ async function recoverRegeneration(key) {
         />
       </div>
       <div class="result-meta">
-        <details v-if="result.reason" class="result-reason">
-          <summary>搭配理由</summary>
-          <p class="wrap">{{ result.reason }}</p>
-        </details>
+        <section v-if="reasonText" class="look-reason">
+          <h3>搭配理由</h3>
+          <p class="wrap">{{ expandedReason || reasonText.length <= 88 ? reasonText : reasonText.slice(0, 88) + '…' }}</p>
+          <button v-if="reasonText.length > 88" class="text-button" :aria-expanded="expandedReason"
+            @click="expandedReason = !expandedReason">{{ expandedReason ? '收起理由' : '展开理由' }}</button>
+        </section>
         <div class="stack result-actions">
           <RouterLink
             v-if="savedOutfit"
@@ -692,17 +725,13 @@ async function recoverRegeneration(key) {
             @view="rememberRegeneration"
           />
           <div class="result-alternatives" :class="{ 'single-action': !items.length }">
-            <AppButton
-              v-if="items.length && route.query.from === 'history'"
-              variant="secondary"
-              :disabled="checking || checkingRegeneration || regenerationBusy"
-              @click="openRegenerate"
-              >重新推荐</AppButton
-            >
-            <RouterLink to="/outfit" class="button secondary" @click="adjust">返回调整输入</RouterLink>
+            <RouterLink to="/outfit" class="button secondary" @click="adjust">修改推荐条件</RouterLink>
           </div>
         </div>
-        <RecommendationParsed v-if="result.parsed" :parsed="result.parsed" />
+        <details v-if="result.parsed">
+          <summary>查看场景解析</summary>
+          <RecommendationParsed :parsed="result.parsed" />
+        </details>
         <RecommendationWeatherCard
           v-if="result.weather || weatherProblem"
           read-only

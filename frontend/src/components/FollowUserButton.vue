@@ -23,6 +23,7 @@ async function toggle() {
   error.value = ''
   try {
     await setUserFollow(props.user.id, !props.user.is_following)
+    window.dispatchEvent(new Event('post-access-change'))
     if (active) {
       await Promise.all([props.refresh(), loadIdentity()])
     }

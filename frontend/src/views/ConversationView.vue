@@ -1,4 +1,5 @@
 <script setup>
+import { usePostAccess } from '../composables/usePostAccess'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
@@ -70,6 +71,13 @@ const restriction = computed(() => {
   return c.canSendText ? '' : '等待对方回复后才能继续发送'
 })
 
+let accessVersion = 0
+usePostAccess(() => {
+  accessVersion++
+  rows.value = rows.value.map(row => row.post ? { ...row, post: null } : row)
+  cursor = undefined
+  sync()
+})
 function merge(list) {
   const bySeq = new Map(rows.value.map((m) => [m.seq, m]))
   for (const m of list) {
@@ -102,6 +110,7 @@ let cursor
 async function sync(older = false) {
   if (older) endRestore()
   if (locked.value || signal.aborted) return
+  const version = accessVersion
   loading.value = true
   error.value = ''
   const box = timeline.value
@@ -112,9 +121,22 @@ async function sync(older = false) {
     const first = cursor == null
     const query = older ? { beforeSeq: rows.value[0].seq } : first ? {} : { afterSeq: cursor }
     const result = await messages(cid, query, signal)
+    if (signal.aborted || version !== accessVersion) return
+    // Revalidate older shared cards by message page, never one post request per row.
+    if (first && rows.value.length) {
+      const earliest = rows.value[0].seq
+      while (result.hasMore && result.list[0]?.seq > earliest) {
+        const beforeSeq = result.list[0].seq
+        const earlier = await messages(cid, { beforeSeq }, signal)
+        if (signal.aborted || version !== accessVersion) return
+        if (!earlier.list.length || earlier.list[0].seq >= beforeSeq) break
+        result.list.unshift(...earlier.list)
+        result.hasMore = earlier.hasMore
+      }
+    }
     if (first || older) more.value = result.hasMore
     if (!older) cursor = result.list.at(-1)?.seq ?? cursor ?? 0
-    if (!older && !stick && result.list.length) newMessages.value = true
+    if (!first && !older && !stick && result.list.length) newMessages.value = true
     merge(result.list)
     await nextTick()
     if (signal.aborted) return
@@ -128,6 +150,7 @@ async function sync(older = false) {
     if (!signal.aborted) error.value = describeError(e)
   } finally {
     loading.value = false
+    if (version !== accessVersion && !signal.aborted) sync()
   }
 }
 async function submit(file) {
@@ -251,7 +274,7 @@ onScopeDispose(() => {
               :to="postLocation(m.post.id, { returnTo: route.path })"
               >帖子 · {{ m.post.title }}</RouterLink
             >
-            <p v-else>帖子已不可用</p>
+            <p v-else>帖子不可见或暂时不可用</p>
             <time class="meta">{{ new Date(m.created_at).toLocaleString('zh-CN') }}</time>
           </article>
         </div>

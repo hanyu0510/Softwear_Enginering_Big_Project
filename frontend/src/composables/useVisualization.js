@@ -6,11 +6,11 @@ import {
 } from '../api/outfitVisualization'
 import {
   buildVisualization, canCompose, matchesTask, statusLabels,
-  styles, unavailable, visualizationError, waiting,
+  creationStyles, unavailable, visualizationError, waiting,
 } from '../visualization'
 
 const pageSize = 8
-const firstStyle = 'PIXEL_AVATAR'
+const firstStyle = 'OUTFIT_COLLAGE'
 
 // Store only the last task reference or the unresolved intent. Never replay a POST on mount.
 function readRecord(key) {
@@ -55,7 +55,6 @@ export function useVisualization(props) {
       const records = readRecord(key.value) || {}
       if (record) records[style.value] = record
       else delete records[style.value]
-      records.last = style.value
       sessionStorage.setItem(key.value, JSON.stringify(records))
       return true
     } catch {
@@ -126,6 +125,7 @@ export function useVisualization(props) {
   }
 
   function choose(next) {
+    if (!creationStyles.includes(next)) return
     if (writing.value) return
     const unavailableService = !plan.value?.recommendationVersion && problem.value
     reset()
@@ -145,8 +145,7 @@ export function useVisualization(props) {
     screen.value = 'generate'
     open.value = true
     plan.value = props.result
-    const last = readRecord(key.value)?.last
-    style.value = Object.hasOwn(styles, last) ? last : firstStyle
+    style.value = firstStyle
     if (!plan.value.id || !plan.value.recommendationVersion || !plan.value.items?.length ||
       plan.value.items.some(i => !i.id || !i.source || i.available == null)) {
       const fresh = await run('plan', signal => fetchRecommendation(props.result.id, signal))
@@ -166,6 +165,7 @@ export function useVisualization(props) {
   }
 
   async function submit() {
+    if (!creationStyles.includes(style.value) || task.value?.style === 'PIXEL_AVATAR') return
     if (!open.value || screen.value !== 'generate' || busy.value || blocked.value ||
       waiting(task.value) || (viewId.value && !task.value)) return
     const old = pending.value
