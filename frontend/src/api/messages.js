@@ -22,6 +22,6 @@ export const canShare = c => c?.accepted && c.peerActive && !c.blocked && !c.blo
 export function summary(message) {
   if (!message) return '尚无消息'
   if (message.kind === 'image') return '[图片]'
-  if (message.kind === 'post') return message.post ? '[帖子] ' + message.post.title : '帖子已不可用'
+  if (message.kind === 'post') return message.post ? '[分享帖子]' : '帖子已不可用'
   return message.text
 }

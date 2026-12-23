@@ -1,3 +1,4 @@
+export const creationStyles = ['OUTFIT_COLLAGE', 'REALISTIC_MODEL']
 export const styles = {
   PIXEL_AVATAR: { name: '像素人物', mode: 'HYBRID', hint: '用像素人物试穿这套衣服。' },
   OUTFIT_COLLAGE: { name: '单品拼贴', mode: 'COMPOSITION', hint: '使用衣物原图排版，不调用付费图像模型。' },
@@ -7,16 +8,17 @@ export const styles = {
 export const statusLabels = { PENDING: '排队中', PROCESSING: '生成中', SUCCESS: '已完成', FAILED: '生成失败' }
 export const waiting = task => ['PENDING', 'PROCESSING'].includes(task?.status)
 export const canCompose = task =>
-  task?.status === 'SUCCESS' && task.implementation === 'HYBRID' && !!task.subjectImageUrl
+  task?.style !== 'PIXEL_AVATAR' && task?.status === 'SUCCESS' && task.implementation === 'HYBRID' && !!task.subjectImageUrl
 
 export function unavailable(plan, style) {
+  if (!creationStyles.includes(style)) return '该风格仅支持查看历史图片。'
   const items = plan?.items
   if (!plan?.id || !items?.length) return '当前推荐没有可用单品，请重新选择搭配。'
   if (items.some(i => i.source !== 'owned')) return '这套搭配包含非本人衣橱单品，请仅使用已拥有的衣物。'
   if (items.some(i => !i.id || !i.available) || new Set(items.map(i => i.id)).size !== items.length)
     return '单品已失效或重复，请重新推荐。'
   if (!plan.recommendationVersion) return '当前推荐缺少方案版本，暂时无法生成效果图。'
-  const max = style === 'PIXEL_AVATAR' ? 9 : 10
+  const max = 10
   return items.length > max ? '此风格最多支持 ' + max + ' 件衣物，请调整搭配。' : ''
 }
 

@@ -5,7 +5,7 @@ export function communityQuery(values) {
   const tag = typeof values.tag === 'string' ? Array.from(values.tag.trim()).slice(0, 20).join('') : ''
   return {
     ...(values.sort === 'newest' && { sort: 'newest' }),
-    ...(values.scope === 'following' && { scope: 'following' }),
+    ...(['featured', 'following'].includes(values.scope) && { scope: values.scope }),
     ...(tag && { tag }),
     ...(q && { q, ...(values.type === 'user' && { type: 'user' }) }),
   }

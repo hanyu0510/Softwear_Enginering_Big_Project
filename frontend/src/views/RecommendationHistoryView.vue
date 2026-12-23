@@ -86,8 +86,8 @@ watch(page, load, { immediate: true })
 <template>
   <section class="screen history-screen">
     <header class="page-lead">
-      <h1 class="display">推荐历史</h1>
-      <p class="body-small muted">查看之前生成的搭配，继续保存或重新推荐。</p>
+      <h1 class="visually-hidden">推荐历史</h1>
+      <p class="body-small muted">按时间查看搭配方案。生成的图片请到效果图历史查看。</p>
       <button v-if="saved.error.value" class="text-button" @click="saved.run()">
         已保存状态暂不可用，重试
       </button>
@@ -110,6 +110,7 @@ watch(page, load, { immediate: true })
               <div class="history-copy">
                 <time v-if="entry.created" class="meta" :datetime="entry.createdAt">{{ entry.created }}</time>
                 <h2 class="section-title wrap">{{ summary(entry) }}</h2>
+                <span class="history-open">查看搭配详情 ↗</span>
                 <p v-if="entry.styleText" class="body-small wrap">{{ entry.styleText }}</p>
                 <div class="history-tags">
                   <span v-if="saved.data.value?.has(entry.id)" class="tag">已保存</span>
@@ -199,4 +200,7 @@ watch(page, load, { immediate: true })
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.history-open { order:5; font-size:13px; font-weight:600; color:var(--brand-pressed) }
+.history-card .history-copy h2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+
 </style>

@@ -7,7 +7,6 @@ import { fetchItem, itemPath, labelFor, ownsItem } from '../api/wardrobe'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
 import {
-  imageSearchLocation,
   itemBack,
   itemQuery,
   returnToList,
@@ -186,13 +185,6 @@ async function remove() {
           @click="showPhoto = true"
           ><AppIcon name="image" />更换照片</AppButton
         >
-        <RouterLink
-          v-if="item.image_url || item.thumb_url"
-          :to="imageSearchLocation(route, { referenceItem: id })"
-          class="button secondary"
-        >
-          <AppIcon name="search" />找相似
-        </RouterLink>
         <button
           class="button secondary item-favorite"
           type="button"

@@ -4,6 +4,7 @@ let detailReturn
 </script>
 
 <script setup>
+import { usePostAccess } from '../composables/usePostAccess'
 import { computed, ref, reactive, watch, nextTick } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { fetchProfilePosts } from '../api/profile'
@@ -12,6 +13,7 @@ import { useRequest } from '../composables/useRequest'
 import { discardPendingPostDraft, hasPendingPostDraft } from '../composables/usePendingPostDraft'
 import { postLocation } from '../router/community'
 import { pageNumber, profileKeyword, profileKeywordLimit, profileLocation, profilePostTitles } from '../router/profile'
+import AppIcon from '../components/AppIcon.vue'
 import AppButton from '../components/AppButton.vue'
 import PostCard from '../components/PostCard.vue'
 import StatusPanel from '../components/StatusPanel.vue'
@@ -30,7 +32,10 @@ const saved = detailReturn?.viewer === session.viewerVersion && detailReturn.pat
   ? detailReturn.tabs : null
 detailReturn = null
 const tabs = reactive(Object.fromEntries(keys.map(key => [key, {
-  ...useRequest((signal, page, keyword) => fetchProfilePosts(key, { page, pageSize: 8, keyword }, signal)),
+  ...useRequest((signal, page, keyword) => {
+    const request = fetchProfilePosts(key, { page, pageSize: 8, keyword }, signal)
+    return request
+  }),
   page: 1, keyword: '', draft: '', top: null, ...saved?.[key], dirty: true,
 }])))
 const current = computed(() => tabs[section.value])
@@ -52,6 +57,11 @@ onBeforeRouteLeave(to => {
       return [key, { page, keyword, draft, top }]
     })),
   }
+})
+
+usePostAccess(() => {
+  for (const tab of Object.values(tabs)) { tab.cancel(); tab.dirty = true }
+  if (enabled.value) load()
 })
 
 function select(key) {
@@ -101,7 +111,10 @@ async function load() {
 watch([section, page, keyword, enabled], async ([key, number, term, active], [previous]) => {
   if (route.path !== '/profile') return
   const tab = tabs[key]
-  if (previous && previous !== key) tabs[previous].top = window.scrollY
+  if (previous && previous !== key) {
+    tabs[previous].top = window.scrollY
+    tabs[previous].dirty = true
+  }
   if (!active) {
     for (const item of Object.values(tabs)) { item.cancel(); item.dirty = true }
     return
@@ -170,8 +183,14 @@ function update(post, patch) {
           :aria-invalid="tooLong || undefined"
           :aria-describedby="tooLong ? 'profile-keyword-limit' : undefined"
         />
-        <AppButton v-if="draft || keyword" variant="secondary" @click="clearSearch">清除搜索</AppButton>
-        <AppButton type="submit" :disabled="tooLong">搜索</AppButton>
+        <AppButton v-if="draft || keyword" class="wide-action" variant="secondary" @click="clearSearch">清除搜索</AppButton>
+        <AppButton class="wide-action" type="submit" :disabled="tooLong">搜索</AppButton>
+        <button v-if="draft || keyword" class="search-clear" type="button" aria-label="清除搜索" @click="clearSearch">
+          <AppIcon name="close" />
+        </button>
+        <button class="search-submit" type="submit" aria-label="搜索" :disabled="tooLong">
+          <AppIcon name="search" />
+        </button>
       </form>
       <p v-if="tooLong" id="profile-keyword-limit" class="meta search-limit">
         关键词最多 {{ profileKeywordLimit }} 字符。
@@ -201,7 +220,7 @@ function update(post, patch) {
       @retry="load"
     />
     <template v-else-if="data?.list.length">
-      <div class="profile-post-grid" :key="section" :class="{ 'profile-single-result': keyword && data.total === 1 }">
+      <div class="profile-post-grid" :key="section" :class="{ 'own-posts': section === 'posts', 'profile-single-result': keyword && data.total === 1 }">
         <PostCard
           v-for="post in data.list"
           :key="post.id"
@@ -239,22 +258,56 @@ function update(post, patch) {
   gap: 6px;
   margin-bottom: 14px;
 }
-.profile-search {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+@media (min-width:768px) {
+  .profile-search { display:flex; flex-wrap:wrap; gap:6px }
+  .profile-search input { flex:1 1 128px; min-width:0 }
+  .profile-search .button { padding-inline:clamp(8px,2vw,16px) }
+  .search-clear, .search-submit { display:none }
 }
-.profile-search input {
-  flex: 1 1 128px;
-  min-width: 0;
-}
-.profile-search .button {
-  padding-inline: clamp(8px, 2vw, 16px);
+@media (max-width:767px) {
+  .profile-search .wide-action { display:none }
+  .profile-search {
+    display:flex;
+    align-items:center;
+    gap:2px;
+    background:white;
+    border-radius:24px;
+    padding:2px 4px 2px 14px;
+  }
+  .profile-search:focus-within { box-shadow:0 0 0 2px var(--brand) }
+  .yida .profile-search input.control {
+    flex:1;
+    min-width:0;
+    min-height:40px;
+    background:transparent;
+    border:none;
+    box-shadow:none;
+    outline:0;
+    padding:0;
+  }
+  .profile-search button {
+    display:grid;
+    place-items:center;
+    flex:none;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:none;
+    background:transparent;
+    cursor:pointer;
+  }
+  .search-clear { color:var(--muted) }
+  .search-submit { color:var(--brand-pressed) }
+  .search-submit:disabled { opacity:.5 }
+  .profile-search button:hover { background:var(--oat) }
 }
 .search-limit {
   color: var(--error);
 }
 @media (max-width: 767px) {
+  .own-posts :deep(.post-card-content > .byline) { display:none }
+  .own-posts :deep(.post-card-content > .published) { grid-column:1; grid-row:3 }
+  .own-posts :deep(.post-card-content > .reaction-bar) { grid-column:2; grid-row:3 }
   .profile-single-result :deep(.post-card:not(:has(> .post-photo))) {
     grid-column: 1 / -1;
   }

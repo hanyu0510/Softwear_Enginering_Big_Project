@@ -34,8 +34,17 @@ import RecommendationParsed from './RecommendationParsed.vue'
 import RecommendationTravelFields from './RecommendationTravelFields.vue'
 
 const router = useRouter()
-const sceneChoices = ['日常', '通勤', '约会', '运动', '出游']
+const sceneChoices = ['日常', '通勤', '约会', '运动', '旅行']
 const styleChoices = ['极简', '复古', '街头', '学院', '美拉德']
+function toggleScene(word) {
+  const parts = draft.sceneText.split('，')
+  const current = sceneChoices.includes(parts[0]) ? parts.shift() : ''
+  if (current !== word) parts.unshift(word)
+  const next = parts.filter(Boolean).join('，')
+  if (next.length <= 300) return next
+  validation.value = '添加场合后超过 300 字，请先缩短需求。'
+  return draft.sceneText
+}
 const validation = ref('')
 const sceneInput = ref()
 const openLocks = ref(false)
@@ -109,8 +118,8 @@ const weatherSummary = computed(() => {
   return '尚未获取'
 })
 const weatherPreferenceSummary = computed(() => {
-  if (!draft.travel) return wantsWeather.value ? '希望参考 · 暂未用于本次推荐' : '关闭 · 本次推荐不参考天气'
-  if (!wantsWeather.value) return '已关闭偏好 · 旅行推荐仍会尝试参考天气'
+  if (!draft.travel) return wantsWeather.value ? '自动查询 · 仅供查看' : '关闭 · 本次推荐不参考天气'
+  if (!wantsWeather.value) return '手动查询 · 旅行推荐仍会尝试参考天气'
   return canFallback.value && continueWithoutWeather.value
     ? '天气不可用时仍可继续'
     : '生成时尝试参考目的地天气'
@@ -176,10 +185,14 @@ watch(
     weather.cancel()
     continueWithoutWeather.value = false
     validation.value = ''
-    if (draft.travel && wantsWeather.value && canQueryWeather.value) readWeather()
+    if (wantsWeather.value && canQueryWeather.value) readWeather()
   },
   { immediate: true },
 )
+
+watch(wantsWeather, (enabled) => {
+  if (enabled && !weather.data.value) readWeather()
+})
 
 function readWeather() {
   if (canQueryWeather.value && !weather.busy.value) {
@@ -312,7 +325,7 @@ async function recover(key) {
 </script>
 
 <template>
-  <div class="official-recommendation">
+  <div class="official-recommendation" :class="{ 'has-result': !!$slots.default }">
     <header class="recommendation-lead">
       <div>
         <h1 class="display">穿搭推荐</h1>
@@ -322,10 +335,64 @@ async function recover(key) {
         <RouterLink to="/outfit/history" class="button secondary">推荐历史</RouterLink>
       </div>
     </header>
+    <RouterLink class="fitting-entry" to="/outfit/fitting-room">
+      <AppIcon name="hanger" />
+      <span><strong>{{ $slots.default ? '体验虚拟试衣间' : '虚拟试衣间' }}</strong>
+        <small>{{ $slots.default ? '这里使用精选单品，与你的衣橱分开。' : '从精选单品中，搭配属于你的专属造型。' }}</small>
+      </span>
+      <AppIcon name="next" />
+    </RouterLink>
     <div class="stylist-layout">
       <form class="recommendation-conditions" novalidate @submit.prevent="submit">
         <div class="condition-fields">
-          <RecommendationTravelFields
+          <div class="assistant-mode" role="group" aria-label="搭配类型">
+            <button
+              type="button"
+              class="mode-tab"
+              :aria-pressed="!draft.travel"
+              :disabled="submitting"
+              @click="setTravel(false)"
+            >
+              <span>日常搭配</span>
+            </button>
+            <button
+              type="button"
+              class="mode-tab"
+              :aria-pressed="draft.travel"
+              :disabled="submitting"
+              @click="setTravel(true)"
+            >
+              <span>旅行搭配</span>
+            </button>
+          </div>
+          <section class="condition-panel field prompt-panel">
+            <h2 class="section-title">今天想怎么穿？</h2>
+            <label for="scene">今天有什么安排？</label>
+            <textarea
+              id="scene"
+              ref="sceneInput"
+              v-model="draft.sceneText"
+              class="control"
+              placeholder="例如：去看展，想穿得温柔一点，适合拍照，也方便走路。"
+              maxlength="300"
+              :disabled="submitting"
+            />
+            <div class="choice-wrap">
+              <button
+                v-for="word in sceneChoices"
+                :key="word"
+                type="button"
+                class="choice"
+                :aria-pressed="draft.sceneText.split('，')[0] === word"
+                :disabled="submitting"
+                @click="draft.sceneText = toggleScene(word)"
+              >
+                <span>{{ word }}</span>
+              </button>
+            </div>
+          </section>
+
+          <RecommendationTravelFields v-if="draft.travel"
             v-model:continue-without-weather="continueWithoutWeather"
             v-model:wants-weather="wantsWeather"
             class="condition-panel"
@@ -347,72 +414,29 @@ async function recover(key) {
             @retry="readWeather"
           />
           <section class="condition-panel field">
-            <h2 class="section-title">穿搭场景</h2>
-            <label for="scene">今天有什么安排？</label>
-            <textarea
-              id="scene"
-              ref="sceneInput"
-              v-model="draft.sceneText"
+            <h2 class="section-title">偏好风格</h2>
+            <label for="outfit-style">想穿什么风格？</label>
+            <input
+              id="outfit-style"
+              v-model="draft.styleText"
               class="control"
-              placeholder="例如：公园野餐拍照"
+              placeholder="也可以自定义风格"
               maxlength="300"
               :disabled="submitting"
             />
             <div class="choice-wrap">
               <button
-                v-for="word in sceneChoices"
+                v-for="word in ['', ...styleChoices]"
                 :key="word"
                 type="button"
                 class="choice"
-                :aria-pressed="draft.sceneText === word"
+                :aria-pressed="draft.styleText === word"
                 :disabled="submitting"
-                @click="draft.sceneText = draft.sceneText === word ? '' : word"
+                @click="draft.styleText = draft.styleText === word ? '' : word"
               >
-                <span>{{ word }}</span>
+                <span>{{ word || '不限' }}</span>
               </button>
             </div>
-          </section>
-
-          <section class="condition-panel stack scope-choices" aria-labelledby="recommend-scope-heading">
-            <h2 id="recommend-scope-heading" class="section-title">衣物来源</h2>
-            <div class="choice-wrap recommend-mode-options" role="group" aria-label="推荐衣物来源">
-              <button
-                type="button"
-                class="choice"
-                :aria-pressed="!mixed"
-                :disabled="submitting"
-                @click="setScope('owned')"
-              >
-                <span>仅我的衣橱</span>
-              </button>
-              <button
-                type="button"
-                class="choice"
-                :aria-pressed="mixed"
-                :disabled="submitting"
-                @click="setScope('owned_and_wish')"
-              >
-                <span>我的衣橱与心愿衣橱</span>
-              </button>
-            </div>
-            <p v-if="scopeNotice" class="meta" role="status">{{ scopeNotice }}</p>
-            <p v-if="mixed && wishes.busy.value" class="meta" role="status">正在核对心愿衣物…</p>
-            <p v-else-if="mixed && wishes.error.value" class="body-small muted">
-              暂时无法核对心愿。<button
-                type="button"
-                class="text-button"
-                :disabled="submitting"
-                @click="wishes.run()"
-              >
-                重新读取心愿
-              </button>
-            </p>
-            <p v-else-if="mixed && wishes.data.value && !availableWishes" class="body-small muted">
-              暂无可用心愿衣物，本次仍可用本人衣物搭配。
-            </p>
-            <p v-else-if="mixed && availableWishes" class="body-small muted">
-              当前有 {{ availableWishes }} 件有效心愿。心愿衣物仍属于原作者。
-            </p>
           </section>
           <section class="condition-panel stack" aria-labelledby="recommend-lock-heading">
             <div class="condition-heading">
@@ -442,105 +466,147 @@ async function recover(key) {
               </li>
             </ul>
           </section>
-          <section class="condition-panel field">
-            <h2 class="section-title">穿搭风格</h2>
-            <label for="outfit-style">想穿什么风格？</label>
-            <input
-              id="outfit-style"
-              v-model="draft.styleText"
-              class="control"
-              placeholder="例如：美拉德"
-              maxlength="300"
-              :disabled="submitting"
-            />
-            <div class="choice-wrap">
-              <button
-                v-for="word in styleChoices"
-                :key="word"
-                type="button"
-                class="choice"
-                :aria-pressed="draft.styleText === word"
-                :disabled="submitting"
-                @click="draft.styleText = draft.styleText === word ? '' : word"
-              >
-                <span>{{ word }}</span>
-              </button>
-            </div>
-            <div class="actions">
-              <AppButton variant="secondary" :disabled="submitting" @click="inspectScene"
-                >查看场景解析</AppButton
-              >
-            </div>
-            <p v-if="preview.busy.value" class="meta" role="status">正在解析场景</p>
-            <p v-else-if="preview.error.value" class="notice is-error wrap" role="alert">
-              {{ preview.error.value }}
-            </p>
-            <RecommendationParsed v-else-if="preview.data.value" :parsed="preview.data.value" />
-          </section>
-        </div>
-        <aside class="condition-summary stack" aria-labelledby="recommend-summary-heading">
-          <details>
-            <summary id="recommend-summary-heading">核对推荐条件</summary>
-            <dl class="condition-summary-list">
-              <div>
-                <dt>搭配类型</dt>
-                <dd>{{ draft.travel ? '旅行搭配' : '日常搭配' }}</dd>
-              </div>
-              <div>
-                <dt>场景</dt>
-                <dd>{{ body.sceneText || '未填写' }}</dd>
-              </div>
-              <div>
-                <dt>{{ draft.travel ? '旅行目的地' : '所在城市' }}</dt>
-                <dd>
-                  {{ selectedCity?.cityName || '未选择' }}
-                  <small v-if="selectedCity && (!draft.travel || selectedCity.local)" class="meta"
-                    >暂未用于本次推荐</small
+          <details class="assistant-extra">
+            <summary>更多搭配条件 <span>{{ mixed ? '含心愿衣橱' : '衣物来源、天气与解析' }}</span></summary>
+            <div class="stack">
+              <section class="condition-panel stack scope-choices" aria-labelledby="recommend-scope-heading">
+                <h2 id="recommend-scope-heading" class="section-title">衣物来源</h2>
+                <div class="choice-wrap recommend-mode-options" role="group" aria-label="推荐衣物来源">
+                  <button
+                    type="button"
+                    class="choice"
+                    :aria-pressed="!mixed"
+                    :disabled="submitting"
+                    @click="setScope('owned')"
                   >
-                </dd>
+                    <span>仅我的衣橱</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="choice"
+                    :aria-pressed="mixed"
+                    :disabled="submitting"
+                    @click="setScope('owned_and_wish')"
+                  >
+                    <span>我的衣橱与心愿衣橱</span>
+                  </button>
+                </div>
+                <p v-if="scopeNotice" class="meta" role="status">{{ scopeNotice }}</p>
+                <p v-if="mixed && wishes.busy.value" class="meta" role="status">正在核对心愿衣物…</p>
+                <p v-else-if="mixed && wishes.error.value" class="body-small muted">
+                  暂时无法核对心愿。<button
+                    type="button"
+                    class="text-button"
+                    :disabled="submitting"
+                    @click="wishes.run()"
+                  >
+                    重新读取心愿
+                  </button>
+                </p>
+                <p v-else-if="mixed && wishes.data.value && !availableWishes" class="body-small muted">
+                  暂无可用心愿衣物，本次仍可用本人衣物搭配。
+                </p>
+                <p v-else-if="mixed && availableWishes" class="body-small muted">
+                  当前有 {{ availableWishes }} 件有效心愿。心愿衣物仍属于原作者。
+                </p>
+              </section>
+              <RecommendationTravelFields v-if="!draft.travel"
+                v-model:continue-without-weather="continueWithoutWeather"
+                v-model:wants-weather="wantsWeather"
+                class="condition-panel"
+                :travel="draft.travel"
+                :city="selectedCity"
+                :date="selectedDate"
+                :range="range"
+                :travel-issue="travelIssue"
+                :forecast="weather.data.value"
+                :weather-busy="weather.busy.value"
+                :weather-problem="weather.error.value"
+                :weather-unavailable="weatherUnavailable"
+                :weather-status="weatherSummary"
+                :weather-fallback="canFallback"
+                :disabled="submitting"
+                @mode="setTravel"
+                @city="selectedCity = $event"
+                @date="selectedDate = $event"
+                @retry="readWeather"
+              />
+              <div class="actions">
+                <AppButton variant="secondary" :disabled="submitting" @click="inspectScene"
+                  >查看场景解析</AppButton
+                >
               </div>
-              <div>
-                <dt>{{ draft.travel ? '出行日期' : '搭配日期' }}</dt>
-                <dd>
-                  {{ selectedDate || '未选择' }}
-                  <small v-if="!draft.travel && selectedDate" class="meta">前端选择 · 暂未用于本次推荐</small>
-                </dd>
-              </div>
-              <div>
-                <dt>参考天气</dt>
-                <dd>{{ weatherPreferenceSummary }}</dd>
-              </div>
-              <div>
-                <dt>天气查询</dt>
-                <dd>{{ weatherSummary }}</dd>
-              </div>
-              <div>
-                <dt>衣物来源</dt>
-                <dd>{{ mixed ? '我的衣橱与心愿衣橱' : '仅我的衣橱' }}</dd>
-              </div>
-              <div v-if="draft.locks.length">
-                <dt>指定衣物</dt>
-                <dd>
-                  <ul class="condition-lock-list">
-                    <li v-for="item in draft.locks" :key="recommendationItemKey(item)">
-                      <span class="wrap"
-                        >{{ item.name }}
-                        <small class="meta">{{ recommendationSourceLabel(item.source) }}</small></span
+              <p v-if="preview.busy.value" class="meta" role="status">正在解析场景</p>
+              <p v-else-if="preview.error.value" class="notice is-error wrap" role="alert">
+                {{ preview.error.value }}
+              </p>
+              <RecommendationParsed v-else-if="preview.data.value" :parsed="preview.data.value" />
+              <details>
+                <summary id="recommend-summary-heading">核对推荐条件</summary>
+                <dl class="condition-summary-list">
+                  <div>
+                    <dt>搭配类型</dt>
+                    <dd>{{ draft.travel ? '旅行搭配' : '日常搭配' }}</dd>
+                  </div>
+                  <div>
+                    <dt>场景</dt>
+                    <dd>{{ body.sceneText || '未填写' }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ draft.travel ? '旅行目的地' : '所在城市' }}</dt>
+                    <dd>
+                      {{ selectedCity?.cityName || '未选择' }}
+                      <small v-if="selectedCity && (!draft.travel || selectedCity.local)" class="meta"
+                        >暂未用于本次推荐</small
                       >
-                    </li>
-                  </ul>
-                </dd>
-              </div>
-              <div v-else>
-                <dt>指定衣物</dt>
-                <dd>未指定</dd>
-              </div>
-              <div>
-                <dt>风格</dt>
-                <dd>{{ body.styleText || '未填写' }}</dd>
-              </div>
-            </dl>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ draft.travel ? '出行日期' : '搭配日期' }}</dt>
+                    <dd>
+                      {{ selectedDate || '未选择' }}
+                      <small v-if="!draft.travel && selectedDate" class="meta">前端选择 · 暂未用于本次推荐</small>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>参考天气</dt>
+                    <dd>{{ weatherPreferenceSummary }}</dd>
+                  </div>
+                  <div>
+                    <dt>天气查询</dt>
+                    <dd>{{ weatherSummary }}</dd>
+                  </div>
+                  <div>
+                    <dt>衣物来源</dt>
+                    <dd>{{ mixed ? '我的衣橱与心愿衣橱' : '仅我的衣橱' }}</dd>
+                  </div>
+                  <div v-if="draft.locks.length">
+                    <dt>指定衣物</dt>
+                    <dd>
+                      <ul class="condition-lock-list">
+                        <li v-for="item in draft.locks" :key="recommendationItemKey(item)">
+                          <span class="wrap"
+                            >{{ item.name }}
+                            <small class="meta">{{ recommendationSourceLabel(item.source) }}</small></span
+                          >
+                        </li>
+                      </ul>
+                    </dd>
+                  </div>
+                  <div v-else>
+                    <dt>指定衣物</dt>
+                    <dd>未指定</dd>
+                  </div>
+                  <div>
+                    <dt>风格</dt>
+                    <dd>{{ body.styleText || '未填写' }}</dd>
+                  </div>
+                </dl>
+              </details>
+            </div>
           </details>
+        </div>
+        <aside class="condition-summary stack" aria-label="生成穿搭">
           <p v-if="!draft.travel" id="recommend-daily-note" class="visually-hidden">
             日常推荐按北京时间当天生成，不会参考所选城市、日期或天气。
           </p>
@@ -585,9 +651,20 @@ async function recover(key) {
       <div class="stylist-display" :aria-busy="submitting">
         <slot>
           <div class="waiting-look" :class="{ working: submitting }" role="status">
-            <AppIcon name="hanger" />
-            <h2 class="section-title">{{ submitting ? '正在生成搭配' : '今天想怎么穿？' }}</h2>
-            <p>{{ submitting ? '正在核对场景和衣橱单品' : '选择场合或风格，从衣橱中搭配一套。' }}</p>
+            <svg class="closet-art" viewBox="0 0 340 234" aria-hidden="true" fill="none">
+              <ellipse cx="171" cy="126" rx="123" ry="94" fill="#fbecf7"/>
+              <g stroke="#32172c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M57 207h226M76 206V37q0-9 9-9h170q9 0 9 9v169"/>
+                <path d="M128 28c0-11 17-12 17 0q0 6-8 11v9l-43 22h86l-43-22M195 28c0-11 17-12 17 0q0 6-8 11v9l-43 22h86l-43-22"/>
+                <path fill="#f2b6dc" d="M186 57l-32 14-9 46 23 6 7-25-5 74q34 11 69 0l-5-74 8 25 21-7-9-45-32-14q-18 22-36 0Z"/>
+                <path d="M205 69v105m14-85h11v13h-11z"/>
+                <path fill="white" d="M120 56 88 71l-18 36 26 12 8-16-2 57h70l-2-57 9 16 26-12-19-36-32-15q-17 26-34 0Z"/>
+                <path d="M114 60q23 32 46 0m-57 92h68"/>
+              </g>
+              <path fill="#d75b9f" d="M40 65q1 22 19 23-18 2-19 22-3-20-20-22 17-1 20-23M286 120q3 31 29 32-26 3-29 33-3-30-29-33 26-1 29-32"/>
+            </svg>
+            <h2 class="section-title">{{ submitting ? '正在为你挑选合适的单品…' : '告诉我今天的安排' }}</h2>
+            <p>{{ submitting ? '正在核对场景和衣橱单品' : '写下需求，或从喜欢的单品开始搭配。' }}</p>
             <RouterLink v-if="!submitting" to="/wardrobe" class="button secondary">查看我的衣橱</RouterLink>
           </div>
         </slot>
@@ -610,6 +687,11 @@ async function recover(key) {
 </template>
 
 <style scoped>
+.fitting-entry { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:20px; margin-bottom:16px; background:linear-gradient(115deg,#fbddec,#fff6fa); color:#32152c }
+.fitting-entry span { flex:1 }
+.fitting-entry small { display:block; font-size:12px; margin-top:3px; color:#70445b }
+.fitting-entry :deep(svg:first-child) { width:32px; height:32px }
+
 .recommendation-lead {
   display: flex;
   flex-wrap: wrap;

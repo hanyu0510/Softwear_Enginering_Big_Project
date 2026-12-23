@@ -445,3 +445,76 @@
   .yida .history-links :is(.button, .text-button) { font-size: 13px; padding-inline: 5px; }
   .yida .result-lead .viz-entry { margin-left: 0; }
 }
+
+/* Ordinary account recommendation workspace */
+.yida .stylist-layout .recommendation-conditions { max-height:none; overflow:visible; padding:clamp(16px,1.65vw,24px) }
+.yida .assistant-mode { display:flex; padding:4px; background:var(--paper); border-radius:24px }
+.yida .assistant-mode .mode-tab {
+  flex:1; min-height:38px; border:none; color:var(--muted); cursor:pointer; font-size:14px; border-radius:22px;
+  background:transparent; transition:background .2s, color .2s;
+}
+.yida .assistant-mode .mode-tab[aria-pressed=true] { background:var(--oat); color:var(--ink); font-weight:650 }
+.yida .assistant-mode .mode-tab span { padding:0; background:none; border:none }
+.yida .stylist-layout .prompt-panel .section-title { font-size:21px; margin-top:5px }
+.yida .stylist-layout .prompt-panel.field .choice-wrap { order:1 }
+.yida .stylist-layout .prompt-panel.field #scene {
+  height:102px; padding:14px; resize:vertical; line-height:1.6; border-radius:18px; background:var(--paper);
+}
+.yida .stylist-layout .condition-panel .choice-wrap { gap:6px; flex-wrap:wrap }
+.yida .stylist-layout .choice-wrap .choice span { padding:6px 10px; font-size:13px }
+.yida .assistant-extra { border-top:1px solid var(--line); padding-top:12px }
+.yida .assistant-extra > summary span { font-size:12px; font-weight:400; margin-left:6px }
+.yida .assistant-extra > .stack { gap:18px; padding-top:12px }
+.yida .assistant-extra .condition-panel { padding:0 }
+.yida .assistant-extra .travel-conditions #recommend-travel-heading { display:block }
+.yida .assistant-extra .travel-conditions #recommend-travel-heading .icon { vertical-align:middle }
+.yida .stylist-layout .condition-summary { position:static; overflow:visible; max-height:none; background:white }
+.yida .stylist-layout .condition-summary > .button { position:relative; bottom:auto; min-height:48px }
+.yida .waiting-look { min-height:clamp(450px,66vh,740px); text-align:center; justify-content:center }
+.yida .closet-art { display:block; width:min(76%,380px); margin:0 auto 18px }
+.yida .waiting-look h2 { font-size:24px }
+.yida .working .closet-art { animation:yida-swing 1.6s ease-in-out infinite alternate }
+.yida .look-board { background:var(--paper); gap:8px; padding:8px }
+.yida .look-board figure { background:white; border-radius:16px; overflow:hidden }
+.yida .look-board figure[data-rank='3'] .image-frame { inset:9% }
+.yida .look-board figure[data-rank='4'] .image-frame { inset:16% }
+.yida .look-board .piece-lock { right:6px; bottom:6px }
+.yida .look-board .piece-lock[aria-pressed=true] { background:var(--ink); color:var(--pink) }
+.yida .look-name { font-size:20px; line-height:1.45 }
+.yida .look-reason { background:var(--paper); border-radius:18px; padding:16px; line-height:1.7; font-size:14px }
+.yida .look-reason h3 { font-size:14px; margin-bottom:4px }
+.yida .lock-summary { margin-top:-6px }
+.yida .recommendation-result-screen .result-lead > p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.yida .result-context .tag { background:var(--oat) }
+@media(min-width:881px) {
+  .yida .official-recommendation:not(.has-result) .stylist-display { position:sticky; top:24px }
+}
+@media(max-width:880px) {
+  .yida .has-result .stylist-layout .recommendation-conditions { display:none }
+  .yida .official-recommendation:not(.has-result) .stylist-display { display:none }
+  .yida .stylist-layout .condition-fields { gap:12px }
+  .yida .stylist-layout .prompt-panel.field #scene { height:86px; font-size:16px; padding:10px 12px }
+  .yida .stylist-layout .result-lead { flex-wrap:wrap; gap:6px }
+  .yida .look-board { height:clamp(280px,92vw,460px); gap:6px; padding:6px }
+  .yida .look-board .piece-lock { width:38px; height:38px }
+  .yida .stylist-display { padding:14px }
+  .yida .stylist-layout .choice-wrap .choice span { padding:6px 8px }
+}
+@media(max-width:360px) {
+  .yida .recommendation-lead .display { font-size:20px }
+  .yida .stylist-layout .recommendation-conditions { padding:13px }
+  .yida .assistant-extra > summary span { font-size:11px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .yida .working .closet-art { animation:none }
+}
+@media(max-width:880px) {
+  .yida .stylist-layout .condition-fields { scroll-margin-bottom:130px }
+  .yida .stylist-layout .condition-summary { scroll-margin-bottom:calc(12px + var(--bottom) + var(--safe-bottom)) }
+}
+@media(max-width:700px) {
+  .yida .stylist-layout :is(input,textarea,button,summary) {
+    scroll-margin-block:18px calc(var(--bottom) + var(--safe-bottom) + 18px);
+  }
+  .yida .stylist-layout .condition-panel.field input.control { font-size:16px }
+}

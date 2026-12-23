@@ -1,4 +1,7 @@
 <script setup>
+import { usePostAccess } from '../composables/usePostAccess'
+import { restrictedLabel } from '../postVisibility'
+import { commentThreads } from '../commentThreads'
 import PublishedTime from '../components/PublishedTime.vue'
 import { computed, inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -9,6 +12,7 @@ import { fetchNotifications, readNotification } from '../api/profile'
 import { session } from '../api/session'
 import {
   addComment,
+  setCommentLike,
   fetchComments,
   fetchPost,
   postPath,
@@ -25,6 +29,7 @@ import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppImage from '../components/AppImage.vue'
 import PostActions from '../components/PostActions.vue'
+import AppSheet from '../components/AppSheet.vue'
 import RemoveDialog from '../components/RemoveDialog.vue'
 import ReportDialog from '../components/ReportDialog.vue'
 import StatusPanel from '../components/StatusPanel.vue'
@@ -37,6 +42,49 @@ const base = postPath(id)
 const { data: post, busy, error, failure: readFailure, run } = useRequest((signal) => fetchPost(id, signal))
 const commentsPageSize = 100
 const commentsPage = ref(1)
+const order = ref('newest')
+const liking = ref(new Set())
+const likeProblem = ref('')
+function changeOrder() {
+  clearComments()
+  locating.value = false
+  targetHint.value = ''
+  loadComments(1)
+}
+async function toggleLike(entry) {
+  if (needLogin() || liking.value.has(entry.id)) return
+  const viewer = session.viewerVersion
+  const page = comments.value
+  liking.value.add(entry.id)
+  likeProblem.value = ''
+  try {
+    const result = await setCommentLike(entry.id, !entry.is_liked)
+    if (!active || viewer !== session.viewerVersion) return
+    if (page !== comments.value || loadingComments.value) {
+      if (comments.value?.list.some(row => row.id === entry.id) && !loadingComments.value)
+        await loadComments()
+    } else if (order.value === 'hot') {
+      await loadComments(1, entry.id)
+    } else {
+      comments.value = { ...page, list: page.list.map(row => row.id !== entry.id ? row :
+        { ...row, is_liked: result.is_liked, like_count: result.like_count }) }
+    }
+  } catch (problem) {
+    if (viewer !== session.viewerVersion || !active) return
+    likeProblem.value = describeError(problem)
+    if (problem.status === 404) await refresh()
+  } finally {
+    liking.value.delete(entry.id)
+  }
+}
+const expanded = ref(new Set())
+const pinned = ref('')
+const threads = computed(() => commentThreads(comments.value?.list || [], expanded.value, pinned.value))
+function toggleThread(entry) {
+  if (entry.focused) pinned.value = ''
+  else if (expanded.value.has(entry.thread)) expanded.value.delete(entry.thread)
+  else expanded.value.add(entry.thread)
+}
 const {
   data: comments,
   busy: loadingComments,
@@ -45,7 +93,7 @@ const {
   run: readComments,
   cancel: clearComments,
 } = useRequest((signal, page, commentId) =>
-  fetchComments(id, { page, commentId, pageSize: commentsPageSize }, signal),
+  fetchComments(id, { page, commentId, sort: order.value, pageSize: commentsPageSize }, signal),
 )
 const unavailable = computed(
   () => readFailure.value?.status === 404 || commentReadFailure.value?.status === 404,
@@ -54,6 +102,20 @@ const owner = computed(() => !!session.user?.id && post.value?.author?.id === se
 const commentCount = computed(() => comments.value?.total ?? post.value?.comment_count)
 const current = ref(0)
 const input = ref()
+// Mobile browsers can resize just the visual viewport while the keyboard is open.
+const viewport = window.visualViewport
+const keyboardFit = ref({})
+function fitKeyboard() {
+  keyboardFit.value = viewport && viewport.scale === 1 && document.activeElement === input.value
+    ? { '--visible-height': viewport.height + 'px', '--visible-top': viewport.offsetTop + 'px' }
+    : {}
+}
+viewport?.addEventListener('resize', fitKeyboard)
+viewport?.addEventListener('scroll', fitKeyboard)
+onScopeDispose(() => {
+  viewport?.removeEventListener('resize', fitKeyboard)
+  viewport?.removeEventListener('scroll', fitKeyboard)
+})
 const text = ref('')
 const failure = ref('')
 const sending = ref(false)
@@ -130,25 +192,49 @@ async function locate(result) {
     await markLocated()
   }
 }
+usePostAccess(() => {
+  if (!sending.value) refresh()
+})
 refresh()
-async function loadComments(page = commentsPage.value) {
+async function loadComments(page = commentsPage.value, focus = '') {
   commentsPage.value = page
-  const result = await readComments(page, locating.value && target ? target : undefined)
-  if (!result) return
+  const requested = focus || (locating.value && target) || undefined
+  const result = await readComments(page, requested)
+  if (!result) {
+    if ([403, 404].includes(commentReadFailure.value?.status)) {
+      post.value = null
+      updateFeed(id, null)
+    }
+    return
+  }
+  const last = Math.max(1, Math.ceil(result.total / commentsPageSize))
+  if (!requested && page > last) return loadComments(last)
+  commentsPage.value = result.page
+  expanded.value.clear()
+  pinned.value = result.targetFound ? requested : ''
   if (locating.value) {
     locating.value = false
-    commentsPage.value = result.page
     await locate(result)
-    return result
+  } else if (focus) {
+    targetHint.value = result.targetFound ? '' : '评论已删除或暂不可见。'
+    await nextTick()
+    const item = Array.from(document.querySelectorAll('[data-comment-id]')).find(el => el.dataset.commentId === focus)
+    if (item) {
+      item.classList.add('located-comment')
+      item.scrollIntoView({ block: 'center' })
+      item.focus({ preventScroll: true })
+    }
   }
-  const lastPage = Math.max(1, Math.ceil(result.total / commentsPageSize))
-  if (page > lastPage) return loadComments(lastPage)
   return result
 }
 async function refresh() {
   const result = await run()
   if (result) await loadComments()
-  else if (readFailure.value?.status === 404) clearComments()
+  else if ([403, 404].includes(readFailure.value?.status)) {
+    clearComments()
+    post.value = null
+    updateFeed(id, null)
+  }
 }
 function openReport(type, targetId) {
   if (needLogin()) return
@@ -200,6 +286,15 @@ function cancelReply() {
   replyUnavailable.value = false
   failure.value = ''
 }
+const actionEntry = ref(null)
+async function chooseCommentAction(action) {
+  const entry = actionEntry.value
+  actionEntry.value = null
+  await nextTick()
+  if (!entry || !active) return
+  if (action === 'report') openReport('comment', entry.id)
+  else if (ownComment(entry)) confirmCommentRemoval(entry)
+}
 function ownComment(entry) {
   return !!session.user?.id && entry.author?.id === session.user.id
 }
@@ -240,15 +335,12 @@ async function comment() {
   const parent = replyTarget.value
   sending.value = true
   failure.value = ''
-  let posted = false
   try {
-    await addComment(id, parent ? { text: content, parent_id: parent.id } : { text: content })
+    const created = await addComment(id, parent ? { text: content, parent_id: parent.id } : { text: content })
     if (!active) return
-    posted = true
     text.value = ''
     cancelReply()
-    const [result] = await Promise.all([loadComments(), run()])
-    if (result?.hasMore) await loadComments(Math.ceil(result.total / commentsPageSize))
+    await Promise.all([loadComments(1, created?.id), run()])
   } catch (error) {
     if (!active || error.kind === 'stale') return
     failure.value = describeError(error)
@@ -262,17 +354,11 @@ async function comment() {
     }
   } finally {
     sending.value = false
-    if (posted && active) {
-      await nextTick()
-      focusComment()
-    }
   }
 }
 async function checkComment() {
-  const result = await loadComments()
-  if (result?.hasMore)
-    commentChecked.value = !!(await loadComments(Math.ceil(result.total / commentsPageSize)))
-  else commentChecked.value = !!result
+  order.value = 'newest'
+  commentChecked.value = !!(await loadComments(1))
 }
 function clearCommentUnknown(retry) {
   if (!retry) {
@@ -367,6 +453,7 @@ onScopeDispose(() => opening?.cancel())
   <div
     class="story-mask"
     ref="panel"
+    :style="keyboardFit"
     tabindex="-1"
     role="dialog"
     aria-modal="true"
@@ -378,7 +465,7 @@ onScopeDispose(() => opening?.cancel())
       <AppIcon name="close" />
     </button>
     <section v-if="unavailable || error || (busy && !post)" class="screen narrow">
-      <StatusPanel v-if="unavailable" title="帖子已不可用" message="帖子可能已删除或下架。">
+      <StatusPanel v-if="unavailable" title="帖子已不可用" message="帖子可能已删除、下架或不在可见范围内。">
         <button type="button" class="button secondary" @click="closeStory">返回上一页</button>
       </StatusPanel>
       <StatusPanel v-else-if="error" error retry title="帖子加载失败" :message="error" @retry="refresh" />
@@ -436,7 +523,8 @@ onScopeDispose(() => opening?.cancel())
         </header>
         <div class="story-scroll">
           <div class="detail-text">
-            <h1 class="display wrap">{{ post.title }}</h1>
+            <small v-if="restrictedLabel(post.visibility)" class="tag">{{ restrictedLabel(post.visibility) }}</small>
+        <h1 class="display wrap">{{ post.title }}</h1>
             <p class="post-body wrap">{{ post.text }}</p>
             <div v-if="post.tags?.length" class="actions">
               <RouterLink
@@ -457,7 +545,10 @@ onScopeDispose(() => opening?.cancel())
               <span v-else class="tag">关联已保存穿搭</span>
               <p v-if="!owner" class="meta">穿搭详情目前仅向作者开放，可查看帖子中的照片和说明。</p>
             </div>
-            <div class="actions post-tools" role="group" aria-label="帖子操作">
+            <details class="post-menu">
+              <summary>更多操作</summary>
+              <div class="actions post-tools" role="group" aria-label="帖子操作">
+              <SharePost v-if="!courseEnabled && session.token" :post-id="id" />
               <template v-if="owner">
                 <RouterLink
                   class="button secondary"
@@ -467,16 +558,22 @@ onScopeDispose(() => opening?.cancel())
                 <AppButton variant="danger" @click="showRemoval = true">删除帖子</AppButton>
               </template>
               <button type="button" class="text-button" @click="openReport('post', id)">举报帖子</button>
-            </div>
+              </div>
+            </details>
           </div>
           <section class="section border-section">
-            <SharePost v-if="!courseEnabled && session.token" :post-id="id" />
             <p v-if="targetHint" class="notice" role="status">{{ targetHint }}</p>
             <p v-if="markError" class="notice is-error">
               {{ markError }} <button class="text-button" @click="markLocated">重试标记已读</button>
             </p>
+            <p v-if="likeProblem" class="notice is-error" role="alert">{{ likeProblem }}</p>
             <h2 ref="discussion" class="section-title post-discussion" tabindex="-1">
               评论 {{ commentCount }}
+              <select v-model="order" aria-label="评论排序" :disabled="sending" @change="changeOrder">
+                <option value="newest">最新</option>
+                <option value="hot">最热</option>
+                <option value="oldest">最早</option>
+              </select>
             </h2>
             <StatusPanel
               v-if="(loadingComments && !comments) || commentsError"
@@ -487,48 +584,40 @@ onScopeDispose(() => opening?.cancel())
               @retry="loadComments()"
             />
             <ul v-else-if="comments?.list.length" class="comment-list">
-              <li v-for="entry in comments.list" :key="entry.id" tabindex="-1" :data-comment-id="entry.id">
-                <div class="byline comment-byline">
-                  <AppImage class="avatar" :path="entry.author?.avatar_url" />
-                  <RouterLink
-                    v-if="entry.author?.id && !courseEnabled"
-                    :to="publicUserLocation(entry.author.id, route)"
-                    class="body-small text-button"
-                    >{{ entry.author.nickname }}</RouterLink
-                  >
-                  <strong v-else class="body-small">{{ entry.author?.nickname }}</strong>
-                  <PublishedTime :value="entry.created_at" />
-                  <span v-if="courseEnabled && entry.id.startsWith('course_note_')" class="tag"
-                    >课程样本评论</span
-                  >
+              <li v-for="entry in threads" :key="entry.id" tabindex="-1" :data-comment-id="entry.id" :class="{nested: entry.nested}">
+                <AppImage class="avatar" :path="entry.author?.avatar_url" />
+                <div class="comment-content">
+                  <div class="comment-byline">
+                    <RouterLink
+                      v-if="entry.author?.id && !courseEnabled"
+                      :to="publicUserLocation(entry.author.id, route)"
+                    >{{ entry.author.nickname }}</RouterLink>
+                    <span v-else>{{ entry.author?.nickname }}</span>
+                    <span v-if="courseEnabled && entry.id.startsWith('course_note_')" class="tag">课程样本评论</span>
+                  </div>
+                  <p v-if="entry.context && entry.reply_to" class="meta context">
+                    {{ entry.reply_to.excerpt }}
+                    <button type="button" class="text-button" :disabled="sending || loadingComments"
+                      @click="loadComments(1, entry.parent_id)">查看原评论</button>
+                  </p>
+                  <p class="comment-copy"><span v-if="entry.parent_id && entry.reply_to" class="reply-name">@{{ entry.reply_to.nickname }} </span><span v-else-if="entry.parent_id" class="meta">原评论已不可用 · </span>{{ entry.text }}</p>
+                  <div class="comment-tools">
+                    <PublishedTime :value="entry.created_at" />
+                    <button type="button" class="text-button" :disabled="sending || commentUnknown"
+                      @click="selectReply(entry)">回复</button>
+                    <button class="comment-like" type="button" :aria-pressed="!!entry.is_liked"
+                      :aria-label="entry.is_liked ? '取消点赞评论' : '点赞评论'"
+                      :disabled="loadingComments || liking.has(entry.id)" @click="toggleLike(entry)">
+                      <AppIcon name="heart" />{{ entry.like_count || '' }}
+                    </button>
+                  </div>
+                  <button v-if="entry.toggle" class="text-button thread-toggle" type="button"
+                    @click="toggleThread(entry)">{{ entry.toggle }}</button>
                 </div>
-                <p v-if="entry.reply_to" class="meta comment-reply">
-                  回复 {{ entry.reply_to.nickname }}：{{ entry.reply_to.excerpt || entry.reply_to.text }}
-                </p>
-                <p v-else-if="entry.parent_id" class="meta comment-reply">原评论已不可用</p>
-                <p>{{ entry.text }}</p>
-                <div class="actions comment-tools">
-                  <button
-                    type="button"
-                    class="text-button"
-                    :disabled="sending || commentUnknown"
-                    @click="selectReply(entry)"
-                  >
-                    回复
-                  </button>
-                  <button type="button" class="text-button" @click="openReport('comment', entry.id)">
-                    举报评论
-                  </button>
-                  <button
-                    v-if="ownComment(entry)"
-                    type="button"
-                    class="text-button comment-delete"
-                    :disabled="removingComment"
-                    @click="confirmCommentRemoval(entry)"
-                  >
-                    删除评论
-                  </button>
-                </div>
+                <button type="button" class="comment-more icon-button" aria-label="更多评论操作"
+                  aria-haspopup="dialog" :aria-expanded="actionEntry?.id === entry.id" @click="actionEntry = entry">
+                  <AppIcon name="more" />
+                </button>
               </li>
             </ul>
             <p v-else class="muted body-small">还没有评论。</p>
@@ -541,14 +630,14 @@ onScopeDispose(() => opening?.cancel())
                 variant="secondary"
                 :disabled="loadingComments || sending || comments.page <= 1"
                 @click="loadComments(comments.page - 1)"
-                >上一页</AppButton
+                >较早评论</AppButton
               >
               <p class="meta">第 {{ comments.page }} 页</p>
               <AppButton
                 variant="secondary"
                 :disabled="loadingComments || sending || !comments.hasMore"
                 @click="loadComments(comments.page + 1)"
-                >下一页</AppButton
+                >较新评论</AppButton
               >
             </nav>
           </section>
@@ -605,7 +694,7 @@ onScopeDispose(() => opening?.cancel())
             }}</label
             ><input
               id="comment-text"
-              @focus="needLogin"
+              @focus="needLogin(); fitKeyboard()" @blur="keyboardFit = {}"
               ref="input"
               v-model="text"
               class="control"
@@ -629,6 +718,14 @@ onScopeDispose(() => opening?.cancel())
       >
         删除「{{ post.title }}」后，其他用户也无法浏览这条帖子。
       </RemoveDialog>
+      <AppSheet title="评论操作" :model-value="!!actionEntry" @update:model-value="actionEntry = null">
+        <div v-if="actionEntry" class="comment-options">
+          <button type="button" @click="chooseCommentAction('report')">举报评论</button>
+          <button v-if="ownComment(actionEntry)" type="button" class="comment-delete"
+            :disabled="removingComment" @click="chooseCommentAction('delete')">删除评论</button>
+          <button type="button" @click="actionEntry = null">取消</button>
+        </div>
+      </AppSheet>
       <RemoveDialog
         v-model="showCommentRemoval"
         title="删除评论"
@@ -644,9 +741,6 @@ onScopeDispose(() => opening?.cancel())
 </template>
 
 <style scoped>
-.comment-byline { flex-wrap: wrap; }
-.comment-byline .body-small { min-width: 0; overflow-wrap: anywhere; }
-
 .located-comment {
   animation: locate 3s ease-out;
 }
@@ -667,5 +761,58 @@ onScopeDispose(() => opening?.cancel())
 }
 .post-outfit-link .meta {
   margin-top: 4px;
+}
+
+.post-menu summary { cursor:pointer; padding:12px 0; font-size:14px; color:var(--muted) }
+.post-discussion { display:flex; align-items:baseline; gap:12px; font-size:17px }
+.post-discussion select,.comment-like {
+  margin-left:auto; background:transparent; color:var(--muted);
+  font-size:13px; font-weight:400; border:none; cursor:pointer; min-height:36px
+}
+.comment-like { display:flex; align-items:center; gap:4px; justify-content:center; min-width:38px }
+.comment-like :deep(svg) { width:18px; height:18px }
+.comment-like[aria-pressed=true] { color:#cb356e }
+.comment-like[aria-pressed=true] :deep(svg) { fill:currentColor }
+.comment-list { gap:0; margin:4px 0 12px; padding:0 }
+.yida .story-scroll .comment-list li {
+  position:relative; display:grid; grid-template-columns:36px minmax(0,1fr);
+  align-items:start; gap:10px; padding:16px 0 0; border:0; overflow-wrap:anywhere;
+}
+.yida .story-scroll .comment-list li.nested {
+  margin-left:clamp(28px,10vw,46px); grid-template-columns:26px minmax(0,1fr); gap:8px; padding-top:6px;
+}
+.comment-list li > .avatar { width:36px; height:36px }
+.comment-list li.nested > .avatar { width:26px; height:26px }
+.comment-byline { padding-right:40px; font-size:13px; color:var(--muted); line-height:22px }
+.comment-byline a { color:inherit }
+.comment-list .comment-copy { font-size:15px; line-height:1.55; margin:2px 0 0; white-space:pre-wrap }
+.nested .comment-copy { font-size:14px }
+.reply-name { margin-right:5px; color:#943467; font-weight:500 }
+.comment-list .context { border-left:2px solid var(--oat); padding-left:8px; font-size:13px }
+.comment-more.icon-button {
+  position:absolute; right:-6px; top:6px; width:40px; height:40px; color:var(--muted); background:transparent;
+}
+.nested .comment-more { top:-3px }
+.comment-more :deep(.icon) { stroke-width:3.2 }
+.comment-more:hover { background:var(--oat) }
+.comment-options { display:grid }
+.comment-options button { background:none; border:none; min-height:50px; cursor:pointer; font-size:15px }
+.comment-options button + button { border-top:1px solid var(--line) }
+.comment-options .comment-delete { color:var(--error) }
+.comment-tools { display:flex; align-items:center; gap:14px; margin:0 }
+.yida .story-scroll .comment-tools .text-button,.thread-toggle {
+  color:var(--muted); font-size:13px; min-height:36px; min-width:40px; padding:0;
+}
+.thread-toggle { display:inline-flex; align-items:center; gap:8px }
+.thread-toggle::before { content:''; width:22px; height:1px; background:var(--line) }
+@media(max-width:760px) {
+  .yida .story-close { background:white; box-shadow:0 2px 12px #29102018; border-radius:50% }
+  .yida .story-mask { top:var(--visible-top,0); height:var(--visible-height,100dvh) }
+  .yida .story-mask .story-card { height:100%; scroll-padding-block:56px 112px }
+  .post-tools :is(a,button) { font-size:14px; min-height:42px; padding-inline:10px }
+  .yida .story-dock { max-height:50dvh; overflow-y:auto; overscroll-behavior:contain }
+  .yida .story-dock :deep(.reaction-bar .reaction) { min-height:38px; height:38px }
+  .story-dock .comment-form :deep(.button), .story-dock #comment-text { min-height:40px; height:40px; padding-block:0 }
+  #comment-text { font-size:16px; scroll-margin-bottom:24px }
 }
 </style>

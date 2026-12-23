@@ -10,6 +10,7 @@ import {
 import { describeError } from '../api/http'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import AdminSelect from './AdminSelect.vue'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import AppSheet from './AppSheet.vue'
@@ -21,6 +22,18 @@ const page = ref(1)
 const pageSize = 10
 const statusLabels = { active: '启用中', disabled: '已停用' }
 const roleLabels = { super_admin: '超级管理员', admin: '普通管理员' }
+const roleFilterOptions = [
+  { value: '', label: '全部角色' },
+  ...Object.entries(roleLabels).map(([value, label]) => ({ value, label })),
+]
+const statusFilterOptions = [
+  { value: '', label: '全部状态' },
+  ...Object.entries(statusLabels).map(([value, label]) => ({ value, label })),
+]
+const newRoleOptions = [
+  { value: 'admin', label: '普通管理员' },
+  { value: 'super_admin', label: '超级管理员' },
+]
 const roleSummaries = {
   super_admin: '拥有全平台总览、内容审核、用户治理、业务运营及管理员账号管理权限',
   admin: '拥有平台总览、内容审核、用户治理、业务运营及个人密码修改权限',
@@ -206,17 +219,11 @@ function when(value) {
       <div class="admin-toolbar-filters">
         <div class="field">
           <label for="admin-role-filter">管理员角色</label>
-          <select id="admin-role-filter" v-model="roleFilter" class="control">
-            <option value="">全部角色</option>
-            <option v-for="(label, value) in roleLabels" :key="value" :value="value">{{ label }}</option>
-          </select>
+          <AdminSelect id="admin-role-filter" v-model="roleFilter" :options="roleFilterOptions" />
         </div>
         <div class="field">
           <label for="admin-status-filter">账号状态</label>
-          <select id="admin-status-filter" v-model="statusFilter" class="control">
-            <option value="">全部状态</option>
-            <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
-          </select>
+          <AdminSelect id="admin-status-filter" v-model="statusFilter" :options="statusFilterOptions" />
         </div>
       </div>
       <div class="accounts-actions">
@@ -298,10 +305,7 @@ function when(value) {
           </div>
           <div class="field">
             <label for="new-admin-role">账号角色</label>
-            <select id="new-admin-role" v-model="newRole" class="control" :disabled="creating">
-              <option value="admin">普通管理员</option>
-              <option value="super_admin">超级管理员</option>
-            </select>
+            <AdminSelect id="new-admin-role" v-model="newRole" :options="newRoleOptions" :disabled="creating" />
           </div>
           <div class="field">
             <label for="new-admin-password">初始密码（至少 8 位）</label>

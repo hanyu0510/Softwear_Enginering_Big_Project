@@ -15,8 +15,8 @@ test('selected garments alone serialize without invented scene or style', () => 
   })
 })
 
-test('all three visualization styles retain the exact plan and owned garment set', () => {
-  for (const style of ['PIXEL_AVATAR', 'OUTFIT_COLLAGE', 'REALISTIC_MODEL']) {
+test('both active visualization styles retain the exact plan and owned garment set', () => {
+  for (const style of ['OUTFIT_COLLAGE', 'REALISTIC_MODEL']) {
     const body = buildVisualization(plan, style)
     assert.deepEqual(body.garmentIds, ['item_0', 'item_1', 'item_2'])
     assert.equal(body.implementation, style === 'OUTFIT_COLLAGE' ? 'COMPOSITION' : 'HYBRID')
@@ -32,10 +32,13 @@ test('all three visualization styles retain the exact plan and owned garment set
 test('invalid input cannot start a visualization', () => {
   for (const change of [{ id: '' }, { recommendationVersion: '' }, { items: [] },
     { items: [items[0], items[0]] }, { items: [{ ...items[0], source: 'wish' }] },
-    { items: [{ ...items[0], available: false }] }, { items }]) {
-    assert.throws(() => buildVisualization({ ...plan, ...change }, 'PIXEL_AVATAR'))
+    { items: [{ ...items[0], available: false }] }, { items:[...items, { ...items[0], id: "extra" }] }]) {
+    for (const style of ['PIXEL_AVATAR','REALISTIC_MODEL','OUTFIT_COLLAGE']) {
+      assert.throws(() => buildVisualization({ ...plan, ...change }, style))
+    }
   }
-  assert.equal(unavailable({ ...plan, items }, 'REALISTIC_MODEL'), '')
+  assert.throws(() => buildVisualization({ ...plan, items }, 'PIXEL_AVATAR'))
+  for (const style of ['REALISTIC_MODEL','OUTFIT_COLLAGE']) assert.equal(unavailable({ ...plan, items }, style), '')
 })
 
 test('poll only pending tasks, and recompose successful hybrids with subject assets', () => {
@@ -56,4 +59,11 @@ test('missing collection, missing task and invalid references get distinct messa
   assert.equal(visualizationError(missing, 'create'), missing.message)
   for (const status of [401, 403, 409, 429, 503])
     assert.notEqual(visualizationError({ status }, 'create'), notDeployed)
+})
+
+test('legacy pixel tasks remain readable but cannot generate or recompose', () => {
+  for (const force of [false, true]) assert.throws(() => buildVisualization({id:'r',recommendationVersion:'v',items:[{id:'a',available:true,source:'owned'}]}, 'PIXEL_AVATAR', force))
+  const old = { style: 'PIXEL_AVATAR', status: 'PROCESSING', implementation: 'HYBRID', subjectImageUrl: '/api/v1/uploads/1' }
+  assert(waiting(old))
+  assert(!canCompose({ ...old, status: 'SUCCESS' }))
 })

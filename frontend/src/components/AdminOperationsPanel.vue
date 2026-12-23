@@ -15,9 +15,29 @@ const newTag = ref('')
 const savingTag = ref(false)
 const tagError = ref('')
 
-const maxCategoryCount = computed(() => {
+const categoryLabels = {
+  tops: '上衣',
+  bottoms: '下装',
+  dress: '裙装',
+  outerwear: '外套',
+  shoes: '鞋履',
+  bag: '包袋',
+  accessory: '配饰',
+  other: '其他',
+}
+
+const categoryStats = computed(() => {
   const list = data.value?.wardrobeCategories || []
-  return Math.max(1, ...list.map(x => x.count))
+  const total = list.reduce((sum, item) => sum + Number(item.count || 0), 0)
+  if (!total) return []
+  return list.map(item => {
+    const pct = Number(((Number(item.count || 0) * 100) / total).toFixed(1))
+    return {
+      key: item.category,
+      label: categoryLabels[item.category] || item.category || '其他',
+      pct,
+    }
+  })
 })
 
 async function submitTag() {
@@ -53,7 +73,7 @@ async function removeTag(tag) {
     <div class="section-bar">
       <div>
         <h2 class="saas-h2">衣搭业务运营洞察</h2>
-        <p class="saas-sub">监控衣橱资产分布、AI 识图调用、推荐反馈满意度及社区推荐话题</p>
+        <p class="saas-sub">监控社区推荐话题、热门标签、穿搭推荐满意度及衣橱品类结构占比</p>
       </div>
       <AppButton variant="secondary" :busy="busy" @click="run"><AppIcon name="refresh" />刷新</AppButton>
     </div>
@@ -63,14 +83,9 @@ async function removeTag(tag) {
     <template v-else-if="data">
       <div class="ops-kpis">
         <article class="kpi-card">
-          <span class="kpi-label">衣橱单品 / 心愿单品</span>
-          <strong class="kpi-num">{{ data.wardrobeSummary.itemsTotal }} / {{ data.wardrobeSummary.wishItemsTotal }}</strong>
-          <span class="kpi-meta">已保存穿搭套装 {{ data.wardrobeSummary.savedOutfitsTotal }} 套</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">AI 识图调用统计</span>
-          <strong class="kpi-num">{{ data.aiSummary.recognitionCalls }}</strong>
-          <span class="kpi-meta">累计批量识图任务 {{ data.aiSummary.recognitionBatches }} 批</span>
+          <span class="kpi-label">社区推荐与话题</span>
+          <strong class="kpi-num">{{ data.featuredTags.length }} / {{ data.hotTags.length }}</strong>
+          <span class="kpi-meta">主打推荐话题 {{ data.featuredTags.length }} 个 · 自然热门标签 {{ data.hotTags.length }} 个</span>
         </article>
         <article class="kpi-card">
           <span class="kpi-label">穿搭推荐好评率</span>
@@ -108,17 +123,17 @@ async function removeTag(tag) {
         </section>
 
         <section class="saas-card">
-          <h3 class="card-title">全站衣橱单品品类分布</h3>
-          <p class="card-desc">统计用户已入库衣物的品类结构，辅助推荐与运营决策</p>
-          <div v-if="!data.wardrobeCategories.length" class="empty-hint">暂无衣橱单品数据</div>
+          <h3 class="card-title">衣橱品类结构占比</h3>
+          <p class="card-desc">以占比展示平台整体衣物构成，辅助推荐与运营决策</p>
+          <div v-if="!categoryStats.length" class="empty-hint">暂无品类分布数据</div>
           <div v-else class="dist-list">
-            <div v-for="cat in data.wardrobeCategories" :key="cat.category" class="dist-row">
+            <div v-for="cat in categoryStats" :key="cat.key" class="dist-row">
               <div class="dist-head">
-                <span>{{ cat.category }}</span>
-                <strong>{{ cat.count }} 件</strong>
+                <span>{{ cat.label }}</span>
+                <strong>{{ cat.pct }}%</strong>
               </div>
               <div class="dist-track">
-                <span class="dist-bar" :style="{ width: Math.round(cat.count * 100 / maxCategoryCount) + '%' }" />
+                <span class="dist-bar" :style="{ width: Math.min(100, Math.max(2, cat.pct)) + '%' }" />
               </div>
             </div>
           </div>
@@ -133,7 +148,7 @@ async function removeTag(tag) {
 .section-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .saas-h2 { font-size: 1.1rem; font-weight: 700; color: #1f141d; margin: 0; }
 .saas-sub { font-size: .82rem; color: #7a6e78; margin: 2px 0 0; }
-.ops-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.ops-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .kpi-card {
   display: grid; gap: 6px; padding: 20px 22px; background: #fff;
   border: 1px solid rgba(38, 16, 34, .06); border-radius: 20px;
@@ -172,7 +187,7 @@ async function removeTag(tag) {
 @media (max-width: 640px) {
   .saas-section { gap: 12px; }
   .section-bar { display: none; }
-  .ops-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi-card { padding: 12px 8px; border-radius: 16px; text-align: center; gap: 4px; }
   .kpi-label { font-size: .68rem; }
   .kpi-num { font-size: 1.2rem; }
