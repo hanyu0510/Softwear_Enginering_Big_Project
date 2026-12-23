@@ -74,7 +74,8 @@ def replace_demo_wardrobe(client, entries, *, dry_run=False):
     if profile.get("email", "").casefold() != EMAIL:
         raise RuntimeError("登录账号与测试衣橱不符，已停止。")
     before, by_photo = read_inventory(client, entries)
-    report = {"existing": len(before), "targets": len(entries), "uploaded": 0, "reused": 0, "removed": 0}
+    report = {"existing": len(before), "targets": len(entries), "uploaded": 0, "reused": 0,
+              "updated": 0, "removed": 0}
     chosen = {}
     for digest, (path, fields) in entries.items():
         candidates = [item for item in by_photo[digest] if item["verify_status"] in ("confirmed", "pending")]
@@ -82,7 +83,10 @@ def replace_demo_wardrobe(client, entries, *, dry_run=False):
         item = candidates[0] if candidates else None
         if item:
             report["reused"] += 1
-            if not dry_run and not matches_fields(item, fields):
+            needs_update = not matches_fields(item, fields)
+            if needs_update or item["verify_status"] == "pending":
+                report["updated"] += 1
+            if not dry_run and needs_update:
                 item = api(client, "PATCH", "/api/v1/items/" + item["id"], json=fields)
             if not dry_run and item["verify_status"] == "pending":
                 item = api(client, "POST", "/api/v1/items/" + item["id"] + "/confirm")
