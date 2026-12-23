@@ -16,7 +16,7 @@ from app.modules.wardrobe.models import Item, SavedOutfit, SavedOutfitItem, Uplo
 CATEGORIES = {"tops": "上装", "bottoms": "下装", "outerwear": "外套", "dress": "连衣裙",
               "shoes": "鞋", "bag": "包", "accessory": "配饰", "other": "其他"}
 SEASONS = ("spring", "summer", "autumn", "winter")
-RENDER_VERSION = "film-4"
+RENDER_VERSION = "film-5"
 WALL_LIMIT = 36
 _render_lock = Lock()
 LOCAL_TIME = timezone(timedelta(hours=8))

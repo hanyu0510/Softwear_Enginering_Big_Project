@@ -14,13 +14,13 @@ const options = [
     path: '/recognize',
     icon: 'sparkle',
     label: '智能识图',
-    description: '拍摄一件衣物，识图后核对和编辑属性。',
+    description: '拍照或选图，自动填写衣物信息。',
   },
   {
     path: '/batch',
     icon: 'grid',
     label: '批量识图',
-    description: '用一张合照识别多件衣物，挑选需要入库的单品。',
+    description: '从合照里挑选多件衣物，一起加入衣橱。',
   },
   {
     path: '/manual',
@@ -36,7 +36,7 @@ const options = [
   <section v-else class="screen intake">
     <header class="page-lead">
       <h1 class="display">添加衣物</h1>
-      <p class="body-small muted">按照片和衣物数量选择录入方式。</p>
+      <p class="body-small muted">选择添加方式。</p>
     </header>
     <div class="intake-layout">
       <ul class="intake-options">

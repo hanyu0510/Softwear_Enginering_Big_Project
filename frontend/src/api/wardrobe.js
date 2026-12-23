@@ -32,7 +32,7 @@ export async function uploadItemImage(file, signal) {
   const body = new FormData()
   body.append('file', file)
   const result = await api('/uploads/image', { method: 'POST', body, signal })
-  if (!result?.fileId) throw new ApiError('protocol', '未收到照片上传编号')
+  if (!result?.fileId) throw new ApiError('protocol', '照片上传未完成，请重试。')
   return result
 }
 

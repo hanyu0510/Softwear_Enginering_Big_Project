@@ -1,4 +1,4 @@
-"""Restricted local Qwen host. Accept only the two project photo requests."""
+"""Restricted local Qwen host for wardrobe photos and search filters."""
 
 import asyncio
 import base64
@@ -15,10 +15,10 @@ from fastapi.responses import JSONResponse
 from PIL import Image
 
 from .ai import _batch_prompt, _single_prompt
+from .qwen_search import MODEL, Plan, model_request
 from .lan import Pair, local_ip
 from .recap_worker import worker_router
 
-MODEL = "qwen3.5:4b"
 LOCAL = "http://127.0.0.1:11434"
 
 
@@ -96,12 +96,13 @@ def build_query(text, image, batch):
     }
 
 
-def create_host(pair: Pair) -> FastAPI:
+def create_host(pair: Pair, *, search_cpu: bool = False) -> FastAPI:
     app = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False
     )
     app.include_router(worker_router(pair.video.get_secret_value()))
     times = deque()
+    searches = deque()
     job = asyncio.Lock()
 
     @app.middleware("http")
@@ -142,6 +143,43 @@ def create_host(pair: Pair) -> FastAPI:
         except (httpx.HTTPError, KeyError, TypeError, ValueError):
             return fail(503)
         return fail(503)
+
+    @app.post("/v1/wardrobe/search-intent")
+    async def search(req: Request):
+        if not auth(req):
+            return fail(401)
+        try:
+            length = int(req.headers.get("content-length", "0"))
+            if not 0 < length <= 2048:
+                return fail(413)
+            raw = bytearray()
+            async for chunk in req.stream():
+                if len(raw) + len(chunk) > length:
+                    return fail(413)
+                raw.extend(chunk)
+            body = json.loads(raw)
+            if not isinstance(body, dict) or body.keys() != {"query"}:
+                return fail(400)
+            query = body["query"]
+            if not isinstance(query, str) or not query.strip() or len(query) > 200:
+                return fail(400)
+        except (ValueError, RecursionError):
+            return fail(400)
+        now = time.monotonic()
+        while searches and searches[0] < now - 60:
+            searches.popleft()
+        if job.locked() or len(searches) >= 12:
+            return fail(429)
+        searches.append(now)
+        async with job:
+            try:
+                async with httpx.AsyncClient(timeout=30, trust_env=False) as client:
+                    out = await client.post(LOCAL + "/api/chat", json=model_request(query, search_cpu))
+                    out.raise_for_status()
+                    plan = Plan.model_validate_json(out.json()["message"]["content"])
+                    return reply(200, plan.model_dump())
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                return fail(502)
 
     @app.post("/v1/chat/completions")
     async def call(req: Request):

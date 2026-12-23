@@ -149,6 +149,7 @@ function submitSearch() {
   const value = text.value.trim()
   text.value = value
   if (!natural.value) update({ keyword: value })
+  else if (value && value === naturalTerm.value && !busy.value) load()
   else if (value) navigate({ mode: 'natural', q: value })
   else clearFilters()
 }
@@ -269,6 +270,9 @@ const retry = () => {
       <span v-for="term in intentTerms" :key="term" class="tag wrap">{{ term }}</span>
       <span v-if="data.intent?.keyword" class="tag wrap">关键词 · {{ data.intent.keyword }}</span>
     </div>
+    <p v-if="natural && !busy && !error && data?.intent?.notice" class="meta" role="status">
+      {{ data.intent.notice }}
+    </p>
     <div v-if="filterTags.length" class="wardrobe-filter-bar" role="group" aria-label="已生效筛选">
       <button
         v-for="tag in filterTags"
@@ -288,7 +292,7 @@ const retry = () => {
         <p class="body-small" aria-live="polite">
           <strong>已选择 {{ ids.length }} 件衣物</strong>
         </p>
-        <p class="meta">每批最多 {{ limit }} 件，翻页或筛选时保留选择。</p>
+        <p class="meta">最多选 {{ limit }} 件。翻页或筛选不会取消选择。</p>
       </div>
       <div class="actions batch-actions">
         <button
@@ -305,7 +309,8 @@ const retry = () => {
       </div>
       <p v-if="selectionNotice" class="meta" role="status">{{ selectionNotice }}</p>
     </section>
-    <StatusPanel v-if="busy && !previousItems.length && !data" loading title="正在读取衣橱" />
+    <StatusPanel v-if="busy && natural" loading title="正在查找衣物…" />
+    <StatusPanel v-else-if="busy && !previousItems.length && !data" loading title="正在加载衣橱" />
     <StatusPanel v-else-if="error" error retry title="衣橱加载失败" :message="error" @retry="retry" />
     <template v-else-if="data?.list.length || previousItems.length">
       <TransitionGroup tag="div" class="wardrobe-grid" name="reorder" :aria-busy="busy" :inert="busy">
@@ -404,7 +409,7 @@ const retry = () => {
             id="filter-color"
             v-model="draft.color"
             class="control"
-            placeholder="输入衣物上的颜色文字"
+            placeholder="例如：米白色"
             maxlength="32"
           />
         </div>

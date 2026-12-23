@@ -40,7 +40,7 @@ const confirmedItems = shallowRef([])
 const count = computed(() => chosen.value.length)
 const busy = computed(() => submitting.value || readback.value || request.busy.value)
 const limit = 8
-const statuses = { recognizing: '正在识图', ready: '待确认', partial: '部分候选已处理', completed: '已处理', failed: '识图失败' }
+const statuses = { recognizing: '正在识图', ready: '待确认', partial: '已添加部分衣物', completed: '已处理', failed: '识图失败' }
 let active = true
 onScopeDispose(() => { active = false })
 onBeforeRouteLeave(() => !submitting.value || !session.token || session.expired)
@@ -143,41 +143,41 @@ refresh()
   <section class="screen recognition-batch">
     <header class="page-lead">
       <h1 class="display">确认批量识图</h1>
-      <p class="body-small muted">挑选需要加入衣橱的单品，并核对名称和属性。</p>
+      <p class="body-small muted">选中要添加的衣物，点“编辑属性”可以修改信息。</p>
     </header>
-    <StatusPanel v-if="!batch && request.busy.value" loading title="正在读取批次" />
-    <StatusPanel v-else-if="!batch && request.error.value" error retry title="批次暂不可用" :message="request.error.value" @retry="refresh">
+    <StatusPanel v-if="!batch && request.busy.value" loading title="正在加载识别结果" />
+    <StatusPanel v-else-if="!batch && request.error.value" error retry title="暂时无法查看识别结果" :message="request.error.value" @retry="refresh">
       <RouterLink :to="wardrobeIntakeLocation(route, '/batch')" class="button secondary">返回批量识图</RouterLink>
     </StatusPanel>
     <div v-else-if="batch" class="batch-layout">
       <aside class="batch-reference stack">
         <div class="spread"><h2 class="section-title">原始照片</h2><span class="tag">{{ statuses[batch.status] || batch.status }}</span></div>
         <AppImage class="batch-source" :path="batch.sourceFileId ? '/api/v1/uploads/' + encodeURIComponent(batch.sourceFileId) : ''" alt="批量识图原始照片" eager />
-        <AppButton variant="secondary" :busy="request.busy.value" :disabled="submitting || readback" @click="refresh">重新读取批次</AppButton>
+        <AppButton variant="secondary" :busy="request.busy.value" :disabled="submitting || readback" @click="refresh">刷新结果</AppButton>
         <RouterLink :to="wardrobeIntakeLocation(route, '/batch')" class="button secondary">返回批量识图</RouterLink>
       </aside>
       <div class="stack">
-        <StatusPanel v-if="batch.status === 'recognizing'" loading title="正在识图" message="可重新读取批次查看状态。" />
+        <StatusPanel v-if="batch.status === 'recognizing'" loading title="正在识图" message="稍后可以刷新查看结果。" />
         <StatusPanel v-else-if="batch.status === 'failed'" error title="批量识图未完成" :message="batch.errorMessage">
           <RouterLink :to="wardrobeIntakeLocation(route, '/manual')" class="button secondary">手动添加</RouterLink>
         </StatusPanel>
         <p v-if="request.error.value || readError" class="notice is-error wrap" role="alert">{{ readError || request.error.value }}</p>
         <div v-if="confirmedItems.length" class="notice stack" role="status">
-          <strong>已回读 {{ confirmedItems.length }} 件入库衣物</strong>
+          <strong>已将 {{ confirmedItems.length }} 件衣物加入衣橱</strong>
           <div class="actions">
             <RouterLink v-for="item in confirmedItems" :key="item.id"
               :to="{ path: '/wardrobe/items/' + encodeURIComponent(item.id), query: itemQuery(route.query) }" class="text-button">{{ item.name }}</RouterLink>
           </div>
           <RouterLink :to="itemBack(route)" class="button secondary">返回衣橱</RouterLink>
         </div>
-        <StatusPanel v-if="confirmation && !submitting" title="正在核对入库结果"
-          :message="confirmation.responseIds ? '已收到提交响应，重新读取批次核对实际入库记录。' : '暂无法确认原请求是否已完成，先重新读取批次。'">
-          <AppButton variant="secondary" :busy="busy" @click="refresh">核对入库结果</AppButton>
+        <StatusPanel v-if="confirmation && !submitting" title="正在确认是否已加入衣橱"
+          :message="confirmation.responseIds ? '刷新后可查看刚添加的衣物。' : '请先刷新查看结果，避免重复添加。'">
+          <AppButton variant="secondary" :busy="busy" @click="refresh">刷新结果</AppButton>
         </StatusPanel>
         <section v-if="candidates.length || ready" class="stack" aria-labelledby="recognition-candidates">
           <div class="spread candidate-toolbar">
-            <div><h2 id="recognition-candidates" class="section-title">候选衣物</h2>
-              <p class="meta" aria-live="polite">{{ candidates.length }} 件候选 · 已选择 {{ count }} 件</p></div>
+            <div><h2 id="recognition-candidates" class="section-title">识别结果</h2>
+              <p class="meta" aria-live="polite">共 {{ candidates.length }} 件 · 已选 {{ count }} 件</p></div>
             <div v-if="pending.length && ready" class="actions">
               <AppButton variant="secondary" :disabled="busy || !!confirmation" @click="selectAll">全选待确认</AppButton>
               <AppButton variant="secondary" :disabled="!count || busy || !!confirmation" @click="chosen = []">清空选择</AppButton>
@@ -185,41 +185,41 @@ refresh()
           </div>
           <ul class="candidate-grid">
             <li v-for="(item, index) in candidates" :key="item.id" :class="{ 'is-chosen': chosen.includes(item.id) }">
-              <AppImage class="candidate-image" :path="item.thumbUrl || item.imageUrl" :alt="values(item).name || '候选衣物 ' + (index + 1)" />
+              <AppImage class="candidate-image" :path="item.thumbUrl || item.imageUrl" :alt="values(item).name || '衣物 ' + (index + 1)" />
               <div class="candidate-copy stack">
-                <strong class="wrap">{{ values(item).name || '候选衣物 ' + (index + 1) }}</strong>
+                <strong class="wrap">{{ values(item).name || '衣物 ' + (index + 1) }}</strong>
                 <div class="meta candidate-attributes">
                   <span>{{ values(item).category ? labelFor('categories', values(item).category) : '分类待补充' }}</span>
                   <ItemColorLabel v-if="values(item).color" :name="values(item).color" :label="labelFor('colors', values(item).color)" />
                   <span v-if="values(item).material">{{ values(item).material }}</span>
                 </div>
-                <p v-if="item.status === 'pending' && item.lowConfidenceFields?.length" class="meta wrap">需核对 {{ item.lowConfidenceFields.map(itemFieldLabel).join('、') }}</p>
+                <p v-if="item.status === 'pending' && item.lowConfidenceFields?.length" class="meta wrap">请检查{{ item.lowConfidenceFields.map(itemFieldLabel).join('、') }}</p>
                 <div v-if="item.status === 'pending' && ready" class="candidate-actions">
                   <label class="candidate-select">
                     <input type="checkbox" :checked="chosen.includes(item.id)" :disabled="busy || !!confirmation || count >= limit && !chosen.includes(item.id)"
-                      :aria-label="'选择 ' + (values(item).name || '候选衣物 ' + (index + 1))" @change="toggle(item.id)">
+                      :aria-label="'选择 ' + (values(item).name || '衣物 ' + (index + 1))" @change="toggle(item.id)">
                     选择
                   </label>
                   <button type="button" class="text-button" :disabled="busy || !!confirmation"
-                    :aria-label="'编辑 ' + (values(item).name || '候选衣物 ' + (index + 1))" @click="edit(item)">编辑属性</button>
+                    :aria-label="'编辑 ' + (values(item).name || '衣物 ' + (index + 1))" @click="edit(item)">编辑属性</button>
                 </div>
                 <RouterLink v-else-if="item.status === 'imported' && item.itemId"
-                  :to="{ path: '/wardrobe/items/' + encodeURIComponent(item.itemId), query: itemQuery(route.query) }" class="text-button">查看已入库衣物</RouterLink>
-                <p v-else-if="item.status === 'rejected'" class="meta">未入库</p>
+                  :to="{ path: '/wardrobe/items/' + encodeURIComponent(item.itemId), query: itemQuery(route.query) }" class="text-button">查看衣物</RouterLink>
+                <p v-else-if="item.status === 'rejected'" class="meta">未添加</p>
               </div>
             </li>
           </ul>
           <p v-if="confirmError" class="notice is-error wrap" role="alert">{{ confirmError }}</p>
           <div v-if="ready && pending.length" class="stack">
-            <p class="meta">一次最多确认 {{ limit }} 件。本次只提交已选衣物，未选候选可稍后处理。</p>
+            <p class="meta">一次最多添加 {{ limit }} 件，剩下的可以稍后再选。</p>
             <AppButton :busy="submitting" :disabled="!count || busy || !!confirmation" @click="confirm">确认加入衣橱<span v-if="count"> · {{ count }} 件</span></AppButton>
           </div>
         </section>
       </div>
     </div>
-    <AppSheet v-model="editorOpen" title="编辑候选衣物">
+    <AppSheet v-model="editorOpen" title="编辑衣物">
       <form v-if="session.dictionary && editor" class="stack" novalidate @submit.prevent="keepEdits">
-        <AppImage class="candidate-editor-photo" :path="editor.thumbUrl || editor.imageUrl" alt="当前候选衣物" />
+        <AppImage class="candidate-editor-photo" :path="editor.thumbUrl || editor.imageUrl" alt="当前衣物" />
         <ItemFields v-model="fields" optional-category :bad-name="checkedName && !fields.name.trim()" />
         <div class="candidate-actions">
           <AppButton variant="secondary" @click="editorOpen = false">取消</AppButton>

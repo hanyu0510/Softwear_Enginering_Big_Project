@@ -167,8 +167,8 @@ async function refreshItems() {
       return { ...piece, current: available ? current : null, available }
     })
     needsRefresh.value = incomplete
-    saveError.value = incomplete ? '部分衣物暂时无法核对，选择已保留，可以再次刷新。'
-      : unavailable ? '衣物状态已刷新，请重新选择已失效的衣物。' : ''
+    saveError.value = incomplete ? '部分衣物加载失败。已保留你的选择，请刷新重试。'
+      : unavailable ? '部分衣物已不可用，请换一件或移除。' : ''
     if (desktop.value) await picker.value?.reload()
   } finally { checking.value = false }
 }
@@ -208,11 +208,11 @@ async function verifySavedEdit() {
       await openSavedOutfit(outfit.id, '已核对穿搭修改')
     } else {
       resultUnknown.value = false
-      saveError.value = '当前已保存的穿搭与本次修改不一致。你的编辑仍在这里，可以核对后再次保存。'
+      saveError.value = '已保存的穿搭与当前修改不同。你的修改还在，请确认后再保存。'
     }
   } catch (problem) {
     if (!lifetime.signal.aborted && problem.kind !== 'stale') {
-      saveError.value = '暂时无法读取已保存的穿搭。请稍后重新核对。'
+      saveError.value = '暂时无法查看已保存的穿搭，请稍后再试。'
     }
   } finally { checking.value = false }
 }
@@ -228,7 +228,7 @@ async function save() {
   let saved
   try {
     saved = id ? await updateSavedOutfit(id, changes, signal) : await saveOutfit(changes, signal)
-    if (!saved?.id) throw new ApiError('protocol', '未收到保存后的穿搭编号')
+    if (!saved?.id) throw new ApiError('protocol', '暂时无法确认穿搭是否保存成功。')
   } catch (problem) {
     if (lifetime.signal.aborted) return
     if (timeout.aborted || ['network', 'protocol'].includes(problem.kind) || problem.status >= 500 || problem.status === 408) {
@@ -248,7 +248,7 @@ async function save() {
 <template>
   <section class="screen editor-screen">
     <header class="page-lead"><h1 class="display">{{ title }}</h1></header>
-    <StatusPanel v-if="loading" loading title="正在读取穿搭" />
+    <StatusPanel v-if="loading" loading title="正在加载穿搭" />
     <StatusPanel v-else-if="loadFailure?.status === 404" title="穿搭已不存在或不可查看">
       <RouterLink :to="listLocation" class="button secondary">返回已保存穿搭</RouterLink>
     </StatusPanel>
@@ -297,17 +297,17 @@ async function save() {
 
         <div class="editor-footer">
           <div v-if="resultUnknown" class="notice is-warning editor-feedback" role="alert">
-            <p>{{ id ? '暂时无法确认保存结果。可读取已保存的穿搭，核对这次修改。'
-              : '暂时无法确认保存结果。草稿仍在此页，请先到已保存穿搭核对，再决定是否重试。' }}</p>
+            <p>{{ id ? '暂时无法确认是否保存成功，请先查看已保存的穿搭。'
+              : '草稿还在本页。请先查看已保存的穿搭，避免重复创建。' }}</p>
             <AppButton v-if="id" variant="secondary" :busy="checking" @click="verifySavedEdit">核对已保存的穿搭</AppButton>
             <div v-else class="actions">
               <RouterLink :to="listLocation" target="_blank" rel="noopener" class="button secondary">在新标签页核对</RouterLink>
-              <button type="button" class="text-button" @click="resultUnknown = false">我已核对，允许重试</button>
+              <button type="button" class="text-button" @click="resultUnknown = false">已核对，继续编辑</button>
             </div>
           </div>
           <div v-if="saveError" class="notice is-error editor-feedback" role="alert">
             <p class="wrap">{{ saveError }}</p>
-            <AppButton v-if="needsRefresh" variant="secondary" :busy="checking" @click="refreshItems">刷新衣橱并核对已选衣物</AppButton>
+            <AppButton v-if="needsRefresh" variant="secondary" :busy="checking" @click="refreshItems">刷新已选衣物</AppButton>
           </div>
           <p v-if="validation" class="body-small muted" aria-live="polite">{{ validation }}</p>
           <AppButton type="submit" class="full" :busy="saving" :disabled="!canSave">{{ id ? '保存修改' : '保存穿搭' }}</AppButton>

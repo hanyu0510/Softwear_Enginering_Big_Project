@@ -66,8 +66,8 @@ class Film(Stage):
         self.box(360, 640, 730, 1290, PAPER)
         self.brand(t, INK)
         self.push(360, 245, -3, pop(t/.48))
-        self.label(f"{review.year} 年入橱记录", 0, -43, 62, INK)
-        self.label(f"有 {sum(review.months)} 件是在这一年加入的", 0, 48, 37, BLUE)
+        self.label(f"{review.year} 年的衣橱", 0, -43, 62, INK)
+        self.label(f"衣橱里有 {sum(review.months)} 件是这一年添的", 0, 48, 37, BLUE)
         self.end()
         self.box(368, 675, 614, 590, INK, 36)
         self.box(360, 665, 614, 590, WHITE, 36)
@@ -81,7 +81,7 @@ class Film(Stage):
             h = max(9, 310*count/peak)*k
             self.box(x, 826-h/2, 32, h, ORANGE if count == peak else BLUE if count else "DBE3FA", 14)
             self.label(str(j+1), x, 869, 26, INK, "number")
-        self.label("入橱月份", 360, 925, 25, INK)
+        self.label("每月新添的衣物", 360, 925, 25, INK)
         self.push(360, 1087, 0, pop((t-1.52)/.53))
         self.box(0, 0, 604, 102, BLUE, 51)
         line = f"{month} 月添得最多，共 {peak} 件"
@@ -90,7 +90,6 @@ class Film(Stage):
         self.label(line, 0, -3, 36, WHITE, limit=555)
         self.end()
         self.sparkle(623, 461, 36, ORANGE, 24*t)
-        self.label("只统计目前还在衣橱里的已确认衣物", 360, 1200, 26, INK)
 
     def receipt(self, t):
         review = self.story.review

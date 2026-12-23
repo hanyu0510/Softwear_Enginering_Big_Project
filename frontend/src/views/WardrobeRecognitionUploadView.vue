@@ -237,22 +237,22 @@ async function start() {
       <p class="body-small muted">
         {{
           batch
-            ? '每张合照独立识别，多选时逐张处理，每张占用一次识图额度。'
-            : '选一张单件衣物照片，识别后可核对和编辑属性。'
+            ? '选一张或多张合照，挑出想加入衣橱的单品。'
+            : '选择一张单件衣物照片，识别后可以修改信息。'
         }}
       </p>
     </header>
     <section v-if="batch && queue.length" class="queue-list account-block">
       <div class="spread">
         <strong
-          >照片任务 · {{ queue.filter((job) => job.status === 'ready').length }} /
-          {{ queue.length }} 已完成</strong
+          >已识别 {{ queue.filter((job) => job.status === 'ready').length }} /
+          {{ queue.length }} 张</strong
         >
         <AppButton
           :busy="processing"
           :disabled="busy || !quota.canRecognize.value || !queue.some((job) => job.status === 'preview')"
           @click="processQueue"
-          >识别全部待处理照片</AppButton
+          >识别剩余照片</AppButton
         >
       </div>
       <div
@@ -268,16 +268,16 @@ async function start() {
           v-if="job.resultId"
           class="button secondary"
           :to="'/wardrobe/recognition/batch/' + encodeURIComponent(job.resultId)"
-          >核对候选</RouterLink
+          >查看识别结果</RouterLink
         >
         <small v-else>{{
           job.message ||
-          { preview: '待处理', unknown: '结果待核实', failed: '失败，选择照片重试' }[job.status] ||
+          { preview: '待处理', unknown: '待确认', failed: '识别失败，请重新选图' }[job.status] ||
           '处理中'
         }}</small>
       </div>
       <small
-        >未上传的照片刷新后需重新选择。已有批次可在本标签页核对。结果未知时先核对，系统不会自动重试。</small
+        >刷新后需重新选择未上传的照片。</small
       >
     </section>
     <div class="recognition-upload" :inert="processing">
@@ -320,15 +320,14 @@ async function start() {
             >取消选择</AppButton
           >
         </div>
-        <p v-if="locked" class="meta">如选择另一张照片，原请求可能仍在服务端处理。</p>
+        <p v-if="locked" class="meta">上一张照片可能还在识别中。</p>
         <p v-if="invalidImage" class="notice is-error wrap" role="alert">{{ invalidImage }}</p>
         <button v-if="demoWardrobe && !hasPhoto" type="button" class="sample-photo"
           :disabled="busy || ready[mode] === 'pending'" @click="chooseExample">
           <img :src="samplePath" alt="" />
-          <span><strong>试试示例图片</strong><small>{{ sampleName }}</small></span>
+          <span><strong>试试示例图</strong><small>{{ sampleName }}</small></span>
           <span class="sample-select">{{ ready[mode] === 'pending' ? '准备中…' : '选择' }}</span>
         </button>
-        <p v-if="demoWardrobe && !hasPhoto && ready[mode] === 'ready'" class="meta">示例图已用 Qwen 识别，选择后可直接核对结果。</p>
       </section>
 
       <div class="stack">
@@ -337,7 +336,7 @@ async function start() {
           v-if="phase"
           loading
           :title="phaseTitle[phase]"
-          :message="phase === 'recognizing' ? '识图需要一点时间，请在这里等待。' : undefined"
+          :message="phase === 'recognizing' ? '请稍候，识别完成后会自动显示结果。' : undefined"
         />
         <StatusPanel
           v-else-if="entry?.status === 'failed-item'"
@@ -346,7 +345,7 @@ async function start() {
           :message="entry.message"
         >
           <RouterLink v-if="resultLocation" :to="resultLocation" class="button secondary"
-            >核对衣物及重新识图</RouterLink
+            >查看衣物或重新识图</RouterLink
           >
         </StatusPanel>
         <StatusPanel
@@ -354,8 +353,8 @@ async function start() {
           :title="entry.status === 'recognizing' ? '衣物仍在识别' : '暂时无法确认识图结果'"
           :message="
             batch
-              ? '当前没有可用的批次编号，无法查询该请求。可回衣橱核对，或换一张照片开始。'
-              : '可以按已上传的照片核对衣物，原请求不会自动重复发送。'
+              ? '暂时查不到这次识别结果，请先回衣橱看看。'
+              : '请先查看这张照片的识别结果，避免重复上传。'
           "
         >
           <AppButton v-if="!batch" variant="secondary" :busy="lookup.busy.value" @click="checkSingle"
@@ -381,7 +380,7 @@ async function start() {
           :to="resultLocation"
           class="button primary"
         >
-          {{ batch ? '查看已有批次' : '查看识图结果' }}
+          查看识别结果
         </RouterLink>
         <AppButton
           v-else-if="!locked && !resultLocation"

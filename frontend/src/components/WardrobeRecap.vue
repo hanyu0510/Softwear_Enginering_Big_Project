@@ -36,7 +36,7 @@ async function generate() {
         e.status === 409
           ? '短片正在制作，请稍后再试'
           : e.status === 503
-            ? '短片渲染服务暂不可用，请稍后重试。'
+            ? '暂时无法制作短片，请稍后再试。'
             : describeError(e)
   } finally {
     if (request === current) busy.value = false
@@ -58,11 +58,11 @@ onScopeDispose(clear)
     <div class="stack recap">
       <div v-if="!url" class="recap-symbol" :class="{ rendering: busy }"><AppIcon name="hanger" /></div>
       <template v-if="preparedFilm">
-        <p>上次生成于 {{ new Date(preparedFilm.createdAt).toLocaleString('zh-CN') }}，包含当时已确认的 {{ preparedFilm.itemCount }} 件衣物。之后的增删不会出现在这部短片里。</p>
-        <AppButton v-if="!url && !busy" @click="preview">播放已生成的短片</AppButton>
+        <p class="meta">{{ new Date(preparedFilm.createdAt).toLocaleDateString('zh-CN') }} 生成 · {{ preparedFilm.itemCount }} 件衣物</p>
+        <AppButton v-if="!url && !busy" @click="preview">播放短片</AppButton>
       </template>
-      <p v-else-if="ready.video === 'pending'">正在后台准备短片，可以先去整理衣橱。</p>
-      <p v-else>用已经确认的衣物照片，回顾这一年的衣橱。首次制作需要一点时间。</p>
+      <p v-else-if="ready.video === 'pending'">正在制作短片…</p>
+      <p v-else>用衣物照片回顾这一年。</p>
       <p v-if="error" role="alert" class="notice is-error">{{ error }}</p>
       <video
         v-if="url"
@@ -74,7 +74,7 @@ onScopeDispose(clear)
       ></video>
       <a v-if="url" class="button secondary" :href="url" download="wardrobe-recap.mp4">下载短片</a>
       <AppButton :busy="busy" @click="generate">{{
-        busy ? '正在制作…' : preparedFilm ? '按当前衣橱生成' : url ? '重新生成' : '生成短片'
+        busy ? '正在制作…' : (preparedFilm || url) ? '重新生成' : '生成短片'
       }}</AppButton>
     </div>
   </AppSheet>

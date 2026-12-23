@@ -17,11 +17,11 @@ import WardrobeMergeSheet from './WardrobeMergeSheet.vue'
 import WardrobeOrphanUploads from './WardrobeOrphanUploads.vue'
 
 const sections = [
-  { key: 'duplicates', field: 'duplicatePairs', title: '疑似重复衣物', unit: '组', empty: '本次未发现疑似重复的衣物。' },
-  { key: 'attributes', field: 'incompleteItems', title: '属性待完善', unit: '件', empty: '本次未发现缺少检查项的衣物。' },
-  { key: 'recognition', field: 'abnormalItems', title: '识图异常', unit: '件', empty: '本次未发现识图异常。' },
-  { key: 'images', field: 'brokenImages', title: '图片异常', unit: '件', empty: '本次未发现缺失的原图或缩略图。' },
-  { key: 'uploads', field: 'orphanUploads', title: '未使用的上传图片', unit: '张', empty: '本次未发现未关联的上传图片。' },
+  { key: 'duplicates', field: 'duplicatePairs', title: '疑似重复衣物', unit: '组', empty: '没有疑似重复的衣物。' },
+  { key: 'attributes', field: 'incompleteItems', title: '属性待完善', unit: '件', empty: '衣物信息都已填齐。' },
+  { key: 'recognition', field: 'abnormalItems', title: '识图异常', unit: '件', empty: '暂时没有识图异常。' },
+  { key: 'images', field: 'brokenImages', title: '图片异常', unit: '件', empty: '原图和缩略图都在。' },
+  { key: 'uploads', field: 'orphanUploads', title: '未使用的图片', unit: '张', empty: '没有需要清理的图片。' },
 ]
 const fieldLabels = { category: '分类', color: '主色', season: '季节', occasion: '场合', warmth: '保暖度' }
 const matchLabels = { exact: '原图相同', similar: '图片外观相似' }
@@ -97,7 +97,7 @@ async function ignore(pair) {
     await ignoreWardrobeDuplicate(pair.left.id, pair.right.id)
     if (!active) return
     const result = await run()
-    showFeedback(result ? '已忽略这组重复提示，两件衣物均保留。' : '已忽略这组提示，请重新检查以更新列表。', !result)
+    showFeedback(result ? '已忽略，两件衣物都会保留。' : '已忽略，请重新检查。', !result)
   } catch (problem) {
     if (active && problem.kind !== 'stale') ignoreError.value = describeError(problem)
   } finally {
@@ -132,15 +132,15 @@ async function merge(keepId, removeId) {
     const [audit, list, item] = await readMergeOutcome(keepId)
     const read = audit.value && list.status === 'fulfilled' && item.status === 'fulfilled'
     const name = item.value?.name || kept.name
-    showFeedback(read ? `合并完成，已保留「${name}」。` : `已合并并保留「${name}」，部分读取未完成，请重新检查。`, !read)
+    showFeedback(read ? `合并完成，已保留「${name}」。` : `已保留「${name}」，请重新检查以更新列表。`, !read)
   } catch (problem) {
     if (!active || problem.kind === 'stale') return
     if (!needsReadback(problem)) { dialogError.value = describeError(problem); return }
     mergeOpen.value = false
     const [audit, , kept, removed] = await readMergeOutcome(keepId, removeId)
     const confirmed = audit.value && kept.status === 'fulfilled' && removed.reason?.status === 404
-    showFeedback(confirmed ? `已回读，保留「${kept.value.name}」，另一件已不可查看。`
-      : `未能确认合并结果，已尝试重新读取。请核对衣橱后再决定是否操作。${describeError(problem)}`, !confirmed)
+    showFeedback(confirmed ? `已保留「${kept.value.name}」，另一件已无法查看。`
+      : `暂时无法确认是否合并成功，请先查看衣橱。${describeError(problem)}`, !confirmed)
   } finally {
     pending.value = ''
   }
@@ -159,14 +159,14 @@ async function cleanup(fileIds) {
     cleanupOpen.value = false
     const audit = await run()
     const removed = result.removedFileIds.length
-    showFeedback(audit ? `服务端已清理 ${removed} 张上传图片，检查结果已更新。`
-      : `服务端已清理 ${removed} 张上传图片，请重新检查以更新列表。`, !audit)
+    showFeedback(audit ? `已清理 ${removed} 张图片。`
+      : `已清理 ${removed} 张图片，请重新检查。`, !audit)
   } catch (problem) {
     if (!active || problem.kind === 'stale') return
     if (!needsReadback(problem)) { dialogError.value = describeError(problem); return }
     cleanupOpen.value = false
     await run()
-    showFeedback(`未能确认清理结果，已尝试重新读取。请核对当前列表后再决定是否操作。${describeError(problem)}`, true)
+    showFeedback(`暂时无法确认清理结果，请先查看图片列表。${describeError(problem)}`, true)
   } finally {
     pending.value = ''
   }
@@ -179,7 +179,7 @@ async function cleanup(fileIds) {
       <div>
         <h2 class="section-title">整理检查</h2>
         <p v-if="data" class="meta">
-          检查范围 {{ data.summary.totalItems }} 件衣物 · 最近检查
+          共 {{ data.summary.totalItems }} 件 · 检查时间
           <time :datetime="data.generatedAt">{{ checkedAt }}</time>
         </p>
       </div>
@@ -188,7 +188,7 @@ async function cleanup(fileIds) {
     <p v-if="feedback" class="notice wrap" :class="{ 'is-error': feedbackError }"
       :role="feedbackError ? 'alert' : 'status'">{{ feedback }}</p>
     <StatusPanel v-if="busy && !data" loading title="正在检查衣橱" />
-    <StatusPanel v-else-if="error" error retry title="无法读取整理检查" :message="error" @retry="recheck" />
+    <StatusPanel v-else-if="error" error retry title="暂时无法查看检查结果" :message="error" @retry="recheck" />
     <template v-else-if="data">
       <div class="audit-counts" aria-label="检查结果分类">
         <button v-for="entry in sections" :key="entry.key" type="button" class="audit-count"
@@ -208,7 +208,7 @@ async function cleanup(fileIds) {
         </div>
         <p v-if="!rows.length" class="audit-empty body-small muted">{{ section.empty }}</p>
         <template v-else-if="section.key === 'duplicates'">
-          <p class="body-small muted">选择「不是重复」后只忽略这一组提示，两件衣物及其属性都会保留。</p>
+          <p class="body-small muted">选择「不是重复」会保留两件衣物。</p>
           <article v-for="pair in rows" :key="pairKey(pair)" class="audit-pair stack" aria-label="疑似重复衣物对比">
             <p v-if="matchLabels[pair.matchType]" class="audit-reason tag">{{ matchLabels[pair.matchType] }}</p>
             <WardrobeAuditGarments :pair="pair">
@@ -229,7 +229,7 @@ async function cleanup(fileIds) {
         <WardrobeOrphanUploads v-else-if="section.key === 'uploads'" v-model="cleanupOpen" :files="rows"
           :busy="pending === 'cleanup'" :unavailable="unavailable" :error="dialogError" @confirm="cleanup" />
         <template v-else>
-          <p v-if="section.key === 'recognition'" class="body-small muted">识图失败时可重新识图或手动补充，识别超时可重新读取衣物状态。</p>
+          <p v-if="section.key === 'recognition'" class="body-small muted">识图失败可以重试，也可以手动填写。</p>
           <p v-if="section.key === 'images'" class="body-small muted">已确认的衣物可在详情页更换照片。</p>
           <ul class="audit-items">
             <li v-for="entry in rows" :key="entry.item.id">
@@ -241,7 +241,7 @@ async function cleanup(fileIds) {
               <div v-if="section.key === 'recognition'" class="audit-recognition-links">
                 <RouterLink :to="insightItemLocation(route.query, entry.item.id)" class="audit-link">查看衣物</RouterLink>
                 <RouterLink :to="recognitionItemLocation(recognitionContext, entry.item.id)" class="audit-link">
-                  {{ entry.item.verify_status === 'failed' ? '重新识图' : '核对识图状态' }}
+                  {{ entry.item.verify_status === 'failed' ? '重新识图' : '查看识别进度' }}
                 </RouterLink>
                 <RouterLink v-if="entry.item.verify_status === 'failed'"
                   :to="wardrobeIntakeLocation(recognitionContext, '/manual', { failedItem: entry.item.id })"

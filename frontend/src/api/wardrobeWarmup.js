@@ -25,7 +25,7 @@ export function report(path, signal, force = false) {
 
 async function fetchFilm(signal, cache) {
   const info = await api('/wardrobe/recap?versioned=true', { method: 'POST', signal })
-  if (info?.url !== '/api/v1/wardrobe/recap/video') throw Error('未收到有效的衣橱短片地址')
+  if (info?.url !== '/api/v1/wardrobe/recap/video') throw Error('暂时无法打开短片，请稍后再试。')
   if (cache && info.version && preparedFilm.value?.version === info.version) return preparedFilm.value.blob
   const suffix = info.version ? '?version=' + encodeURIComponent(info.version) : ''
   const blob = await api('/wardrobe/recap/video' + suffix, { binary: 'video', signal })
