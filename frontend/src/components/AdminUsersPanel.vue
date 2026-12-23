@@ -4,12 +4,18 @@ import { adminSession, banAdminUser, listAdminUsers, unbanAdminUser } from '../a
 import { describeError } from '../api/http'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import AdminSelect from './AdminSelect.vue'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import AppSheet from './AppSheet.vue'
 import StatusPanel from './StatusPanel.vue'
 
 const status = ref('')
+const statusOptions = [
+  { value: '', label: '全部状态' },
+  { value: 'active', label: '正常' },
+  { value: 'banned', label: '已封禁' },
+]
 const keywordInput = ref('')
 const keyword = ref('')
 const page = ref(1)
@@ -82,11 +88,7 @@ function when(value) {
     <div class="saas-toolbar">
       <div class="field">
         <label for="user-status">账号状态</label>
-        <select id="user-status" v-model="status" class="control">
-          <option value="">全部状态</option>
-          <option value="active">正常</option>
-          <option value="banned">已封禁</option>
-        </select>
+        <AdminSelect id="user-status" v-model="status" :options="statusOptions" />
       </div>
       <form class="search-form" @submit.prevent="keyword = keywordInput.trim()">
         <div class="field">
