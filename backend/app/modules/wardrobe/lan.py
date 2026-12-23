@@ -146,13 +146,21 @@ def locate(pair: Pair) -> str:
 
 
 def recognize(pair: Pair, body: dict, timeout: float):
+    return _post(pair, "/chat/completions", body, timeout)
+
+
+def search_plan(pair: Pair, query: str):
+    return _post(pair, "/wardrobe/search-intent", {"query": query}, 32)
+
+
+def _post(pair: Pair, path: str, body: dict, timeout: float):
     base = locate(pair)
     with httpx.Client(
         verify=pair.context(), trust_env=False, timeout=timeout
     ) as client:
         res = client.request(
             "POST",
-            base + "/chat/completions",
+            base + path,
             json=body,
             extensions=EXTENSIONS,
             headers={"Authorization": "Bearer " + pair.vision.get_secret_value()},

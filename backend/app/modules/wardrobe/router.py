@@ -492,11 +492,12 @@ def search_wardrobe_naturally(
     request: Request,
     user_id: CurrentUserId,
     db: DbSession,
+    settings: AppSettings,
 ):
     return success(
         request,
         natural_search(
-            db, user_id, payload.query, payload.page, payload.page_size
+            db, user_id, payload.query, payload.page, payload.page_size, settings
         ),
     )
 

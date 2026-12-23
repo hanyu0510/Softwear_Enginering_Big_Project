@@ -85,6 +85,31 @@ def test_scoped_credentials_and_no_general_chat(home):
     )
 
 
+def test_paired_search_only_accepts_a_query_and_returns_filters(home, monkeypatch):
+    pair = wardrobe_host.identity(home)
+    host = lan_host.create_host(pair)
+    client = TestClient(host, client=("127.0.0.1", 50))
+    vision = {"Authorization": "Bearer " + pair.vision.get_secret_value()}
+    video = {"Authorization": "Bearer " + pair.video.get_secret_value()}
+    route = "/v1/wardrobe/search-intent"
+    body = {"query": "去公司穿的外搭"}
+    assert client.post(route, headers=video, json=body).status_code == 401
+    assert client.post(route, json=body).status_code == 401
+    for invalid in ({"messages": []}, {"query": " "}, {"query": "a"*201},
+                    {**body, "model": "other"}, {**body, "options": {}}):
+        assert client.post(route, headers=vision, json=invalid).status_code == 400
+
+    async def fake(self, url, json):
+        assert url == lan_host.LOCAL + "/api/chat"
+        assert json["model"] == lan_host.MODEL
+        assert json["messages"][-1] == {"role": "user", "content": body["query"]}
+        return httpx.Response(200, request=httpx.Request("POST", url),
+                              json={"message": {"content": '{"filters":["通勤","外套"],"keyword":""}'}})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake)
+    assert client.post(route, headers=vision, json=body).json() == {"filters": ["通勤", "外套"], "keyword": ""}
+
+
 def test_discovery_requires_verified_host_before_sending_photos_or_tokens(
     home, monkeypatch
 ):
