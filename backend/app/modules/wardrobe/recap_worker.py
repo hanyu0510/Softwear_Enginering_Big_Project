@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.core.errors import ApiError
-from .recap import CATEGORIES, WALL_LIMIT, Piece, Story
+from .recap import CATEGORIES, WALL_LIMIT, Piece, Story, YearReview
 from .recap_remote import MAX_REQUEST, MAX_VIDEO, ROUTE
 
 Index = Annotated[int, Field(ge=0, lt=14)]
@@ -42,10 +42,16 @@ class Job(BaseModel):
     gallery: list[Index] = Field(min_length=1, max_length=9)
     seasons: list[tuple[Count, Index | None]] = Field(min_length=4, max_length=4)
     highlight: Index
+    review: YearReview | None = None
     categories: dict[str, Count] = Field(default_factory=dict, max_length=8)
     wall: list[Annotated[str, Field(max_length=250_000)]] = Field(default_factory=list, max_length=WALL_LIMIT)
 
     def story(self, folder: Path) -> Story:
+        if self.review and not (
+            0 < sum(self.review.months) <= self.total and self.review.favorites <= self.total
+            and self.review.appearances <= self.review.outfits <= 1_000_000
+        ):
+            raise ValueError("Invalid review")
         refs = set(self.gallery + [self.highlight])
         refs.update(i for _, i in self.seasons if i is not None)
         if (refs != set(range(len(self.cards))) or len(set(self.gallery)) != len(self.gallery)
@@ -75,7 +81,8 @@ class Job(BaseModel):
                 photo.convert("RGBA").save(path, compress_level=1)
             wall.append(path)
         return Story(pieces, self.gallery, self.seasons, self.highlight, "",
-                     self.total, self.kinds, Counter(self.colors), Counter(self.categories), wall)
+                     self.total, self.kinds, Counter(self.colors), Counter(self.categories), wall,
+                     self.review)
 
 
 def _render(raw: bytearray) -> Response:

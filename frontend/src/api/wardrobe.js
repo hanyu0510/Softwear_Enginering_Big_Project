@@ -1,4 +1,5 @@
 import { api, session } from './session'
+import { report } from './wardrobeWarmup'
 import { ApiError, query } from './http'
 
 export const itemPath = id => '/items/' + encodeURIComponent(id)
@@ -10,8 +11,9 @@ export const searchWardrobeByImage = (reference, signal) =>
 export const replaceItemImage = (id, imageFileId, signal) =>
   api(itemPath(id) + '/replace-image', { method: 'POST', body: { imageFileId }, signal })
 export const searchWardrobe = (body, signal) => api('/wardrobe/search/natural', { method: 'POST', body, signal })
-export const fetchWardrobeInsights = signal => api('/wardrobe/insights', { signal })
-export const fetchWardrobeAudit = signal => api('/wardrobe/audit', { signal })
+export const fetchWardrobeInsights = signal => report('/wardrobe/insights', signal)
+export const fetchWardrobeAudit = (signal, page = 1, force = false) =>
+  report('/wardrobe/audit' + (page > 1 ? '?page=' + page : ''), signal, force)
 export const ignoreWardrobeDuplicate = (leftItemId, rightItemId) =>
   api('/wardrobe/duplicates/ignore', { method: 'POST', body: { leftItemId, rightItemId } })
 export const mergeWardrobeDuplicate = (keepItemId, removeItemId) =>
@@ -79,8 +81,4 @@ export async function prepareImage(file) {
   } finally { bitmap.close() }
 }
 
-export async function wardrobeRecap(signal) {
-  const result = await api('/wardrobe/recap', { method: 'POST', signal })
-  if (result?.url !== '/api/v1/wardrobe/recap/video') throw Error('未收到有效的衣橱短片地址')
-  return api('/wardrobe/recap/video', { binary: 'video', signal })
-}
+export { wardrobeRecap } from './wardrobeWarmup'

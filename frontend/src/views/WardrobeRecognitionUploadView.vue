@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { describeError } from '../api/http'
 import { session } from '../api/session'
+import { demoWardrobe, ready } from '../api/wardrobeWarmup'
 import { prepareImage, uploadItemImage } from '../api/wardrobe'
 import { findRecognizedItem, recognitionResponseUnknown, recognizeGarment } from '../api/wardrobeRecognition'
 import { recognitionDraft, rememberRecognitionDraft } from '../composables/recognitionDraft'
@@ -20,8 +21,12 @@ const router = useRouter()
 const viewer = session.user?.id
 const batch = !!route.meta.recognitionBatch
 const mode = batch ? 'batch' : 'single'
+const samplePath = '/api/v1/wardrobe/examples/' + mode
+const sampleName = batch ? '灰色卫衣和长裤' : '米白针织衫'
 const quota = useRecognitionQuota()
 const entry = shallowRef(recognitionDraft(mode))
+const canSubmit = computed(() => quota.canRecognize.value ||
+  (entry.value?.example && ready[mode] === 'ready' && quota.state.value === 'exhausted'))
 // One group photo per B5 request. Keep each job independent, including unknown results.
 const queue = ref(batch ? recognitionDraft('photo-queue')?.jobs || [] : [])
 const queueIndex = ref(
@@ -126,6 +131,25 @@ function clear() {
   invalidImage.value = ''
 }
 
+async function chooseExample() {
+  if (busy.value || locked.value || ready[mode] === 'pending') return
+  phase.value = 'preparing'
+  try {
+    const response = await fetch(samplePath)
+    if (!response.ok) throw Error()
+    const file = new File([await response.blob()], sampleName + '.jpg', { type: 'image/jpeg' })
+    if (!active) return
+    clear()
+    const job = { file, filename: file.name, status: 'preview', example: true }
+    if (batch) queueIndex.value = 0
+    update(job)
+  } catch {
+    invalidImage.value = '示例图片暂时无法加载，请选择本地图片。'
+  } finally {
+    phase.value = ''
+  }
+}
+
 async function choose(event) {
   const files = Array.from(event.target.files || [])
   const file = files[0]
@@ -164,7 +188,7 @@ async function checkSingle() {
 }
 
 async function start() {
-  if (busy.value || !entry.value || locked.value || resultLocation.value || !quota.canRecognize.value) return
+  if (busy.value || !entry.value || locked.value || resultLocation.value || !canSubmit.value) return
   invalidImage.value = ''
   let writingRecognition = false
   phase.value = entry.value.upload ? 'recognizing' : 'uploading'
@@ -298,6 +322,13 @@ async function start() {
         </div>
         <p v-if="locked" class="meta">如选择另一张照片，原请求可能仍在服务端处理。</p>
         <p v-if="invalidImage" class="notice is-error wrap" role="alert">{{ invalidImage }}</p>
+        <button v-if="demoWardrobe && !hasPhoto" type="button" class="sample-photo"
+          :disabled="busy || ready[mode] === 'pending'" @click="chooseExample">
+          <img :src="samplePath" alt="" />
+          <span><strong>试试示例图片</strong><small>{{ sampleName }}</small></span>
+          <span class="sample-select">{{ ready[mode] === 'pending' ? '准备中…' : '选择' }}</span>
+        </button>
+        <p v-if="demoWardrobe && !hasPhoto && ready[mode] === 'ready'" class="meta">示例图已用 Qwen 识别，选择后可直接核对结果。</p>
       </section>
 
       <div class="stack">
@@ -354,7 +385,7 @@ async function start() {
         </RouterLink>
         <AppButton
           v-else-if="!locked && !resultLocation"
-          :disabled="!hasPhoto || busy || !quota.canRecognize.value"
+          :disabled="!hasPhoto || busy || !canSubmit"
           :busy="busy"
           @click="start"
         >
@@ -404,6 +435,21 @@ async function start() {
 .recognition-preview :deep(img) {
   object-fit: contain;
 }
+.sample-photo {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--paper);
+  color: inherit;
+}
+.sample-photo img { width: 66px; height: 66px; object-fit: cover; border-radius: 12px; }
+.sample-photo small { display: block; margin-top: 4px; color: var(--muted); }
+.sample-select { margin-left: auto; background: var(--oat); padding: 8px 14px; border-radius: 24px; }
+.sample-photo:hover:not(:disabled) { border-color: var(--brand); }
 .recognition-alternatives {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

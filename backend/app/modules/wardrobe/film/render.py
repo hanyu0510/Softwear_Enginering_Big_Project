@@ -35,8 +35,12 @@ def render(story, dest: Path, width=720, *, sheet=False):
     film = Film(360 if sheet else width, story, photos)
     if sheet:
         page = Image.new("RGB", (1080, 1440))
-        times = ([1.2, 4.6, 7.7, 12.5, 15.6, 18.2, 20.3, 23, 26, 30, 34, 37] if story.wall
-                 else [1.2, 2.53, 4.6, 6.1, 7.7, 11.1, 13.9, 16.3, 18.1, 19.9, 22, 25])
+        times = [1.2, 2.53, 4.6, 6.1, 7.7, 11.1, 13.9, 16.3, 18.1, 19.9, 22, 25]
+        if story.review:
+            times = ([1.2, 6, 10.8, 13.7, 18, 22, 29, 32, 36, 40, 44, 47] if story.wall
+                     else [1.2, 6, 10.8, 13.7, 17, 20, 22, 24, 26, 28, 32, 35])
+        elif story.wall:
+            times = [1.2, 4.6, 7.7, 12.5, 15.6, 18.2, 20.3, 23, 26, 30, 34, 37]
         for j, t in enumerate(times):
             frame = Image.frombytes("RGBA", (360, 640), film.frame(t).tobytes(), "raw",
                                     film.pixel_format.upper()).resize((270, 480), Image.Resampling.LANCZOS)
@@ -49,9 +53,9 @@ def render(story, dest: Path, width=720, *, sheet=False):
         score(wav, film.duration)
         cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo",
                "-pix_fmt", film.pixel_format, "-s", f"{width}x{width*16//9}", "-r", str(FPS),
-               "-i", "pipe:0", "-i", str(wav), "-c:v", "libx264", "-preset", "veryfast",
-               "-threads", "4", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac",
-               "-b:a", "160k", "-movflags", "+faststart", str(dest)]
+               "-i", "pipe:0", "-i", str(wav), "-c:v", "libx264", "-preset", "fast",
+               "-threads", "4", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac",
+               "-b:a", "112k", "-movflags", "+faststart", str(dest)]
         with subprocess.Popen(cmd, stdin=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as enc:
             for j in range(FPS*film.duration):
                 enc.stdin.write(film.frame(j/FPS))

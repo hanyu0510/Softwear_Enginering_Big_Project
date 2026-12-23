@@ -66,6 +66,10 @@ def test_recap_cache_user_isolation_and_expiry(client, auth, create_item, monkey
     assert client.get(video, headers=auth()).status_code == 404
     response = client.post(API, headers=auth()).json()["data"]
     assert response == {"url": video, "cached": False}
+    meta = client.post(API + "?versioned=true", headers=auth()).json()["data"]
+    assert meta["itemCount"] == 1 and meta["createdAt"] > 0
+    versioned = video + "?version=" + meta["version"]
+    assert client.get(versioned, headers=auth()).content == b"film"
     assert client.post(API, headers=auth()).json()["data"]["cached"]
     assert client.get(video, headers=auth("user_b")).status_code == 404
     result = client.get(video, headers=auth())
@@ -73,6 +77,7 @@ def test_recap_cache_user_isolation_and_expiry(client, auth, create_item, monkey
     assert result.headers["content-type"] == "video/mp4"
     assert "no-store" in result.headers["cache-control"]
     client.patch("/api/v1/items/" + item["id"], headers=auth(), json={"name": "改名"})
+    assert client.get(versioned, headers=auth()).status_code == 409
     assert client.get(video, headers=auth()).status_code == 404
     assert not client.post(API, headers=auth()).json()["data"]["cached"]
     assert calls[-1] != calls[0]

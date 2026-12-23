@@ -2,6 +2,7 @@
 import AppIcon from './AppIcon.vue'
 import { onScopeDispose, ref, watch } from 'vue'
 import { wardrobeRecap } from '../api/wardrobe'
+import { preparedFilm, ready } from '../api/wardrobeWarmup'
 import { describeError } from '../api/http'
 import AppButton from './AppButton.vue'
 import AppSheet from './AppSheet.vue'
@@ -11,6 +12,10 @@ const url = ref('')
 const error = ref('')
 const busy = ref(false)
 let request
+function preview() {
+  clear()
+  url.value = URL.createObjectURL(preparedFilm.value.blob)
+}
 function clear() {
   request?.abort()
   if (url.value) URL.revokeObjectURL(url.value)
@@ -37,6 +42,9 @@ async function generate() {
     if (request === current) busy.value = false
   }
 }
+watch(preparedFilm, (value) => {
+  if (!value) clear()
+})
 watch(open, (value) => {
   if (!value) clear()
 })
@@ -49,7 +57,12 @@ onScopeDispose(clear)
   <AppSheet v-model="open" title="衣橱映记">
     <div class="stack recap">
       <div v-if="!url" class="recap-symbol" :class="{ rendering: busy }"><AppIcon name="hanger" /></div>
-      <p>使用已确认入库的衣物照片生成配乐短片。成片时长随照片数量和生成方式而变化。远程制作可能需要更久，请耐心等待。</p>
+      <template v-if="preparedFilm">
+        <p>上次生成于 {{ new Date(preparedFilm.createdAt).toLocaleString('zh-CN') }}，包含当时已确认的 {{ preparedFilm.itemCount }} 件衣物。之后的增删不会出现在这部短片里。</p>
+        <AppButton v-if="!url && !busy" @click="preview">播放已生成的短片</AppButton>
+      </template>
+      <p v-else-if="ready.video === 'pending'">正在后台准备短片，可以先去整理衣橱。</p>
+      <p v-else>用已经确认的衣物照片，回顾这一年的衣橱。首次制作需要一点时间。</p>
       <p v-if="error" role="alert" class="notice is-error">{{ error }}</p>
       <video
         v-if="url"
@@ -61,7 +74,7 @@ onScopeDispose(clear)
       ></video>
       <a v-if="url" class="button secondary" :href="url" download="wardrobe-recap.mp4">下载短片</a>
       <AppButton :busy="busy" @click="generate">{{
-        busy ? '正在制作…' : url ? '重新生成' : '生成短片'
+        busy ? '正在制作…' : preparedFilm ? '按当前衣橱生成' : url ? '重新生成' : '生成短片'
       }}</AppButton>
     </div>
   </AppSheet>

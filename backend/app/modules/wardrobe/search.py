@@ -157,6 +157,10 @@ def parse_natural_query(query: str) -> SearchIntent:
         )
 
     remainder = normalized
+    if intent.favorite:
+        # Strip the possessive only in a favorite phrase, never inside a garment name.
+        for phrase in ("我的收藏", "我收藏", "我的常用", "我常用"):
+            remainder = remainder.replace(phrase, phrase[-2:])
     for term in sorted(set(intent.recognized_terms) | set(STOP_WORDS), key=len, reverse=True):
         remainder = remainder.replace(term, "")
     intent.keyword = remainder or None

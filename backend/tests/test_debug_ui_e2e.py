@@ -8,11 +8,11 @@ import httpx
 import pytest
 import uvicorn
 from playwright.sync_api import expect, sync_playwright
+from sqlalchemy.orm import sessionmaker
 
 from app.core.config import get_settings
 from app.core.db import get_db
 from app.main import app
-
 
 CHROME_PATHS = (
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
@@ -28,8 +28,13 @@ def _free_port() -> int:
 
 @pytest.fixture
 def live_server(settings, db_session):
+    # The browser loads thumbnails and the list concurrently. As in production,
+    # each HTTP request needs its own Session against the same test database.
+    sessions = sessionmaker(bind=db_session.get_bind(), autoflush=False, expire_on_commit=False)
+
     def override_db():
-        yield db_session
+        with sessions() as session:
+            yield session
 
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[get_settings] = lambda: settings
