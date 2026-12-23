@@ -8,6 +8,7 @@ from app.core.auth import CurrentUserId
 from app.core.db import get_db
 from app.core.errors import success
 from .models import VisualizationTask
+from .provider import GenerationError
 from .schemas import CreateVisualization
 from .service import task_dict
 
@@ -30,6 +31,34 @@ def history(request: Request, user_id: CurrentUserId, db: DbSession,
     tasks = db.scalars(select(VisualizationTask).where(condition).order_by(
         VisualizationTask.created_at.desc(), VisualizationTask.id.desc()).offset((page-1)*pageSize).limit(pageSize))
     return success(request, {'list': [task_dict(t) for t in tasks], 'total': total, 'page': page, 'pageSize': pageSize})
+
+
+@router.get('/current')
+def current(request: Request, user_id: CurrentUserId, db: DbSession,
+            recommendationId: str = Query(min_length=1, max_length=80),
+            recommendationVersion: str = Query(min_length=1, max_length=80)):
+    """Look up this user's current previews, without creating or retrying any task."""
+    tasks = []
+    for style, implementation in [('OUTFIT_COLLAGE', 'COMPOSITION'), ('REALISTIC_MODEL', 'HYBRID')]:
+        ordering = [VisualizationTask.created_at.desc(), VisualizationTask.id.desc()]
+        if style == 'OUTFIT_COLLAGE':
+            ordering.insert(0, (VisualizationTask.status == 'FAILED').asc())
+        task = db.scalar(select(VisualizationTask).where(
+            VisualizationTask.user_id == user_id,
+            VisualizationTask.recommendation_id == recommendationId,
+            VisualizationTask.recommendation_version == recommendationVersion,
+            VisualizationTask.style == style,
+            VisualizationTask.implementation == implementation,
+        ).order_by(*ordering).limit(1))
+        if task:
+            tasks.append(task_dict(task))
+    try:
+        request.app.state.visualization.provider.configuration()
+        request.app.state.visualization.photo_reviewer.configuration()
+        enabled = True
+    except GenerationError:
+        enabled = False
+    return success(request, {'list': tasks, 'realisticEnabled': enabled})
 
 
 @router.get('/{task_id}')

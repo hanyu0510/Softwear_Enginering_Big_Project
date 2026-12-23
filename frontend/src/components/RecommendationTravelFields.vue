@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { searchRecommendationCities } from '../api/recommendation'
 import { useRequest } from '../composables/useRequest'
+import { manualWeatherIcons } from '../recommendationConditions'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import AppSheet from './AppSheet.vue'
@@ -9,8 +10,8 @@ import RecommendationWeatherCard from './RecommendationWeatherCard.vue'
 import StatusPanel from './StatusPanel.vue'
 
 const props = defineProps({
-  travel: Boolean,
   city: Object,
+  manualWeather: String,
   date: String,
   range: { type: Object, required: true },
   forecast: Object,
@@ -19,12 +20,11 @@ const props = defineProps({
   weatherUnavailable: String,
   weatherStatus: String,
   weatherFallback: Boolean,
-  travelIssue: String,
+  weatherIssue: String,
   disabled: Boolean,
 })
-const emit = defineEmits(['city', 'date', 'retry'])
+const emit = defineEmits(['city', 'date', 'weather', 'retry'])
 const continueWithoutWeather = defineModel('continueWithoutWeather', { type: Boolean, default: false })
-const wantsWeather = defineModel('wantsWeather', { type: Boolean, default: true })
 const showCities = ref(false)
 const keyword = ref('')
 const searched = ref(false)
@@ -35,23 +35,34 @@ const {
   run,
   cancel,
 } = useRequest((signal, term) => searchRecommendationCities(term, signal))
-const commonCities = ['深圳', '上海', '北京', '杭州', '成都', '广州', '南京', '武汉']
-const localCities = computed(() => {
-  const term = keyword.value.trim()
-  const matches = commonCities.filter((city) => city.includes(term) || term.includes(city))
-  return matches.length ? matches : commonCities
-})
-const cityLabel = computed(() => (props.travel ? '旅行目的地' : '所在城市'))
+const cityMode = ref(!!props.city)
+const popular = [
+  { label: '国内', cities: [['上海','🏙️'], ['北京','🏯'], ['深圳','🌆'], ['杭州','🍃'], ['成都','🐼'], ['广州','🌺']] },
+  { label: '海外', cities: [['东京','🌸'], ['巴黎','🗼'], ['纽约','🗽'], ['伦敦','🎡'], ['首尔','🏮'], ['新加坡','🌿']] },
+]
+watch(() => props.city, city => { if (city) cityMode.value = true })
+function chooseMode(mode) {
+  cityMode.value = mode === 'city'
+  if (cityMode.value) showCities.value = true
+  else if (props.city) clearCity()
+}
+async function choosePopular(name) {
+  keyword.value = name
+  searched.value = true
+  const rows = await run(name)
+  if (showCities.value && keyword.value === name && rows?.length) select(rows[0])
+}
 const validTerm = computed(() => Array.from(keyword.value.trim()).length >= 2)
 
 watch(keyword, () => {
   cancel()
   searched.value = false
-})
+}, { flush: 'sync' })
 watch(showCities, (value) => {
   cancel()
   searched.value = false
   if (value) keyword.value = ''
+  else if (!props.city) cityMode.value = false
 })
 
 function search() {
@@ -61,12 +72,13 @@ function search() {
 }
 
 function select(city) {
-  if (!city.cityId && !city.local) return
+  if (!city.cityId) return
   emit('city', city)
   showCities.value = false
 }
 
 function clearCity() {
+  cityMode.value = false
   emit('city', null)
   showCities.value = false
 }
@@ -74,74 +86,42 @@ function clearCity() {
 
 <template>
   <section class="travel-conditions stack" aria-labelledby="recommend-travel-heading">
-    <h2 id="recommend-travel-heading" class="section-title"><AppIcon name="sun" />日期与天气</h2>
-    <div class="travel-fields">
-      <div class="field">
-        <span id="recommend-city-label" class="field-label">{{ cityLabel }}</span>
-        <AppButton
-          id="recommend-destination"
-          variant="secondary"
-          :disabled="disabled"
-          aria-labelledby="recommend-city-label recommend-city-value"
-          aria-haspopup="dialog"
-          @click="showCities = true"
-        >
-          <AppIcon name="search" /><span id="recommend-city-value">{{ city?.cityName || '选择城市' }}</span>
-        </AppButton>
-        <p v-if="city?.local" class="meta">本地选择 · 仅保存到前端</p>
-        <p v-else-if="city?.region || city?.country" class="meta wrap">
-          {{ [city.region, city.country].filter(Boolean).join(' · ') }}
-        </p>
-        <button
-          v-if="city"
-          type="button"
-          class="text-button clear-city"
-          :disabled="disabled"
-          @click="clearCity"
-        >
-          清除城市
-        </button>
-      </div>
-      <div class="field">
-        <label for="recommend-travel-date">{{ travel ? '出行日期' : '搭配日期' }}</label>
-        <input
-          id="recommend-travel-date"
-          class="control"
-          type="date"
-          :value="date"
-          :disabled="disabled"
-          :min="travel ? range.today : undefined"
-          @change="$emit('date', $event.target.value)"
-        />
-      </div>
+    <h2 id="recommend-travel-heading" class="section-title">天气与城市</h2>
+    <div class="weather-modes" role="group" aria-label="选择参考方式">
+      <button type="button" :disabled="disabled" :aria-pressed="!cityMode"
+        @click="chooseMode('manual')"><AppIcon name="sun" />手选天气</button>
+      <button type="button" :disabled="disabled" :aria-pressed="cityMode"
+        @click="chooseMode('city')"><AppIcon name="globe" />按城市查询</button>
     </div>
-    <div class="weather-preference">
-      <label class="weather-switch">
-        <input
-          v-model="wantsWeather"
-          type="checkbox"
-          role="switch"
-          :disabled="disabled"
-          aria-describedby="recommend-weather-policy"
-        />
-        <span class="weather-switch-track" aria-hidden="true"></span>
-        {{ travel ? '自动查询目的地天气' : '自动查询当地天气' }}
-      </label>
-      <p id="recommend-weather-policy" class="meta wrap">
-        {{
-          !travel
-            ? '可查询当地天气。所选城市、日期和天气暂未用于日常推荐。'
-            : wantsWeather
-              ? '旅行推荐生成时会尝试参考目的地天气。'
-              : '自动查询已关闭。请手动获取天气，生成时仍会尝试参考目的地天气。'
-        }}
-      </p>
+    <div v-if="!cityMode" class="choice-wrap weather-choices" role="group" aria-label="手选天气">
+      <button type="button" class="choice" :aria-pressed="!city && !manualWeather"
+        :disabled="disabled" @click="emit('weather', '')"><span>不限</span></button>
+      <button v-for="(icon, condition) in manualWeatherIcons" :key="condition" type="button" class="choice"
+        :aria-pressed="manualWeather === condition" :disabled="disabled"
+        @click="emit('weather', manualWeather === condition ? '' : condition)">
+        <span><AppIcon :name="icon" />{{ condition }}</span>
+      </button>
     </div>
-    <p v-if="travelIssue" id="recommend-travel-issue" class="notice body-small" role="status">
-      {{ travelIssue }}
+    <div v-if="cityMode && !city" class="city-empty">
+      <button id="recommend-destination" type="button" class="control city-button" :disabled="disabled"
+        aria-haspopup="dialog" @click="showCities = true"><AppIcon name="search" />选择城市</button>
+      <p>选定城市后自动查询天气，搭配也会参考城市风格。</p>
+    </div>
+    <div v-if="cityMode && city" class="travel-fields">
+      <button id="recommend-destination" type="button" class="control city-button" :disabled="disabled"
+        aria-haspopup="dialog" :aria-label="city ? '更换城市 ' + city.cityName : '选择城市'" @click="showCities = true">
+        <AppIcon name="search" /><span>{{ city?.cityName || '选择城市' }}</span>
+      </button>
+      <input id="recommend-travel-date" class="control" type="date" aria-label="搭配日期"
+        :value="date" :disabled="disabled || !city" :min="range.today"
+        @change="$emit('date', $event.target.value)" />
+    </div>
+    <p v-if="weatherIssue" id="recommend-travel-issue" class="notice body-small" role="status">
+      {{ weatherIssue }}
     </p>
     <RecommendationWeatherCard
-      v-if="city || weatherBusy || weatherProblem"
+      v-if="cityMode && (city || weatherBusy || weatherProblem)"
+      compact
       :city="city"
       :date="date"
       :forecast="forecast"
@@ -154,9 +134,9 @@ function clearCity() {
     />
     <label v-if="weatherFallback" class="recommend-weather-consent">
       <input v-model="continueWithoutWeather" type="checkbox" :disabled="disabled" />
-      保留目的地与日期，天气不可用时继续推荐
+      保留城市和日期，天气不可用时继续推荐
     </label>
-    <AppSheet v-model="showCities" :title="travel ? '选择旅行目的地' : '选择所在城市'">
+    <AppSheet v-model="showCities" title="选择城市">
       <div class="travel-city-search">
         <label class="visually-hidden" for="recommend-city-keyword">城市名称</label>
         <input
@@ -187,53 +167,61 @@ function clearCity() {
           </button>
         </li>
       </ul>
-      <div v-else-if="searched && cities" class="travel-city-help">
-        <p class="body-small muted" role="status">暂未找到匹配城市。</p>
-        <div class="local-cities">
-          <p class="body-small">本地常用城市</p>
-          <p class="meta">仅保存前端选择，暂不能查询天气或用作旅行目的地。</p>
-          <div class="choice-wrap">
-            <button
-              v-for="name in localCities"
-              :key="name"
-              type="button"
-              class="choice"
-              :aria-pressed="!!city?.local && city.cityName === name"
-              @click="select({ cityName: name, local: true })"
-            >
-              {{ name }}
-            </button>
-          </div>
+      <p v-else-if="searched && cities" class="body-small muted travel-city-help" role="status">未找到匹配城市，试试其他名称。</p>
+      <div class="popular-group" v-for="group in popular" :key="group.label">
+        <h3>{{ group.label }}热门城市</h3>
+        <div class="popular-cities">
+          <button v-for="[name, icon] in group.cities" :key="name" type="button" :disabled="busy"
+            @click="choosePopular(name)">
+            <span aria-hidden="true">{{ icon }}</span>{{ name }}
+          </button>
         </div>
       </div>
-      <p v-else class="body-small muted travel-city-help">输入城市名称，再从搜索结果选择。</p>
     </AppSheet>
   </section>
 </template>
 
 <style scoped>
+.weather-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; background:var(--paper); border-radius:14px; padding:4px }
+.weather-modes button { display:flex; align-items:center; gap:6px; justify-content:center; min-height:42px;
+  border:1px solid transparent; background:transparent; color:var(--ink); border-radius:11px; font-size:15px }
+.weather-modes button[aria-pressed=true] { background:white; border-color:#edc5de; font-weight:650 }
+.weather-modes .icon, .city-empty .icon { width:17px; height:17px }
+.city-empty { display:grid; gap:8px; font-size:14px; color:var(--muted) }
+.popular-group { margin-top:12px }
+.popular-group h3 { font-size:16px; margin:0 0 8px }
+.popular-cities { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.popular-cities button { display:flex; align-items:center; justify-content:center; gap:5px; color:var(--ink);
+  padding:6px; min-height:44px; border:0; border-radius:12px; background:var(--paper); font-size:15px }
+.popular-cities button:hover { background:var(--oat) }
+.popular-cities button:disabled { opacity:.65 }
+
+.city-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.weather-choices { container-type: inline-size }
+.weather-choices .choice { flex: 1 }
+.weather-choices .choice span { display: flex; justify-content: center; gap: 4px; white-space: nowrap }
+.weather-choices .icon { width: 16px; height: 16px; flex: none }
+@container (max-width: 350px) {
+  .weather-choices .choice span { padding-inline: 4px }
+}
+@container (max-width: 290px) {
+  .weather-choices .icon { display: none }
+}
 .travel-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(142px, 1fr);
   gap: 10px;
 }
-.travel-fields .field,
-.travel-city-search input {
-  min-width: 0;
-}
-.travel-fields .control {
-  min-width: 0;
-  padding-inline: 7px;
-}
-.travel-fields .button {
-  white-space: normal;
-  max-width: 100%;
-  justify-content: flex-start;
-}
-.clear-city {
-  justify-self: start;
-}
+.travel-city-search input, .travel-fields .control { min-width: 0 }
+.travel-fields .control { width: 100%; height: 44px; padding-inline: 10px; font-size: 14px }
+.city-button { justify-content: flex-start; cursor: pointer }
+.city-button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.city-button .icon { flex: none; width: 17px; height: 17px }
 .travel-city-search {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -260,57 +248,6 @@ function clearCity() {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
-}
-.weather-preference {
-  display: grid;
-  gap: 2px;
-}
-.weather-switch {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: fit-content;
-  min-height: var(--touch);
-  cursor: pointer;
-  position: relative;
-}
-.weather-switch input {
-  position: absolute;
-  width: 38px;
-  height: 24px;
-  margin: 0;
-  opacity: 0;
-}
-.weather-switch-track {
-  width: 38px;
-  height: 22px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--oat);
-  padding: 3px;
-}
-.weather-switch-track::before {
-  content: '';
-  display: block;
-  border-radius: 50%;
-  width: 14px;
-  height: 14px;
-  background: var(--muted);
-}
-.weather-switch input:checked + .weather-switch-track {
-  background: var(--brand-pressed);
-  border-color: var(--brand-pressed);
-}
-.weather-switch input:checked + .weather-switch-track::before {
-  transform: translateX(16px);
-  background: var(--paper);
-}
-.weather-switch input:focus-visible + .weather-switch-track {
-  outline: 2px solid var(--brand-pressed);
-  outline-offset: 2px;
-}
-.weather-switch input:disabled + .weather-switch-track {
-  opacity: 0.65;
 }
 .recommend-weather-consent {
   display: flex;

@@ -33,7 +33,8 @@ const details = computed(() => {
   return [
     ['场景', body.sceneText],
     ['风格', body.styleText],
-    ['目的地', cityName],
+    ['天气', body.manualWeather],
+    ['城市', cityName],
     ['日期', body.travelDate || day],
     ['衣物来源', body.wardrobeScope === 'owned_and_wish' ? '我的衣橱与心愿衣橱' : '仅我的衣橱'],
   ].filter(([, value]) => value)

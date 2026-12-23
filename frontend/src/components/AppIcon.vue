@@ -21,6 +21,7 @@ const paths = {
   logout: 'M11 4H4v16h7M9 12h12m-4-4 4 4-4 4',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   top: 'M12 21V4m-7 7 7-7 7 7',
+  download: 'M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4',
 }
 defineProps({ name: { type: String, required: true } })
 </script>

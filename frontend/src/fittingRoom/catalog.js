@@ -25,6 +25,21 @@ export function selectable(wardrobe, catalog, base) {
   })
 }
 
+// Only render a complete, currently authorized look. Never fill a missing slot with defaults.
+export function recommendationOutfit(items, options) {
+  if (!items?.length) return null
+  const outfit = {}
+  for (const item of items) {
+    if (item.source !== 'owned' || item.available !== true || !item.pixelId) return null
+    const piece = options.find(o => o.id === item.pixelId && o.category === item.category)
+    if (!piece || outfit[piece.category]) return null
+    outfit[piece.category] = piece
+  }
+  if (!outfit.tops || !outfit.bottoms || !outfit.shoes) return null
+  if (outfit.shoes.layerPolicy === 'above-pants-exclusive' && outfit.bottoms.garmentType === 'pants') return null
+  return outfit
+}
+
 export function sequence(catalog, base, outfit) {
   const { tops, bottoms, shoes, outerwear, accessory, bag } = outfit
   const special = shoes?.layerPolicy === 'above-pants-exclusive'

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -26,6 +26,9 @@ class OutfitStore:
                   score REAL NOT NULL, model_status TEXT NOT NULL, request_json TEXT NOT NULL,
                   created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS idx_outfits_user_created ON outfits(user_id,created_at DESC);
+                CREATE TABLE IF NOT EXISTS recommendation_rotation (
+                  user_id TEXT NOT NULL, request_digest TEXT NOT NULL, attempts INTEGER NOT NULL,
+                  PRIMARY KEY(user_id, request_digest));
                 CREATE TABLE IF NOT EXISTS recommendation_feedback (
                   user_id TEXT NOT NULL, recommendation_id TEXT NOT NULL,
                   preference TEXT NOT NULL, reason TEXT, saved_at TEXT NOT NULL,
@@ -39,6 +42,19 @@ class OutfitStore:
             columns={row[1] for row in db.execute('PRAGMA table_info(outfits)')}
             if 'visualization_plan' not in columns:
                 db.execute('ALTER TABLE outfits ADD COLUMN visualization_plan TEXT')
+            if 'selection_json' not in columns:
+                db.execute('ALTER TABLE outfits ADD COLUMN selection_json TEXT')
+
+    @contextmanager
+    def rotation(self, user_id, digest):
+        """Reserve the next rotation position in a short transaction."""
+        with self._db() as db:
+            db.execute('''INSERT INTO recommendation_rotation(user_id,request_digest,attempts)
+                          VALUES (?,?,1) ON CONFLICT(user_id,request_digest)
+                          DO UPDATE SET attempts=attempts+1''', (user_id, digest))
+            attempt = db.execute('''SELECT attempts FROM recommendation_rotation
+                                    WHERE user_id=? AND request_digest=?''', (user_id, digest)).fetchone()[0]
+            yield db, attempt - 1
 
     @contextmanager
     def _db(self):
@@ -57,6 +73,7 @@ class OutfitStore:
     @staticmethod
     def _decode(row):
         data = dict(row)
+        data['selection'] = json.loads(data.get('selection_json') or '{}')
         for field in ('items','warnings','parsed_scene','local_tips','weather_snapshot','request_json'):
             data[field] = json.loads(data[field]) if data[field] is not None else None
         data['visualization_plan']=(json.loads(data['visualization_plan']) if data.get('visualization_plan') else
@@ -92,16 +109,18 @@ class OutfitStore:
         return {'id': row['id'], 'parsed': row['parsed_scene'], 'items': row['items'],
                 'warnings': row['warnings'], 'local_tips': row['local_tips'],
                 'reason': row['reason'], 'weather': row['weather_snapshot'],
-                'modelStatus': row['model_status'],**row['visualization_plan']}
+                'modelStatus': row['model_status'], **row['selection'], **row['visualization_plan']}
 
     def save(self, user_id: str, result: dict, request: dict, score: float,
-             *, idempotency_key: str | None = None) -> str:
+             *, idempotency_key: str | None = None, transaction=None) -> str:
         rec_id = 'rec_' + uuid.uuid4().hex[:20]
-        with self._db() as db:
+        metadata = {k: result[k] for k in ('styleAnalysis', 'parseAudit', 'selectionRotation', 'weatherPolicy',
+                    'includeAccessories', 'parseModelStatus', 'selectionPolicy', 'title', 'copyAudit', 'destinationCity') if k in result}
+        with (self._db() if transaction is None else nullcontext(transaction)) as db:
             db.execute('''INSERT INTO outfits
                 (id,user_id,items,warnings,occasion,scene_text,style_text,parsed_scene,destination_city_id,
-                 travel_date,local_tips,reason,weather_snapshot,score,model_status,request_json,created_at,visualization_plan)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (
+                 travel_date,local_tips,reason,weather_snapshot,score,model_status,request_json,created_at,visualization_plan,selection_json)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (
                 rec_id, user_id, json.dumps(result['items'], ensure_ascii=False),
                 json.dumps(result['warnings'], ensure_ascii=False), result['parsed']['scene'],
                 request['sceneText'], request['styleText'], json.dumps(result['parsed'], ensure_ascii=False),
@@ -110,7 +129,8 @@ class OutfitStore:
                 json.dumps(result['weather'], ensure_ascii=False) if result['weather'] else None,
                 score, result['modelStatus'], json.dumps(request, ensure_ascii=False),
                 datetime.now(timezone.utc).isoformat(),
-                json.dumps(confirmed_plan(result['items'],result['parsed'],result['reason'],request),ensure_ascii=False)))
+                json.dumps(confirmed_plan(result['items'],result['parsed'],result['reason'],request),ensure_ascii=False),
+                json.dumps(metadata, ensure_ascii=False)))
             if idempotency_key is not None:
                 updated = db.execute('''UPDATE recommendation_requests SET recommendation_id=?
                     WHERE user_id=? AND request_key=? AND recommendation_id IS NULL''',
@@ -160,6 +180,9 @@ class WardrobePort:
 
     def items(self, user_id: str, include_wish: bool) -> list[dict]:
         raise NotImplementedError
+
+    def recommendation_items(self, user_id: str, request: dict) -> list[dict]:
+        return self.items(user_id, request['wardrobeScope'] == 'owned_and_wish')
 
     def preferences(self, user_id: str) -> dict:
         return {'styles': [], 'avoid_colors': []}

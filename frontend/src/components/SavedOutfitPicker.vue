@@ -15,6 +15,7 @@ const props = defineProps({
   disabled: Boolean,
   selectionLimit: { type: Number, default: 8 },
   requireCategory: Boolean,
+  excludeAccessories: Boolean,
 })
 const emit = defineEmits(['select'])
 const keyword = ref('')
@@ -52,6 +53,7 @@ function clearFilters() {
 }
 
 function unavailableReason(item) {
+  if (props.excludeAccessories && item.category === 'accessory') return '已关闭配饰'
   if (item.verify_status !== 'confirmed') return item.verify_status === 'pending' ? '待确认后可选' : '当前不可选'
   if (props.requireCategory && !item.category) return '补充分类后可指定'
   if (props.replacing && props.selectedIds.includes(item.id)) return '已在这套穿搭中'

@@ -69,6 +69,8 @@ class DashScopeImageProvider:
 
     def configuration(self):
         settings = self.settings
+        if not settings.image_generation_enabled:
+            raise GenerationError('PROVIDER_DISABLED', '已关闭付费生图')
         base = settings.image_generation_base_url.rstrip('/')
         if not base:
             llm = urlsplit(settings.llm_base_url)
@@ -82,8 +84,6 @@ class DashScopeImageProvider:
         if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
             raise GenerationError('PROVIDER_NOT_CONFIGURED', '图像服务地址必须为可信 HTTPS 地址')
         key = settings.image_generation_api_key or settings.dashscope_api_key
-        if not key and parsed.hostname == urlsplit(settings.llm_base_url).hostname:
-            key = settings.llm_api_key
         if not key:
             raise GenerationError('PROVIDER_NOT_CONFIGURED', '图像 API Key 未配置或所属平台不匹配')
         return base + '/services/aigc/multimodal-generation/generation', key

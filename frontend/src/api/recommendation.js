@@ -19,7 +19,7 @@ export function submitRecommendationRequest({ originId, body, key }, signal) {
 }
 
 export async function write(request, signal) {
-  const timeout = AbortSignal.timeout(20_000)
+  const timeout = AbortSignal.timeout(25_000)
   try {
     const result = await request(AbortSignal.any([signal, timeout]))
     if (!result?.id) throw new ApiError('protocol', '未收到结果编号')

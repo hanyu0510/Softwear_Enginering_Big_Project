@@ -1,12 +1,11 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { session } from '../api/session'
-import { fetchRecommendation } from '../api/recommendation'
 import {
   createVisualization, fetchVisualization, fetchVisualizationHistory, composeVisualization,
 } from '../api/outfitVisualization'
 import {
   buildVisualization, canCompose, matchesTask, statusLabels,
-  creationStyles, unavailable, visualizationError, waiting,
+  autoCompose, creationStyles, unavailable, visualizationError, waiting,
 } from '../visualization'
 
 const pageSize = 8
@@ -63,7 +62,7 @@ export function useVisualization(props) {
     }
   }
 
-  // One in-flight operation per drawer. A response from a closed view cannot update another.
+  // One in-flight operation per preview or history drawer. A response from a closed view cannot update another.
   async function run(type, action) {
     stop()
     const current = (request = new AbortController())
@@ -124,44 +123,30 @@ export function useVisualization(props) {
     if (result) accept(result, restart)
   }
 
-  function choose(next) {
-    if (!creationStyles.includes(next)) return
-    if (writing.value) return
-    const unavailableService = !plan.value?.recommendationVersion && problem.value
-    reset()
-    if (unavailableService) problem.value = unavailableService
+  function openInline(next, existing) {
+    if (!props.result || !creationStyles.includes(next)) return
+    plan.value = props.result
     style.value = next
-    if (blocked.value) return
-    const record = readRecord(key.value)?.[next]
-    if (record?.id) {
-      viewId.value = record.id
-      readTask()
-    } else if (record?.key) pending.value = record
-  }
-
-  async function generatePanel() {
-    if (!props.result || writing.value) return
-    reset()
     screen.value = 'generate'
     open.value = true
-    plan.value = props.result
-    style.value = firstStyle
-    if (!plan.value.id || !plan.value.recommendationVersion || !plan.value.items?.length ||
-      plan.value.items.some(i => !i.id || !i.source || i.available == null)) {
-      const fresh = await run('plan', signal => fetchRecommendation(props.result.id, signal))
-      if (!fresh) return
-      if (fresh.id !== props.result.id) {
-        problem.value = '推荐编号不匹配，请重新打开推荐。'
-        return
+    if (blocked.value) return
+    const record = readRecord(key.value)?.[next]
+    if (existing) {
+      accept(existing, true)
+      // A saved preview can still be visible while a manual regeneration
+      // has an unresolved POST. Retain the original idempotency key.
+      if (next === 'REALISTIC_MODEL' && record?.key && !waiting(existing)) {
+        pending.value = record
+        remember(record)
       }
-      plan.value = fresh
-      if (!fresh.recommendationVersion) {
-        // B5 lacks both the version and the collection. Only a collection 404 confirms absence.
-        await run('history', signal => fetchVisualizationHistory(1, 1, signal))
-        return
-      }
+    } else if (record?.key) {
+      pending.value = record
+    } else if (autoCompose(plan.value, next, existing, record)) {
+      submit()
+    } else if (record?.id) {
+      viewId.value = record.id
+      readTask()
     }
-    choose(style.value)
   }
 
   async function submit() {
@@ -239,5 +224,5 @@ export function useVisualization(props) {
   })
 
   return { open, screen, style, plan, task, list, page, pages, problem, notice, busy, pending,
-    viewId, blocked, writing, choose, generatePanel, submit, history, showTask, readTask, compose }
+    viewId, blocked, writing, openInline, submit, history, showTask, readTask, compose }
 }

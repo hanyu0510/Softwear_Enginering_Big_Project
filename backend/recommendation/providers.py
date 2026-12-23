@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import json
+import hashlib
+from copy import deepcopy
+from threading import Lock
+from collections import OrderedDict
 import logging
 import os
 import time
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -53,10 +58,12 @@ class LiveCityWeather:
         self.base = (base_url or os.getenv('WEATHER_BASE_URL', 'https://api.open-meteo.com')).rstrip('/')
         self.cities: dict[str, dict] = {}
         self.cache: dict[tuple[str, str, str], tuple[float, dict]] = {}
+        self._cached_search = lru_cache(maxsize=128)(self._search)
 
     def search(self, keyword: str, country: str = '') -> list[dict]:
-        keyword = keyword.strip()
-        country = country.strip().upper()
+        return self._cached_search(keyword.strip(), country.strip().upper())
+
+    def _search(self, keyword: str, country: str) -> list[dict]:
         if len(keyword) < 2:
             return []
         alias = self.CITY_ALIASES.get(keyword)
@@ -136,30 +143,33 @@ class LiveCityWeather:
             attempts=1 if timeout is not None else 2)
         daily = result.get('daily') or {}
         dates = daily.get('time') or []
-        if day.isoformat() not in dates or not daily.get('temperature_2m_min') or not daily.get('temperature_2m_max'):
-            raise RuntimeError('天气预报无有效日期数据')
-        index = dates.index(day.isoformat())
-        if len(daily['temperature_2m_min']) <= index or len(daily['temperature_2m_max']) <= index:
-            raise RuntimeError('天气预报缺少目标日期温度')
-        low, high = daily['temperature_2m_min'][index], daily['temperature_2m_max'][index]
-        if not isinstance(low, (int, float)) or not isinstance(high, (int, float)) or low > high:
-            raise RuntimeError('天气预报温度无效')
         codes = daily.get('weather_code') or []
-        code = codes[index] if len(codes) > index else None
-        condition = ('晴' if code == 0 else '多云' if code in (1, 2, 3) else
-                     '雪' if code is not None and 71 <= code <= 77 else
-                     '雨' if code is not None and (51 <= code <= 67 or 80 <= code <= 82) else '其他')
-        weather = {'cityId': city['cityId'], 'cityName': city['cityName'], 'date': day.isoformat(),
-                   'temperatureMinC': low,
-                   'temperatureMaxC': high,
-                   'condition': condition,
-                   'rainProbability': ((daily.get('precipitation_probability_max') or [])[index]
-                                       if len(daily.get('precipitation_probability_max') or []) > index else None),
-                   'observedAt': datetime.now(timezone.utc).isoformat(),
-                   'source': 'Open-Meteo', 'forecast': True}
-        china_today = datetime.now(timezone(timedelta(hours=8))).date()
-        self.cache[key] = (time.monotonic() + (1800 if day == china_today else 3600), weather)
-        return weather
+        rain = daily.get('precipitation_probability_max') or []
+        now = datetime.now(timezone.utc)
+        china_today = now.astimezone(timezone(timedelta(hours=8))).date().isoformat()
+        # One upstream response covers the date picker. Skip incomplete days individually.
+        batch = {}
+        for index, (day_text, low, high) in enumerate(zip(
+                dates, daily.get('temperature_2m_min') or [], daily.get('temperature_2m_max') or [])):
+            if not isinstance(day_text, str) or not isinstance(low, (int, float)) or not isinstance(high, (int, float)) or low > high:
+                continue
+            code = codes[index] if len(codes) > index else None
+            condition = ('晴' if code == 0 else '多云' if code in (1, 2, 3) else
+                         '雪' if code is not None and 71 <= code <= 77 else
+                         '雨' if code is not None and (51 <= code <= 67 or 80 <= code <= 82) else '其他')
+            weather = {'cityId': city['cityId'], 'cityName': city['cityName'], 'date': day_text,
+                       'temperatureMinC': low, 'temperatureMaxC': high, 'condition': condition,
+                       'rainProbability': rain[index] if len(rain) > index else None,
+                       'observedAt': now.isoformat(), 'source': 'Open-Meteo', 'forecast': True}
+            expiry = time.monotonic() + (1800 if day_text == china_today else 3600)
+            batch[(city['cityId'], day_text, 'open-meteo')] = (expiry, weather)
+        if len(self.cache) >= 4096:
+            now_seconds = time.monotonic()
+            self.cache = {k: value for k, value in list(self.cache.items())[-2048:] if value[0] > now_seconds}
+        self.cache.update(batch)
+        if key not in batch:
+            raise RuntimeError('天气预报无有效日期数据')
+        return batch[key][1]
 
 
 class MockCityWeather:
@@ -207,7 +217,7 @@ class LLMProvider:
     def configured(self) -> bool:
         return bool(self.key and self.base and self.model)
 
-    def _json(self, system: str, data: dict, *, timeout: float | None = None) -> dict:
+    def _json(self, system: str, data: dict, *, timeout: float | None = None, audit=None) -> dict:
         if not self.configured:
             raise RuntimeError('模型未配置')
         started = time.monotonic()
@@ -223,18 +233,27 @@ class LLMProvider:
                 headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'},
                 timeout=min(self.timeout, timeout) if timeout is not None else self.timeout,
                 attempts=1)
+            if not isinstance(result, dict):
+                raise ValueError('模型响应格式无效')
+            if audit is not None:
+                audit.update(responseModel=result.get('model'), responseId=result.get('id'),
+                             usage=result.get('usage'), elapsedMs=int((time.monotonic()-started)*1000))
             output = json.loads(result['choices'][0]['message']['content'])
             LOG.info('llm task success elapsed_ms=%d tokens=%s', int((time.monotonic()-started)*1000),
-                     result.get('usage', {}).get('total_tokens'))
+                     (result.get('usage') or {}).get('total_tokens'))
             return output
-        except (KeyError, IndexError, ValueError, RuntimeError) as error:
+        except (KeyError, IndexError, TypeError, ValueError, RuntimeError, AttributeError) as error:
             LOG.warning('llm task failed elapsed_ms=%d type=%s', int((time.monotonic()-started)*1000), type(error).__name__)
             raise RuntimeError('模型输出不可用') from error
 
-    def parse(self, scene: str, style: str, *, timeout: float | None = None) -> dict:
+    def parse(self, scene: str, style: str, *, timeout: float | None = None, audit=None, city=None) -> dict:
         from .prompts import SCENE_PROMPT
         try:
-            parsed = self._json(SCENE_PROMPT, {'sceneText': scene, 'styleText': style}, timeout=timeout)
+            args = {'audit': audit} if audit is not None else {}
+            data = {'sceneText': scene, 'styleText': style}
+            if city:
+                data['city'] = city
+            parsed = self._json(SCENE_PROMPT, data, timeout=timeout, **args)
             if isinstance(parsed, dict):
                 parsed.setdefault('style_note', '')
                 low_confidence = parsed.get('low_confidence_fields')
@@ -252,3 +271,47 @@ class LLMProvider:
                       for item in items]
         return self._json(RANK_PROMPT, {'candidates': candidates, 'items': safe_items, 'context': context},
                           timeout=timeout)
+
+
+class AuditedLLMProvider(LLMProvider):
+    """Only cache validated intent. Never share a mutable last response between requests."""
+    def __init__(self, *, check_limit=None, **kwargs):
+        super().__init__(**kwargs)
+        self.check_limit = check_limit
+        self._locks = [Lock() for _ in range(64)]
+        self._cache = [OrderedDict() for _ in self._locks]
+
+    def parse_intent(self, user_id, scene, style, audit, timeout, *, city=None):
+        from .prompts import SCENE_PROMPT
+        key = hashlib.sha256(json.dumps([user_id, scene, style, self.model, self.base, SCENE_PROMPT, city]).encode()).digest()
+        slot = key[0] % len(self._locks)
+        cache = self._cache[slot]
+        with self._locks[slot]:
+            prior = cache.get(key)
+            if prior and prior[0] > time.monotonic():
+                audit.update(deepcopy(prior[2]), cacheHit=True)
+                return deepcopy(prior[1])
+            if self.check_limit:
+                self.check_limit(user_id)
+            parsed = self.parse(scene, style, timeout=timeout, audit=audit, city=city)
+            cache[key] = (time.monotonic()+1800, deepcopy(parsed), deepcopy(audit))
+            cache.move_to_end(key)
+            if len(cache) > 8:
+                cache.popitem(last=False)
+            return parsed
+
+    def write_look(self, user_id, context, audit, *, timeout):
+        from .prompts import LOOK_COPY_PROMPT
+
+        if self.check_limit:
+            self.check_limit(user_id)
+        response = self._json(LOOK_COPY_PROMPT, context, timeout=timeout, audit=audit)
+        if not isinstance(response, dict):
+            raise ValueError('搭配文案格式无效')
+        copy = {}
+        for field, limit in (('title', 36), ('reason', 280), ('tip', 110)):
+            text = response.get(field)
+            if not isinstance(text, str) or len(text.strip()) > limit or (field != 'tip' and not text.strip()):
+                raise ValueError('搭配文案格式无效')
+            copy[field] = text.strip()
+        return copy

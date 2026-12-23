@@ -24,17 +24,24 @@ from .composition import COMPOSITION_VERSION, compose, compose_hybrid
 from .models import VisualizationRequest, VisualizationTask
 from .prompts import render
 from .provider import DashScopeImageProvider, GenerationError, encode_reference, reference_limit
+from .review import OutfitPhotoReviewer
+
+
+def verified_photo(task):
+    return task.style != 'REALISTIC_MODEL' or (task.usage or {}).get('outfit_review', {}).get('passed') is True
 
 
 def task_dict(task):
+    can_show = verified_photo(task)
     return {'taskId': task.id, 'recommendationId': task.recommendation_id,
             'recommendationVersion':task.recommendation_version,'recommendationSnapshot':task.recommendation_snapshot,
             'inputImageHashes':{r['id']:r['sha256'] for r in task.references},
             'modelConsistency':('REFERENCE' if task.model_reference else 'PROMPT') if task.style=='REALISTIC_MODEL' else None,
             'modelReference':{k:task.model_reference.get(k) for k in ('fileId','name','sha256','source')} if task.model_reference else None,
             'garmentIds': task.garment_ids, 'style': task.style, 'implementation': task.implementation,
-            'status': task.status, 'imageUrl': f'/api/v1/uploads/{task.image_file_id}' if task.image_file_id else None,
-            'subjectImageUrl':f'/api/v1/uploads/{task.subject_file_id}' if task.subject_file_id and task.status=='SUCCESS' else None,
+            'status': task.status, 'imageUrl': f'/api/v1/uploads/{task.image_file_id}' if can_show and task.image_file_id else None,
+            'reviewRequired': task.status == 'SUCCESS' and not can_show,
+            'subjectImageUrl':f'/api/v1/uploads/{task.subject_file_id}' if can_show and task.subject_file_id and task.status=='SUCCESS' else None,
             'model': task.model, 'promptVersion': task.prompt_version, 'prompt': task.prompt,
             'durationMs': task.duration_ms, 'createdAt': task.created_at.isoformat(),
             'finishedAt': task.finished_at.isoformat() if task.finished_at else None,
@@ -51,6 +58,7 @@ class VisualizationService:
         self.settings = settings
         self.recommendation_store = recommendation_store
         self.provider = DashScopeImageProvider(settings)
+        self.photo_reviewer = OutfitPhotoReviewer(settings)
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='outfit-image')
 
     def recover(self):
@@ -74,7 +82,7 @@ class VisualizationService:
     def recompose(self,db,user_id,task_id):
         """Re-layout a saved hybrid subject without Stage 1 or paid generation."""
         task=self.owned_task(db,user_id,task_id)
-        if task.status!='SUCCESS' or task.implementation!='HYBRID' or not task.subject_file_id:
+        if task.status!='SUCCESS' or task.implementation!='HYBRID' or not task.subject_file_id or not verified_photo(task):
             raise ApiError(40901,'仅已有完整人物素材的成功混合任务可免费重新排版',409)
         subject=db.get(UploadedFile,task.subject_file_id)
         if not subject or subject.owner_id!=user_id or not Path(subject.stored_path).is_file():
@@ -230,6 +238,8 @@ class VisualizationService:
                     'avatarReference': {k:avatar.get(k) for k in ('fileId','name','sha256','source')} if avatar else None,
                     'modelReference':{k:model_reference.get(k) for k in ('fileId','name','sha256','source')} if model_reference else None,
                     'size': [self.settings.visualization_width, self.settings.visualization_height]}
+        if payload.style.value == 'REALISTIC_MODEL':
+            identity['outfitReview'] = self.settings.realistic_review_model
         digest = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         client_key = 'client:' + idempotency_key if idempotency_key else 'auto:' + digest
         # force is part of idempotency identity, but not visual cache identity.
@@ -244,6 +254,13 @@ class VisualizationService:
             cached = None if payload.forceRegenerate else db.scalar(select(VisualizationTask).where(
                 VisualizationTask.user_id == user_id, VisualizationTask.request_key == slot))
             if cached is None:
+                if payload.implementation != 'COMPOSITION' and not self.settings.image_generation_enabled:
+                    raise ApiError(50302, '已关闭付费生图，仍可使用单品拼贴和像素试穿', 503)
+                if payload.style.value == 'REALISTIC_MODEL':
+                    try:
+                        self.photo_reviewer.configuration()
+                    except GenerationError as error:
+                        raise ApiError(50302, error.message, 503) from None
                 queued = db.scalar(select(func.count()).select_from(VisualizationTask).where(
                     VisualizationTask.user_id == user_id, VisualizationTask.status.in_(['PENDING', 'PROCESSING'])))
                 if queued >= self.settings.visualization_max_pending:
@@ -315,6 +332,8 @@ class VisualizationService:
                             raise GenerationError('AVATAR_REFERENCE_UNAVAILABLE','基础角色图片已变更或丢失')
                         provider_paths.insert(0,avatar_path)
                     self.provider.configuration()
+                    if task.style == 'REALISTIC_MODEL':
+                        self.photo_reviewer.configuration()
                     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
                     used = db.scalar(select(func.coalesce(func.sum(VisualizationTask.provider_calls), 0)).where(
                         VisualizationTask.user_id == task.user_id, VisualizationTask.created_at >= today,
@@ -326,6 +345,12 @@ class VisualizationService:
                     result = self.provider.generate(provider_paths, task.prompt)
                     raw, task.provider_request_id, task.usage = result.data, result.request_id, result.usage
                     db.commit()
+                    if task.style == 'REALISTIC_MODEL':
+                        review = self.photo_reviewer.review(raw, paths, task.references)
+                        task.usage = {**(task.usage or {}), 'outfit_review': review}
+                        if not review['passed']:
+                            detail = '、'.join(review['issues'])
+                            raise GenerationError('OUTFIT_REVIEW_MISMATCH', '试穿图与方案不符，图片未展示。' + detail[:140])
                     if task.implementation == 'HYBRID':
                         subject=asyncio.run(persist_image(UploadFile(filename=task.id+'_subject.png',file=BytesIO(raw)),task.user_id,self.settings))
                         db.add(subject)

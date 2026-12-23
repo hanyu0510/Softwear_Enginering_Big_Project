@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3.8-flash"
     llm_timeout_seconds: float = 20
     # Independent image provider; blank endpoint only reuses an official LLM host.
+    image_generation_enabled: bool = False
     image_generation_base_url: str = ''
     image_generation_api_key: str = ''
     dashscope_api_key: str = ''
@@ -56,6 +57,7 @@ class Settings(BaseSettings):
     pixel_avatar_base_path: Path | None = DEFAULT_PIXEL_AVATAR
     realistic_model_base_path: Path | None = None
     realistic_model_consistency: str = 'PROMPT'
+    realistic_review_model: str = 'qwen3-vl-plus'
 
     @field_validator('pixel_avatar_base_path','realistic_model_base_path', mode='before')
     @classmethod

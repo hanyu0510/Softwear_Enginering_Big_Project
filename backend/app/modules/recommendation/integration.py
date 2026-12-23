@@ -7,6 +7,8 @@ from app.modules.account.service import read_preferences
 from app.modules.wardrobe.service import list_recommendation_candidates
 from recommendation.repositories import WardrobePort
 
+from . import pixel
+
 
 class TeamWardrobe(WardrobePort):
     def __init__(self, session: Session, database):
@@ -26,6 +28,10 @@ class TeamWardrobe(WardrobePort):
             }
             for item in list_recommendation_candidates(self.session, user_id, scope)
         ]
+
+    def recommendation_items(self, user_id: str, request: dict) -> list[dict]:
+        items = super().recommendation_items(user_id, request)
+        return pixel.selection(items, pixel.matches(self.session, user_id), request)
 
     def preferences(self, user_id: str) -> dict:
         with self.database.connection() as conn:

@@ -3,6 +3,7 @@ const chinaCalendar = new Intl.DateTimeFormat('en-CA', {
 })
 
 export const recommendationLockLimit = 5
+export const manualWeatherIcons = { 晴天: 'sun', 阴天: 'cloud', 下雨: 'cloud-rain', 下雪: 'snowflake' }
 export const recommendationItemKey = item => item.source + ':' + item.id
 export const recommendationSourceLabel = source => ({ owned: '我的衣橱', wish: '心愿衣橱' })[source] || '来源未提供'
 export const recommendationModeLabel = status => ({ rule_based: '规则推荐', generated: '智能推荐' })[status]
@@ -28,16 +29,19 @@ export function recommendationDateRange(now = new Date()) {
   return { today, latest: end.toISOString().slice(0, 10) }
 }
 
-export function recommendationRequest(draft) {
+export function recommendationRequest(draft, today = recommendationDateRange().today) {
   const body = {
     sceneText: draft.sceneText.trim(),
     styleText: draft.styleText.trim(),
     wardrobeScope: draft.scope,
   }
-  if (draft.travel) {
+  if (draft.manualWeather) {
+    body.manualWeather = draft.manualWeather
+  } else if (draft.destination?.cityId) {
     body.destination = { cityId: draft.destination.cityId }
-    body.travelDate = draft.travelDate
+    body.travelDate = draft.travelDate ?? today
   }
   if (draft.locks.length) body.locked_items = draft.locks.map(({ source, id }) => ({ source, id }))
+  if (draft.includeAccessories === false) body.include_accessories = false
   return body
 }

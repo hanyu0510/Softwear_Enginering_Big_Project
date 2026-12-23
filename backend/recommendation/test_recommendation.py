@@ -74,6 +74,44 @@ class RecommendationTests(unittest.TestCase):
         self.assertTrue(result['forecast'])
         self.assertIn('forecast_days=16', fetch.call_args.args[0])
 
+    def test_weather_cache_reuses_other_days_but_not_invalid_data(self):
+        provider = LiveCityWeather()
+        city = {'cityId':'om_123','cityName':'测试城','lat':31.0,'lng':120.0}
+        fake = {'daily': {'time':['2026-11-24', '2026-11-25', '2026-11-26'],
+                          'temperature_2m_min':[8, 9, None], 'temperature_2m_max':[20, 22, 24],
+                          'weather_code':[61, 0, 0]}}
+        with patch('recommendation.providers.fetch_json', return_value=fake) as fetch:
+            provider.weather(city, TODAY)
+            tomorrow = provider.weather(city, date(2026, 11, 25))
+            self.assertEqual(tomorrow['temperatureMinC'], 9)
+            self.assertEqual(tomorrow['condition'], '晴')
+            self.assertEqual(fetch.call_count, 1)
+            with self.assertRaises(RuntimeError):
+                provider.weather(city, date(2026, 11, 26))
+            self.assertEqual(fetch.call_count, 2)
+
+    def test_manual_weather_skips_location_and_survives_regeneration(self):
+        with patch.object(self.app.wardrobe, 'current_city_id', side_effect=AssertionError), \
+                patch.object(self.app, 'get_weather', side_effect=AssertionError):
+            for condition in ('晴天', '阴天', '下雨', '下雪'):
+                result = self.app.generate(self.user, {'manualWeather': condition})
+                expected = {'source': 'manual', 'condition': condition}
+                self.assertEqual(result['weather'], expected)
+                self.assertEqual(self.app.detail(self.user, result['id'])['weather'], expected)
+                self.assertFalse(any('城市' in w for w in result['warnings']))
+                self.assertTrue(result['items'])
+                if condition == '下雪':
+                    self.assertIn('outerwear', {i['category'] for i in result['items']})
+                retry = self.app.regenerate(self.user, result['id'], {})
+                self.assertEqual(retry['weather'], expected)
+
+    def test_manual_weather_excludes_forecasts_and_arbitrary_values(self):
+        for params in [{'manualWeather':'未知'}, {'manualWeather':{'condition':'晴天'}},
+                       {'manualWeather':'晴天', 'destination':{'cityId':'city_rome'}, 'travelDate':'2026-12-05'}]:
+            with self.assertRaises(BusinessError) as caught:
+                self.app.generate(self.user, params)
+            self.assertEqual(caught.exception.code, 40001)
+
     def test_normal_weather_and_combined_trip(self):
         result = self.app.generate(self.user, {'sceneText': '去苏州园林游玩拍照', 'styleText': '美拉德',
             'destination': {'cityId': 'city_suzhou'}, 'travelDate': '2026-12-05'})
@@ -82,6 +120,15 @@ class RecommendationTests(unittest.TestCase):
         self.assertEqual(result['weather']['source'], 'MOCK_TEST_ONLY')
         self.assertTrue(result['items'])
         self.assertIn('棕', result['parsed']['color_family'])
+
+    def test_weather_city_is_independent_of_scene(self):
+        weather = {'destination': {'cityId': 'city_suzhou'}, 'travelDate': '2026-12-05'}
+        for scene, expected in [('', None), ('日常', 'casual'), ('通勤', 'commute'), ('旅行', 'travel')]:
+            result = self.app.generate(self.user, {**weather, 'sceneText': scene, 'styleText': '极简'})
+            self.assertEqual(result['parsed']['scene'], expected)
+            self.assertEqual(result['weather']['cityId'], 'city_suzhou')
+            self.assertEqual(result['parsed']['style_tags'], ['minimal'])
+            self.assertEqual(any('旅行' in tip for tip in result['local_tips']), scene == '旅行')
 
     def test_cold_hot_and_temperature_swing(self):
         self.app.city_weather.temperature = (-4, 3)

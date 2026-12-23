@@ -165,7 +165,7 @@ function previous(event) {
         </div>
         <RouterView
           v-if="!home"
-          :key="route.meta.account ? 'account' : session.viewerVersion + ':' + route.path"
+          :key="route.meta.account ? 'account' : session.viewerVersion + ':' + (route.path === '/outfit/fitting-room' ? route.fullPath : route.path)"
         />
       </template>
     </main>

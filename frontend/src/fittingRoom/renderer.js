@@ -1,4 +1,5 @@
 import { asset, sequence } from './catalog.js'
+import { clearStudioBackdrop } from './exportImage.js'
 
 // Same mask calculation and canonical coordinates as outfit_demo/static/app.js.
   function applyMakeupInPlace(ctx, active, weightsList) {
@@ -75,7 +76,7 @@ export function renderer() {
       cache.clear()
       masks.clear()
     },
-    async paint(canvas, catalog, base, outfit, makeup) {
+    async paint(canvas, catalog, base, outfit, makeup, { transparent = false } = {}) {
       const key = ++revision
       const active = catalog.makeupModules.flatMap(module => {
         if (module.availableBases && !module.availableBases.includes(base)) return []
@@ -90,9 +91,18 @@ export function renderer() {
       const ctx = surface()
       layers.forEach((img,i) => {
         ctx.drawImage(img,0,0,768,1024)
-        if (!i) applyMakeupInPlace(ctx,active,values)
+        if (!i) {
+          if (transparent) {
+            const picture = ctx.getImageData(0, 0, 768, 1024)
+            clearStudioBackdrop(picture)
+            ctx.putImageData(picture, 0, 0)
+          }
+          applyMakeupInPlace(ctx,active,values)
+        }
       })
-      canvas.getContext('2d').drawImage(ctx.canvas,0,0)
+      const destination = canvas.getContext('2d')
+      destination.clearRect(0,0,canvas.width,canvas.height)
+      destination.drawImage(ctx.canvas,0,0)
     },
   }
 }

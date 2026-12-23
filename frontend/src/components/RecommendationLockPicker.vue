@@ -10,6 +10,7 @@ import SavedOutfitPicker from './SavedOutfitPicker.vue'
 import StatusPanel from './StatusPanel.vue'
 
 const props = defineProps({
+  excludeAccessories: Boolean,
   mixed: Boolean,
   selected: { type: Array, required: true },
   wishes: { type: Array, required: true },
@@ -54,6 +55,7 @@ watch(
 function wishDisabled(wish) {
   return (
     !wish.available ||
+    (props.excludeAccessories && wish.snapshot?.category === 'accessory') ||
     !wish.snapshot?.category ||
     (pending.value.length >= recommendationLockLimit && !wishIds.value.includes(wish.id))
   )
@@ -77,7 +79,8 @@ function wishDisabled(wish) {
         :selected-ids="ownedIds"
         :selection-limit="recommendationLockLimit - wishIds.length"
         require-category
-        @select="item => { toggle({ source: 'owned', id: item.id, name: item.name, thumb: item.thumb_url || item.image_url }) }"
+        :exclude-accessories="excludeAccessories"
+        @select="item => { toggle({ source: 'owned', id: item.id, category: item.category, name: item.name, thumb: item.thumb_url || item.image_url }) }"
       />
       <template v-if="source === 'wish'">
         <StatusPanel v-if="wishBusy" loading title="正在读取心愿衣橱" />
@@ -110,6 +113,7 @@ function wishDisabled(wish) {
                   toggle({
                     source: 'wish',
                     id: wish.id,
+                    category: wish.snapshot.category,
                     name: wish.snapshot.name,
                     thumb: wish.snapshot.thumb_url || wish.snapshot.image_url,
                   })

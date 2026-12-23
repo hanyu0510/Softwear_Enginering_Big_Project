@@ -196,6 +196,7 @@ def test_city_search_keeps_real_city_and_recovers_chinese_name(monkeypatch):
     monkeypatch.setattr(providers, "fetch_json", fake_fetch)
     weather = providers.LiveCityWeather()
     assert [city["region"] for city in weather.search("上海")] == ["上海市"]
+    assert [city["region"] for city in weather.search(" 上海 ")] == ["上海市"]
     assert [city["region"] for city in weather.search("青岛")] == ["山东"]
     assert [city["cityName"] for city in weather.search("纽约")] == ["New York"]
     assert queried == ["shanghai", "qingdao", "New York"]

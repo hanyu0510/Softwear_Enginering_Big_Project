@@ -29,8 +29,9 @@ from app.modules.account.avatar_gateway import SQLiteUploadsGateway
 from app.modules.account.router import router
 from app.modules.account.validation import account_validation_message
 from app.modules.account.mailer import SMTPMailer
-from recommendation.providers import LiveCityWeather, LLMProvider
+from recommendation.providers import LiveCityWeather, AuditedLLMProvider
 from recommendation.repositories import OutfitStore
+from recommendation.contracts import BusinessError
 
 
 def create_app(settings=None, integrations=None, clock=None):
@@ -57,7 +58,14 @@ def create_app(settings=None, integrations=None, clock=None):
     app.state.recommendation_store = OutfitStore(settings.database_path)
     app.state.recommendation_weather = LiveCityWeather(
         shared_settings.weather_timeout_seconds, shared_settings.weather_base_url)
-    app.state.recommendation_llm = LLMProvider(
+    def recommendation_text_budget(user_id):
+        try:
+            app.state.limiter.check(('recommendation-text', user_id), 20)
+        except ApiError as error:
+            raise BusinessError(error.code, error.message, error.status) from error
+
+    app.state.recommendation_llm = AuditedLLMProvider(
+        check_limit=recommendation_text_budget,
         key=shared_settings.llm_api_key, base_url=shared_settings.llm_base_url,
         model=shared_settings.llm_model, timeout=shared_settings.llm_timeout_seconds)
     shared_settings.upload_dir.mkdir(parents=True, exist_ok=True)

@@ -1,12 +1,29 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  buildVisualization, matchesTask, unavailable, waiting, canCompose, visualizationError, notDeployed,
+  autoCompose, buildVisualization, matchesTask, unavailable, waiting, canCompose, visualizationError, notDeployed,
 } from '../src/visualization.js'
 import { recommendationRequest } from '../src/recommendationConditions.js'
 
 const items = Array.from({length: 10}, (_, i) => ({ source: 'owned', id: 'item_' + i, available: true }))
 const plan = { id: 'rec_1', recommendationVersion: 'v1', items: items.slice(0, 3) }
+
+test('only free collage starts on first display, never paid, stale or repeated work', () => {
+  assert.equal(autoCompose(plan, 'OUTFIT_COLLAGE'), true)
+  for (const style of ['REALISTIC_MODEL', 'PIXEL_AVATAR', 'unknown']) assert.equal(autoCompose(plan, style), false)
+  for (const status of ['SUCCESS', 'FAILED', 'PENDING', 'PROCESSING'])
+    assert.equal(autoCompose(plan, 'OUTFIT_COLLAGE', { status }), false)
+  assert.equal(autoCompose(plan, 'OUTFIT_COLLAGE', null, { key: 'unresolved' }), false)
+  assert.equal(autoCompose({ ...plan, items: [{ ...items[0], available: false }] }, 'OUTFIT_COLLAGE'), false)
+})
+
+test('only the verified edge-to-edge jacket asset receives a full frame collage mask', () => {
+  const jacket = { ...items[0], pixelId: 'white_puffer_jacket' }
+  const look = { ...plan, items: [jacket, items[1]] }
+  assert.deepEqual(Object.keys(buildVisualization(look, 'OUTFIT_COLLAGE').subjectMasks), [jacket.id])
+  assert.equal(buildVisualization(look, 'REALISTIC_MODEL').subjectMasks, undefined)
+  assert.equal(buildVisualization(plan, 'OUTFIT_COLLAGE').subjectMasks, undefined)
+})
 
 test('selected garments alone serialize without invented scene or style', () => {
   const request = recommendationRequest({ sceneText: '', styleText: '', scope: 'owned', locks: [items[0]] })

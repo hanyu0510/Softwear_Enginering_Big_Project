@@ -1,14 +1,20 @@
 <script setup>
 import { ref, computed, shallowRef, onScopeDispose, watch, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import RoomPhoto from '../components/RoomPhoto.vue'
 import AppSheet from '../components/AppSheet.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { canRecommend, loadRoom, recommend } from '../api/fittingRoom'
-import { asset, selectable, categories } from '../fittingRoom/catalog'
+import { fetchRecommendation } from '../api/recommendation'
+import { asset, selectable, categories, recommendationOutfit } from '../fittingRoom/catalog'
 import { renderer } from '../fittingRoom/renderer'
 
+import { featured } from '../outfitIdeas'
+
 const router = useRouter()
+const sample = useRoute().query.preset === 'mint'
+const recommendation = useRoute().query.recommendation
+const fromWardrobe = recommendation !== undefined
 function back() {
   if (history.state?.back?.startsWith('/outfit')) router.back()
   else router.replace('/outfit')
@@ -82,24 +88,41 @@ function apply(snap) {
 async function load() {
   error.value = ''
   try {
-    const [data, pixels] = await loadRoom(signal)
+    if (fromWardrobe && (typeof recommendation !== 'string' || !/^[\w-]+$/.test(recommendation))) {
+      error.value = '推荐编号无效，请从搭配建议页重新进入。'
+      return
+    }
+    const [[data, pixels], result] = await Promise.all([
+      loadRoom(signal),
+      fromWardrobe ? fetchRecommendation(recommendation, signal) : null,
+    ])
     if (signal.aborted) return
     const defaults = pixels.defaults
     const available = selectable(data.wardrobe,pixels,defaults.base)
     if (!available.length || !pixels.bases?.length || !pixels.makeupModules) throw Error()
     const ids = {}
-    for (const [key, slot] of Object.entries({tops:'top',bottoms:'bottom',shoes:'shoes'})) {
-      const item = available.find(i => i.category === key && i.id === defaults[slot]) ||
-        available.find(i => i.category === key && !i.layerPolicy)
-      if (!item) throw Error()
-      ids[key] = item.id
+    if (fromWardrobe || sample) {
+      const look = recommendationOutfit(fromWardrobe ? result?.items : featured, available)
+      if (!look) {
+        error.value = '这套推荐暂时无法完整试穿，请返回核对单品。'
+        return
+      }
+      for (const item of Object.values(look)) ids[item.category] = item.id
+      recommended.value = fromWardrobe
+    } else {
+      for (const [key, slot] of Object.entries({tops:'top',bottoms:'bottom',shoes:'shoes'})) {
+        const item = available.find(i => i.category === key && i.id === defaults[slot]) ||
+          available.find(i => i.category === key && !i.layerPolicy)
+        if (!item) throw Error()
+        ids[key] = item.id
+      }
     }
     initial.value = {base:defaults.base, makeup:defaults.makeup, ids}
     info.value = data
     catalog.value = pixels
     reset()
-    dynamic.value = await canRecommend(data,signal).catch(() => false)
-  } catch { error.value = '暂时无法读取精选素材' }
+    dynamic.value = !fromWardrobe && await canRecommend(data,signal).catch(() => false)
+  } catch { error.value = fromWardrobe ? '暂时无法读取推荐或试穿素材。' : '暂时无法读取精选素材' }
 }
 load()
 let frame = 0
@@ -166,7 +189,7 @@ async function generate() {
     const lookup = k => options.value.find(i => i.id === ids[k])
     if (lookup('shoes')?.layerPolicy === 'above-pants-exclusive' && lookup('bottoms')?.garmentType === 'pants') delete ids.bottoms
     initial.value = {ids,base:base.value,makeup:{...makeup.value}}
-    recommended.value = true
+    recommended.value = fromWardrobe
     reset()
     panel.value = false
     if (run.collageError) notice.value = '拼贴暂不可用，可以继续换装'
@@ -193,7 +216,9 @@ async function generate() {
     </div>
     <div class="tools">
       <div class="overview">
-        <div><strong>{{ recommended ? '规则推荐' : '精选衣架' }}</strong><small>{{ options.length }} 件精选单品 · 手动换装</small></div>
+        <div><strong>{{ fromWardrobe ? '我的衣橱推荐' : recommended ? '规则推荐' : '精选衣架' }}</strong>
+          <small>{{ options.length }} 件精选单品 · {{ fromWardrobe ? '换装不会修改原推荐' : '手动换装' }}</small>
+        </div>
         <button v-if="dynamic" class="primary" @click="panel=true">{{ recommended ? '换一套' : '推荐搭配' }} <AppIcon name="sparkle"/></button>
       </div>
       <div class="tabs" ref="strip" :class="{ left, right }" @scroll="edges">

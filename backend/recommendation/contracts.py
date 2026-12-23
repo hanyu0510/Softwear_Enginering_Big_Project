@@ -9,6 +9,7 @@ STYLES = frozenset('minimal street sweet formal casual vintage sporty'.split())
 SEASONS = frozenset('spring summer autumn winter'.split())
 COLORS = frozenset('白 米白 黑 灰 深灰 浅灰 棕 焦糖 巧克力 咖 卡其 米 黄 橙 红 粉 紫 蓝 浅蓝 藏青 绿 橄榄绿 银 金 牛仔蓝'.split())
 SOURCES = frozenset(('owned', 'wish'))
+MANUAL_WEATHER = frozenset(('晴天', '阴天', '下雨', '下雪'))
 
 
 class BusinessError(Exception):
@@ -44,12 +45,22 @@ def iso_date(value: object, field: str) -> date:
 
 
 def parse_request(value: object, today: date) -> dict:
-    data = object_body(value, {'sceneText', 'styleText', 'destination', 'travelDate', 'date', 'wardrobeScope', 'locked_items'})
+    data = object_body(value, {'sceneText', 'styleText', 'destination', 'travelDate', 'date', 'wardrobeScope',
+                               'manualWeather', 'locked_items', 'include_accessories'})
+    include = data.get('include_accessories', True)
+    if type(include) is not bool:
+        raise BusinessError(40001, 'include_accessories 必须是布尔值')
     scene = optional_text(data.get('sceneText'), 'sceneText')
     style = optional_text(data.get('styleText'), 'styleText')
     dest = data.get('destination')
     travel = data.get('travelDate')
     day = data.get('date')
+    manual = data.get('manualWeather')
+    if manual is not None:
+        if not isinstance(manual, str) or manual not in MANUAL_WEATHER:
+            raise BusinessError(40001, '请选择晴天、阴天、下雨或下雪')
+        if dest is not None or travel is not None:
+            raise BusinessError(40001, '手选天气与城市预报只能选择一种')
     if (dest is None) != (travel is None):
         raise BusinessError(40001, 'destination 与 travelDate 必须同时提供')
     if dest is not None:
@@ -83,7 +94,8 @@ def parse_request(value: object, today: date) -> dict:
         unique.add(key)
     return {'sceneText': scene, 'styleText': style, 'destination': dest,
             'travelDate': travel, 'date': target.isoformat(), 'wardrobeScope': scope,
-            'locked_items': locks}
+            'locked_items': locks, **({'manualWeather': manual} if manual else {}),
+            **({} if include else {'include_accessories': False})}
 
 
 def validate_parsed(value: object) -> dict:

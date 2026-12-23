@@ -14,6 +14,7 @@ from recommendation.contracts import BusinessError, iso_date, optional_text
 from recommendation.service import RecommendationService
 
 from .integration import TeamWardrobe
+from . import pixel
 
 router = APIRouter(tags=["recommendation"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -33,6 +34,12 @@ def _call(function, *args, **kwargs):
         return function(*args, **kwargs)
     except BusinessError as error:
         raise ApiError(error.code, error.message, error.status) from None
+
+
+def _outfit(request, db, user_id, result):
+    # Keep the saved recommendation immutable. Recheck the current upload on every read.
+    pixel.annotate(result["items"], pixel.matches(db, user_id))
+    return success(request, result)
 
 
 @router.get("/cities")
@@ -56,14 +63,14 @@ def weather(request: Request, user_id: CurrentUserId, db: DbSession,
 
 @router.post("/recommend/scene-parse")
 def scene_parse(body: dict, request: Request, user_id: CurrentUserId, db: DbSession):
-    return success(request, _call(_service(request, db).parse_preview, body))
+    return success(request, _call(_service(request, db).parse_preview, body, user_id=user_id))
 
 
 @router.post("/recommendations", status_code=201)
 def generate(body: dict, request: Request, user_id: CurrentUserId, db: DbSession,
              idempotency_key: str | None = Header(default=None, alias='Idempotency-Key')):
-    return success(request, _call(_service(request, db).generate, user_id, body,
-                                  idempotency_key=idempotency_key))
+    result = _call(_service(request, db).generate, user_id, body, idempotency_key=idempotency_key)
+    return _outfit(request, db, user_id, result)
 
 
 @router.get("/recommendations")
@@ -71,20 +78,24 @@ def history(request: Request, user_id: CurrentUserId, db: DbSession,
             page: int = Query(default=1, ge=1), pageSize: int = Query(default=20, ge=1, le=100)):
     service = _service(request, db)
     rows, total = service.store.history(user_id, page, pageSize)
-    return success(request, {"list": [service.detail(user_id, row["id"]) for row in rows],
+    results = [service.detail(user_id, row["id"]) for row in rows]
+    links = pixel.matches(db, user_id)
+    for result in results:
+        pixel.annotate(result["items"], links)
+    return success(request, {"list": results,
                              "total": total, "page": page, "pageSize": pageSize})
 
 
 @router.get("/recommendations/{rec_id}")
 def detail(rec_id: str, request: Request, user_id: CurrentUserId, db: DbSession):
-    return success(request, _call(_service(request, db).detail, user_id, rec_id))
+    return _outfit(request, db, user_id, _call(_service(request, db).detail, user_id, rec_id))
 
 
 @router.post("/recommendations/{rec_id}/regenerate", status_code=201)
 def regenerate(rec_id: str, body: dict, request: Request, user_id: CurrentUserId, db: DbSession,
                idempotency_key: str | None = Header(default=None, alias='Idempotency-Key')):
-    return success(request, _call(_service(request, db).regenerate, user_id, rec_id, body,
-                                  idempotency_key=idempotency_key))
+    result = _call(_service(request, db).regenerate, user_id, rec_id, body, idempotency_key=idempotency_key)
+    return _outfit(request, db, user_id, result)
 
 
 @router.put("/recommendations/{rec_id}/feedback")

@@ -7,22 +7,22 @@
   "bases": [
     {
       "id": "A",
-      "name": "A · 亚麻灰棕像素萌妹",
-      "short": "亚麻像素萌妹",
+      "name": "亚麻短发",
+      "short": "亚麻短发",
       "tag": "同一身材标准 · 只换头部 · 亚麻短发",
       "thumb": "assets/thumbs/base_A.png"
     },
     {
       "id": "B",
-      "name": "B · 甜系柔和",
-      "short": "甜系柔和",
+      "name": "亚麻长发",
+      "short": "亚麻长发",
       "tag": "同一身材标准 · 只换头部 · 亚麻金长发",
       "thumb": "assets/thumbs/base_B.png"
     },
     {
       "id": "C",
-      "name": "C · 细像素描线",
-      "short": "细像素描线",
+      "name": "栗棕卷发",
+      "short": "栗棕卷发",
       "tag": "同一身材标准 · 只换头部 · 栗棕长卷发",
       "thumb": "assets/thumbs/base_C.png"
     }
@@ -799,7 +799,7 @@
     }
   ],
   "defaults": {
-    "base": "A",
+    "base": "B",
     "makeup": {
       "eyes": "clear",
       "blush": "none",

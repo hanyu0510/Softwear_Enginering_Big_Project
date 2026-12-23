@@ -12,6 +12,10 @@ export const createVisualization = (body, key, signal) => {
   })
 }
 export const fetchVisualization = (id, signal) => api(detail(id), { signal })
+export const fetchCurrentVisualizations = (plan, signal) =>
+  api(collection + '/current' + query({
+    recommendationId: plan.id, recommendationVersion: plan.recommendationVersion,
+  }), { signal })
 export const fetchVisualizationHistory = (page, pageSize, signal) =>
   api(collection + query({ page, pageSize }), { signal })
 export const composeVisualization = (id, signal) =>

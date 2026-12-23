@@ -4,8 +4,8 @@ import { knownRecommendationConditions } from './useRecommendationOperations'
 
 const blank = () => ({
   sceneText: '', styleText: '', scope: 'owned',
-  travel: false, destination: null, travelDate: null, travelWeather: true,
-  dailyCity: null, dailyDate: null, dailyWeather: true, locks: [], resultId: '',
+  destination: null, travelDate: null, manualWeather: '',
+  locks: [], resultId: '', includeAccessories: true,
 })
 export const recommendationDraft = reactive(blank())
 
@@ -17,11 +17,13 @@ export function loadRecommendationConditions(operation) {
     sceneText: body.sceneText,
     styleText: body.styleText,
     scope: body.wardrobeScope,
-    travel: !!body.destination,
+    includeAccessories: body.include_accessories !== false,
     destination: body.destination ? { ...body.destination, cityName: operation.cityName } : null,
     travelDate: body.travelDate || null,
-    travelWeather: true,
-    locks: (body.locked_items || []).map((item, index) => ({ ...item, name: operation.lockNames[index] || '指定衣物' })),
+    manualWeather: body.manualWeather || '',
+    locks: (body.locked_items || []).map((item, index) => ({
+      ...item, name: operation.lockNames[index] || '指定衣物', category: operation.lockCategories?.[index],
+    })),
     resultId: operation.resultId || '',
   })
 }
@@ -36,7 +38,12 @@ export function adjustRecommendation(result) {
   Object.assign(recommendationDraft, {
     sceneText: result.sceneText || '',
     styleText: result.styleText || '',
-    scope: 'owned', travel: false, destination: null, travelDate: null, travelWeather: true, locks: [],
+    scope: 'owned',
+    destination: result.destinationCity?.cityId ? result.destinationCity : null,
+    travelDate: result.destinationCity?.date || null,
+    locks: [],
+    manualWeather: result.weather?.source === 'manual' ? result.weather.condition : '',
+    includeAccessories: result.includeAccessories !== false,
     resultId: result.id,
   })
 }

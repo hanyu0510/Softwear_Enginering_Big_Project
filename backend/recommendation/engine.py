@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import itertools
+import math
+
+from .style_policy import allowed, key, mood_affinity, short_bottom, style_bonus, style_fit, weather_policy
 from collections import defaultdict
 
 from .contracts import CATEGORIES, COLORS, SCENES, SEASONS, SOURCES, STYLES, BusinessError
@@ -40,6 +43,9 @@ def _color(item: dict) -> str | None:
 def _target_warmth(weather: dict | None) -> float:
     if not weather:
         return 3
+    if weather.get('source') == 'manual':
+        # 手选天气仅用于单品偏好，不推算气温或降水概率。
+        return {'晴天': 2, '阴天': 3, '下雨': 3, '下雪': 5}[weather['condition']]
     low, high = weather['temperatureMinC'], weather['temperatureMaxC']
     return 1 if high >= 29 else 2 if high >= 23 else 3 if low >= 12 else 4 if low >= 3 else 5
 
@@ -49,7 +55,7 @@ def item_score(item: dict, parsed: dict, weather: dict | None, preferences: dict
     warmth = item.get('warmth')
     weather_score = 0.5 if warmth is None else max(0, 1 - abs(warmth - target) / 4)
     season = item.get('season') or []
-    if weather and season:
+    if weather and season and weather.get('source') != 'manual':
         low, high = weather['temperatureMinC'], weather['temperatureMaxC']
         expected = {'winter'} if high <= 12 else {'summer'} if low >= 24 else {'spring', 'autumn'}
         weather_score = min(1, weather_score + (0.08 if expected.intersection(season) else 0))
@@ -70,7 +76,8 @@ def item_score(item: dict, parsed: dict, weather: dict | None, preferences: dict
     preference_score = max(0, min(1, preference_score))
     walking = parsed['scene_attrs']['walking']
     practicality = 1 if walking < 4 or item['category'] != 'shoes' else (1 if (warmth or 3) <= 3 else 0.35)
-    if (weather and (weather.get('rainProbability') or 0) >= 60 and item['category'] == 'shoes'
+    if (weather and (weather.get('condition') in ('下雨', '下雪') or (weather.get('rainProbability') or 0) >= 60)
+            and item['category'] == 'shoes'
             and any(word in (item.get('material') or '') for word in ('麂皮', '绒面'))):
         practicality = min(practicality, 0.2)
     return sum(WEIGHTS[k] * v for k, v in {
@@ -80,17 +87,21 @@ def item_score(item: dict, parsed: dict, weather: dict | None, preferences: dict
 
 
 def candidate_score(items: list[dict], parsed: dict, weather: dict | None, preferences: dict,
-                    feedback: list[dict]) -> float:
+                    feedback: list[dict], *, scores=None) -> float:
     if not items:
         return 0
-    score = sum(item_score(i, parsed, weather, preferences, feedback) for i in items) / len(items)
+    score = sum(scores[key(i)] if scores is not None else item_score(i, parsed, weather, preferences, feedback)
+                for i in items) / len(items)
     colors = [_color(i) for i in items if _color(i)]
     if len(colors) > 1 and (set(colors) <= WARM or set(colors) <= COOL or any(c in NEUTRAL for c in colors)):
         score += 0.07
     categories = {i['category'] for i in items}
     if {'tops', 'bottoms', 'shoes'} <= categories or {'dress', 'shoes'} <= categories:
         score += 0.08
-    if weather:
+    if weather and weather.get('source') == 'manual':
+        if 'outerwear' in categories:
+            score += {'晴天': -0.08, '阴天': 0.03, '下雨': 0.05, '下雪': 0.16}[weather['condition']]
+    elif weather:
         low, high = weather['temperatureMinC'], weather['temperatureMaxC']
         if high - low >= 8 or low <= 12:
             score += 0.08 if 'outerwear' in categories else -0.08
@@ -99,70 +110,116 @@ def candidate_score(items: list[dict], parsed: dict, weather: dict | None, prefe
     return round(score, 4)
 
 
+def _pixel_conflict(items: list[dict]) -> bool:
+    return any(i.get('pixelExclusiveBoots') for i in items) and any(i.get('pixelPants') for i in items)
+
+
 def generate(items: list[dict], parsed: dict, weather: dict | None, preferences: dict,
-             feedback: list[dict], locks: list[dict], exclude: set[tuple[str, str]] | None = None) -> list[dict]:
-    """每类取 Top 4，最多返回 10 套；锁定项不可被软评分挤掉。"""
+             feedback: list[dict], locks: list[dict], exclude: set[tuple[str, str]] | None = None,
+             *, include_accessories=True, policy=None) -> list[dict]:
+    """Enumerate authorized outfits, then diversify near-optimal looks before rotation."""
+    policy = weather_policy(weather) if policy is None else policy
     usable = [i for i in items if validate_item(i)]
-    by_key = {(i['source'], i['id']): i for i in usable}
-    locked_keys = {(i['source'], i['id']) for i in locks}
-    if not locked_keys <= set(by_key):
+    by_key = {key(i): i for i in usable}
+    if any(key(i) not in by_key for i in locks):
         raise BusinessError(40401, '锁定单品不可用或无权访问', 404)
-    if len(usable) == 0:
-        return []
-    grouped = defaultdict(list)
-    for item in usable:
-        grouped[item['category']].append(item)
-    for category in grouped:
-        grouped[category].sort(key=lambda i: -item_score(i, parsed, weather, preferences, feedback))
-        kept = grouped[category][:4]
-        kept.extend(i for i in grouped[category] if (i['source'], i['id']) in locked_keys and i not in kept)
-        grouped[category] = kept
-    cold = weather and (weather['temperatureMinC'] <= 12 or weather['temperatureMaxC'] - weather['temperatureMinC'] >= 8)
-    templates = [('tops','bottoms','shoes'), ('dress','shoes')]
-    if cold or grouped['outerwear']:
-        templates = [('tops','bottoms','outerwear','shoes'), ('dress','outerwear','shoes')] + templates
-    choices = []
-    for template in templates:
-        pools = [grouped[c] for c in template]
-        if any(not pool for pool in pools):
+    locked = [by_key[key(i)] for i in locks]
+    if _pixel_conflict(locked):
+        raise BusinessError(40001, '堆堆靴不能和长裤一起试穿，请更换其中一件')
+    fixed = {i['category']: i for i in locked}
+    if not include_accessories and 'accessory' in fixed:
+        raise BusinessError(40001, '已关闭配饰，请移除配饰锁定或打开加入配饰')
+    if len(fixed) != len(locked) or ('dress' in fixed and ('tops' in fixed or 'bottoms' in fixed)):
+        raise BusinessError(40001, '指定单品存在穿着位置冲突，请调整锁定')
+    policy['lockedWeatherExceptions'] = [i['name'] for i in locked if not allowed(i, policy)]
+    policy['lockedLightTop'] = 'tops' in fixed and not allowed(fixed['tops'], policy)
+    pools = defaultdict(list)
+    values = {}
+    for i in usable:
+        cat = i['category']
+        if cat == 'accessory' and not include_accessories:
             continue
-        for combo in itertools.product(*pools):
-            combo = list(combo)
-            optional_locks = [by_key[k] for k in locked_keys if by_key[k]['category'] in ('bag', 'accessory')]
-            combo += optional_locks
-            keys = {(i['source'], i['id']) for i in combo}
-            if len(keys) != len(combo) or not locked_keys <= keys:
+        if cat in fixed:
+            if i is not fixed[cat]:
                 continue
-            choices.append(combo)
-            if len(choices) >= 300:
-                break
-    if not choices:
-        partial = list(by_key[k] for k in locked_keys)
-        for category in ('tops','bottoms','shoes','outerwear','bag','accessory'):
-            if category not in {i['category'] for i in partial} and grouped[category]:
-                partial.append(grouped[category][0])
-            if len(partial) == 5:
-                break
-        choices = [partial]
-    enriched = []
-    seen = set()
-    for combo in choices:
-        if len(combo) < 5:
-            for extra in grouped['bag'][:1] + grouped['accessory'][:1]:
-                if len(combo) >= 5:
-                    break
-                if (extra['source'], extra['id']) not in {(i['source'], i['id']) for i in combo}:
-                    combo = combo + [extra]
-        key = frozenset((i['source'], i['id']) for i in combo)
-        if key in seen or not locked_keys <= key:
+        elif not allowed(i, policy) or _pixel_conflict([*locked, i]):
             continue
-        seen.add(key)
-        score = candidate_score(combo, parsed, weather, preferences, feedback)
-        if exclude and key == frozenset(exclude):
-            score -= 0.35
-        enriched.append({'items': combo, 'score': score})
-    enriched.sort(key=lambda c: -c['score'])
-    return enriched[:10]
+        values[key(i)] = (item_score(i, parsed, weather, preferences, feedback)
+                          + style_bonus(i, parsed) + mood_affinity(i, parsed))
+        pools[cat].append(i)
+    for pool in pools.values():
+        pool.sort(key=lambda i: (-values[key(i)], key(i)))
+    if 'accessory' not in fixed and parsed['style_tags']:
+        threshold = 0.6 if set(parsed['style_tags']) <= {'street', 'vintage'} else 0.4
+        pools['accessory'] = [i for i in pools['accessory']
+                              if not i.get('style') or style_fit(i, parsed) >= threshold]
+    if 'outerwear' not in fixed and (not policy['requiresOuterwear'] or not pools['outerwear']):
+        pools['outerwear'].insert(0, None)
+    for cat in ('accessory', 'bag'):
+        if not pools[cat]:
+            pools[cat] = [None]
+    templates = [('tops', 'bottoms'), ('dress',)]
+    templates = [cats + ('outerwear', 'shoes', 'bag', 'accessory') for cats in templates
+                 if not ((set(fixed) & {'tops', 'bottoms', 'dress'}) - set(cats))]
+    # The entire 43-piece collection fits. Bound products for much larger accounts
+    # by trimming only the largest unlocked pools *after* sorting each by fit.
+    def count():
+        return sum(math.prod(len(pools[c]) for c in template) for template in templates)
+    policy['poolLimited'] = count() > 120000
+    while count() > 120000:
+        largest = max((pools[c] for t in templates for c in t if c not in fixed), key=len)
+        del largest[max(2, len(largest)//2):]
+    candidates = []
+    def add(combo):
+        score = candidate_score(combo, parsed, weather, preferences, feedback, scores=values)
+        if policy['lockedLightTop']:
+            if any(i['category'] == 'outerwear' and (i.get('warmth') or 0) >= 5 for i in combo):
+                score += 0.055
+            if any(i['category'] == 'bottoms' and not short_bottom(i) for i in combo):
+                score += 0.025
+        candidates.append({'items': combo, 'score': round(score, 5)})
+    if 'other' not in fixed:
+        for template in templates:
+            for group in itertools.product(*(pools[c] for c in template)):
+                combo = [i for i in group if i is not None]
+                if not _pixel_conflict(combo):
+                    add(combo)
+    if not candidates:
+        partial = list(locked)
+        for cat in ('tops', 'bottoms', 'dress', 'outerwear', 'shoes', 'bag', 'accessory'):
+            if cat in fixed or (cat in ('tops', 'bottoms') and 'dress' in fixed):
+                continue
+            if cat == 'dress' and any(i['category'] in ('tops', 'bottoms') for i in partial):
+                continue
+            piece = next((i for i in pools[cat] if i and not _pixel_conflict([*partial, i])), None)
+            if piece:
+                partial.append(piece)
+        if partial:
+            add(partial)
+    policy['candidateCount'] = len(candidates)
+    if exclude and len(candidates) > 1:
+        candidates = [c for c in candidates if {key(i) for i in c['items']} != exclude]
+    return diverse_shortlist(candidates)
+
+
+def diverse_shortlist(candidates, size=12):
+    if not candidates:
+        return []
+    best = max(c['score'] for c in candidates)
+    near = [c for c in candidates if c['score'] >= best - 0.10]
+    # Reuse is keyed by source as wish IDs and owned IDs are separate namespaces.
+    usage = defaultdict(float)
+    weights = {'bag': 0.55, 'accessory': 0.45}
+    ranked = [(c, tuple(key(i) for i in c['items'])) for c in near]
+    picked = []
+    while ranked and len(picked) < size:
+        index = max(range(len(ranked)), key=lambda j: ranked[j][0]['score'] -
+                    0.023 * sum(usage[k] for k in ranked[j][1]))
+        choice, _ = ranked.pop(index)
+        picked.append(choice)
+        for item in choice['items']:
+            usage[key(item)] += weights.get(item['category'], 1)
+    return picked
 
 
 def validate_rank(value: object, candidates: list[dict], locks: list[dict]) -> tuple[dict, str, list[str]]:

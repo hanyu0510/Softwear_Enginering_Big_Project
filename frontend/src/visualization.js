@@ -7,6 +7,10 @@ export const styles = {
 
 export const statusLabels = { PENDING: '排队中', PROCESSING: '生成中', SUCCESS: '已完成', FAILED: '生成失败' }
 export const waiting = task => ['PENDING', 'PROCESSING'].includes(task?.status)
+export function autoCompose(plan, style, task, pending) {
+  return style === 'OUTFIT_COLLAGE' && styles[style].mode === 'COMPOSITION' &&
+    !task && !pending && !unavailable(plan, style)
+}
 export const canCompose = task =>
   task?.style !== 'PIXEL_AVATAR' && task?.status === 'SUCCESS' && task.implementation === 'HYBRID' && !!task.subjectImageUrl
 
@@ -25,12 +29,16 @@ export function unavailable(plan, style) {
 export function buildVisualization(plan, style, forceRegenerate = false) {
   const reason = unavailable(plan, style)
   if (reason) throw Error(reason)
+  // The verified puffer photo touches the frame. Preserve its full white background
+  // instead of applying the generic empty-border heuristic to the product.
+  const puffer = style === 'OUTFIT_COLLAGE' && plan.items.find(i => i.pixelId === 'white_puffer_jacket')
   return {
     recommendationId: plan.id,
     recommendationVersion: plan.recommendationVersion,
     garmentIds: plan.items.map(item => item.id),
     style,
     implementation: styles[style].mode,
+    ...(puffer ? { subjectMasks: { [puffer.id]: [[0,0], [1,0], [1,1], [0,1]] } } : {}),
     ...(style === 'REALISTIC_MODEL' ? { modelConsistency: 'PROMPT' } : {}),
     forceRegenerate,
   }

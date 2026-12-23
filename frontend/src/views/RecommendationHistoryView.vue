@@ -9,9 +9,9 @@ import { pageNumber, pageQuery } from '../router/profile'
 import { historyResultQuery } from '../router/recommendation'
 import {
   recommendationCreatedAt,
-  recommendationModeLabel,
   recommendationPreviewItems,
 } from '../recommendationConditions'
+import VisualizationDrawer from '../components/VisualizationDrawer.vue'
 import AppButton from '../components/AppButton.vue'
 import SavedOutfitCollage from '../components/SavedOutfitCollage.vue'
 import StatusPanel from '../components/StatusPanel.vue'
@@ -48,6 +48,7 @@ function resultLink(entry) {
 }
 function summary(entry) {
   return (
+    entry.title ||
     entry.sceneText?.trim() ||
     (entry.parsed?.scene && labelFor('occasions', entry.parsed.scene)) ||
     '穿搭推荐'
@@ -58,7 +59,6 @@ const entries = computed(() =>
     ...entry,
     cover: recommendationPreviewItems(entry.items.slice(0, 3)),
     created: recommendationCreatedAt(entry.createdAt),
-    mode: recommendationModeLabel(entry.modelStatus),
     wish: entry.items.some((item) => item.source === 'wish'),
     unavailable: entry.items.filter((item) => item.available === false).length,
   })),
@@ -87,7 +87,8 @@ watch(page, load, { immediate: true })
   <section class="screen history-screen">
     <header class="page-lead">
       <h1 class="visually-hidden">推荐历史</h1>
-      <p class="body-small muted">按时间查看搭配方案。生成的图片请到效果图历史查看。</p>
+      <strong>穿搭记录</strong>
+      <VisualizationDrawer />
       <button v-if="saved.error.value" class="text-button" @click="saved.run()">
         已保存状态暂不可用，重试
       </button>
@@ -114,7 +115,6 @@ watch(page, load, { immediate: true })
                 <p v-if="entry.styleText" class="body-small wrap">{{ entry.styleText }}</p>
                 <div class="history-tags">
                   <span v-if="saved.data.value?.has(entry.id)" class="tag">已保存</span>
-                  <span v-if="entry.mode" class="tag">{{ entry.mode }}</span>
                   <span class="meta">{{
                     entry.items.length ? entry.items.length + ' 件单品' : '未生成单品'
                   }}</span>

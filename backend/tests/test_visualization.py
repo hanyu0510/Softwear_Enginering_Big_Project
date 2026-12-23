@@ -24,14 +24,15 @@ def visual(tmp_path):
     Image.new('RGB',(67,258),'#cba78f').save(base_path)
     settings = Settings(_env_file=None, database_url='sqlite:///' + (tmp_path / 'test.db').as_posix(),
                         upload_dir=tmp_path / 'uploads', visualization_width=300, visualization_height=400,
-                        image_generation_base_url='https://dashscope.aliyuncs.com/api/v1',
-                        image_generation_api_key='unit-test-only', llm_api_key='',pixel_avatar_base_path=base_path)
+                        image_generation_enabled=True, image_generation_base_url='https://dashscope.aliyuncs.com/api/v1',
+                        image_generation_api_key='unit-test-only', llm_api_key='unit-review-only',pixel_avatar_base_path=base_path)
     app = create_app(settings)
     # Queue processing is explicitly driven, without racing asynchronous assertions.
     app.state.visualization.submit = lambda task_id: None
     def no_live_network(*args, **kwargs):
         raise AssertionError('Unit tests must inject an image provider')
     app.state.visualization.provider.generate = no_live_network
+    app.state.visualization.photo_reviewer.review = lambda *_: {'passed': True, 'issues': []}
     with TestClient(app) as client:
         yield client, app, settings
     app.state.orm_engine.dispose()
@@ -82,6 +83,47 @@ def unit_recommendation(client,user,ids):
         cache[key]=app.state.recommendation_store.save(user,result,request,0)
         app.state.unit_recommendations=cache
     return cache[key]
+
+
+def test_paid_images_off_with_text_enabled(visual):
+    client, app, _ = visual
+    settings = app.state.visualization.settings
+    settings.image_generation_enabled = False
+    settings.llm_api_key = 'text-only'
+    item = garment(client)
+    assert enqueue(client, body(item, style='REALISTIC_MODEL', implementation='HYBRID')).status_code == 503
+    assert enqueue(client, body(item)).status_code == 202
+    with pytest.raises(GenerationError):
+        DashScopeImageProvider(settings).configuration()
+
+    # Even an explicit opt-in must never reuse text credentials.
+    settings.image_generation_enabled = True
+    settings.image_generation_api_key = ''
+    settings.dashscope_api_key = ''
+    settings.llm_base_url = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+    with pytest.raises(GenerationError):
+        DashScopeImageProvider(settings).configuration()
+
+
+def test_inline_previews_scoped_to_owner_plan_and_version(visual):
+    client, app, _ = visual
+    item = garment(client, color='navy')
+    collage = enqueue(client, body(item)).json()['data']
+    real = enqueue(client, body(item, style='REALISTIC_MODEL', implementation='HYBRID')).json()['data']
+    url = '/api/v1/outfit/visualizations/current'
+    params = {k: collage[k] for k in ('recommendationId', 'recommendationVersion')}
+    def previews(user='a', **overrides):
+        return client.get(url, params={**params, **overrides}, headers=headers(user)).json()['data']
+    data = previews()
+    assert data['realisticEnabled'] is True
+    assert {r['taskId'] for r in data['list']} == {collage['taskId'], real['taskId']}
+    assert not previews('b')['list']
+    assert not previews(recommendationId='other')['list']
+    assert not previews(recommendationVersion='old')['list']
+    app.state.visualization.settings.image_generation_api_key = ''
+    app.state.visualization.settings.dashscope_api_key = ''
+    assert previews()['realisticEnabled'] is False
+    assert client.get('/api/v1/outfit/visualizations', headers=headers()).json()['data']['total'] == 2
 
 
 def test_composition_persistence_privacy_history_and_restart(visual):
@@ -368,3 +410,138 @@ def test_avatar_schema_upgrade_preserves_legacy_rows(tmp_path):
     with engine.connect() as connection:
         assert connection.execute(text('SELECT status,avatar_reference FROM outfit_visualizations')).one()==('SUCCESS',None)
     engine.dispose()
+
+
+def test_realistic_hybrid_carries_all_six_references_in_order(visual):
+    client, app, _ = visual
+    items = [
+        garment(client, category=category, color=color)
+        for category, color in [('tops', 'white'), ('bottoms', 'brown'), ('outerwear', 'blue'),
+                                ('shoes', 'black'), ('bag', 'navy'), ('accessory', 'pink')]
+    ]
+    for item, name in ((items[-1], '薄荷棒球帽'), (items[-2], '奶白手提包')):
+        response = client.patch('/api/v1/items/' + item['id'], headers=headers(), json={'name': name})
+        assert response.status_code == 200
+    seen = []
+    output = BytesIO()
+    Image.new('RGB', (300, 400), 'white').save(output, 'PNG')
+
+    def fake_generate(paths, prompt):
+        seen.append((paths, prompt))
+        return GeneratedImage(output.getvalue(), 'all-references', {'image_count': 1})
+
+    app.state.visualization.provider.generate = fake_generate
+    created = enqueue(client, body(items[0], garmentIds=[item['id'] for item in items],
+                                   style='REALISTIC_MODEL', implementation='HYBRID'))
+    assert created.status_code == 202
+    task_id = created.json()['data']['taskId']
+    app.state.visualization.process(task_id)
+    result = client.get('/api/v1/outfit/visualizations/' + task_id, headers=headers()).json()['data']
+    assert result['status'] == 'SUCCESS'
+    assert result['promptVersion'].startswith('v4-')
+    assert result['providerCalls'] == 1 and len(seen) == 1
+    paths, prompt = seen[0]
+    references = json.loads(prompt.split('REQUIRED ON-BODY REFERENCES:\n')[1].splitlines()[0])
+    assert references['reference_count'] == len(paths) == 6
+    assert [item['image'] for item in references['items_on_model']] == list(range(1, 7))
+    from hashlib import sha256
+    assert [sha256(path.read_bytes()).hexdigest() for path in paths] == [
+        result['inputImageHashes'][item_id] for item_id in result['garmentIds']
+    ]
+    assert {item['category'] for item in references['items_on_model']} == {
+        'tops', 'bottoms', 'outerwear', 'bag', 'shoes', 'accessory',
+    }
+    roles = {item['category']: item['how_to_wear'] for item in references['items_on_model']}
+    assert 'on the head' in roles['accessory']
+    assert 'Both arms' in roles['outerwear']
+    assert 'both feet' in roles['shoes']
+    assert 'LEFT hand' in roles['bag']
+    assert 'handle passes through the closed grip' in roles['bag']
+    assert 'no air gap' in roles['bag']
+    assert 'Trace the bag' in prompt
+    assert 'visualization board' not in prompt
+
+def test_realistic_necklace_and_green_bag_require_uncovered_head():
+    from app.modules.visualization.prompts import render
+
+    refs = [
+        {'name': '黑色串珠项链', 'category': 'accessory'},
+        {'name': '湖青帆布托特包', 'category': 'bag'},
+        {'name': '棕色皮夹克', 'category': 'outerwear'},
+    ]
+    bare, bare_version = render('REALISTIC_MODEL', refs, 'HYBRID')
+    assert 'Headwear count: 0' in bare
+    assert 'uncovered crown and visible hair' in bare
+    assert 'Wear at the neck' in bare
+    assert 'create an accessory' in bare
+
+    refs[0]['name'] = '草编蝴蝶结宽檐帽'
+    with_hat, hat_version = render('REALISTIC_MODEL', refs, 'HYBRID', model_reference={'id': 'standard'})
+    assert 'Headwear image numbers: [2]' in with_hat
+    assert 'exact referenced item' in with_hat
+    assert 'Headwear count: 0' not in with_hat
+    assert bare_version != hat_version
+
+def test_realistic_mismatch_is_never_published_or_retried(visual):
+    client, app, _ = visual
+    item = garment(client)
+    image = BytesIO()
+    Image.new('RGB', (300, 400), 'white').save(image, 'PNG')
+    service = app.state.visualization
+    generated = []
+    def fake_generate(*args):
+        generated.append(1)
+        return GeneratedImage(image.getvalue(), 'mismatch', {'image_count': 1})
+    service.provider.generate = fake_generate
+    service.photo_reviewer.review = lambda *_: {'passed': False, 'issues': ['多出绿帽子']}
+    created = enqueue(client, body(item, style='REALISTIC_MODEL', implementation='HYBRID'))
+    assert created.status_code == 202
+    task_id = created.json()['data']['taskId']
+    service.process(task_id)
+    service.process(task_id)
+    data = client.get('/api/v1/outfit/visualizations/' + task_id, headers=headers()).json()['data']
+    assert generated == [1] and data['providerCalls'] == 1
+    assert data['status'] == 'FAILED' and data['error']['code'] == 'OUTFIT_REVIEW_MISMATCH'
+    assert data['imageUrl'] is None and data['subjectImageUrl'] is None
+    assert '多出绿帽子' in data['error']['message']
+
+
+def test_photo_review_rejects_extras_mismatches_and_incomplete_results():
+    from app.modules.visualization.review import OutfitPhotoReviewer
+    manifest = [{'index': 1, 'name': '湖青托特包'}]
+    valid = {'items': [{'index': 1, 'status': 'present'}], 'extras': [], 'uncertain': False}
+    assert OutfitPhotoReviewer._validate(valid, manifest, {})['passed']
+    assert not OutfitPhotoReviewer._validate({**valid, 'extras': ['绿色帽子']}, manifest, {})['passed']
+    assert not OutfitPhotoReviewer._validate({**valid, 'items': [{'index': 1, 'status': 'wrong'}]}, manifest, {})['passed']
+    with pytest.raises(ValueError):
+        OutfitPhotoReviewer._validate({**valid, 'items': []}, manifest, {})
+
+
+def test_unreviewed_realistic_history_hides_only_the_image(visual):
+    client, app, _ = visual
+    item = garment(client)
+    image = BytesIO()
+    Image.new('RGB', (300, 400), 'white').save(image, 'PNG')
+    service = app.state.visualization
+    service.provider.generate = lambda *_: GeneratedImage(image.getvalue(), 'historical', {})
+    created = enqueue(client, body(item, style='REALISTIC_MODEL', implementation='HYBRID'))
+    task_id = created.json()['data']['taskId']
+    service.process(task_id)
+    with service.sessions() as db:
+        task = db.get(VisualizationTask, task_id)
+        assert task.image_file_id
+        task.usage = {}
+        db.commit()
+    data = client.get('/api/v1/outfit/visualizations/' + task_id, headers=headers()).json()['data']
+    assert data['status'] == 'SUCCESS' and data['reviewRequired']
+    assert data['garmentIds'] == [item['id']]
+    assert data['imageUrl'] is None and data['subjectImageUrl'] is None
+
+
+def test_photo_review_stays_on_the_generation_gateway(visual):
+    _, app, _ = visual
+    service = app.state.visualization
+    assert service.photo_reviewer.configuration().endswith('/chat/completions')
+    service.settings.llm_base_url = 'https://different-gateway.example/v1'
+    with pytest.raises(GenerationError, match='同一图像服务网关'):
+        service.photo_reviewer.configuration()

@@ -26,6 +26,7 @@ export function knownRecommendationConditions(id) {
     ...initial, resultId: id,
     body: { ...initial.body, locked_items: completed.body.locked_items },
     lockNames: completed.lockNames,
+    lockCategories: completed.lockCategories,
   }
 }
 
@@ -109,7 +110,7 @@ async function send(record, recovering) {
   return null
 }
 
-export function startRecommendation(body, { originId = '', cityName = '', lockNames = [] } = {}) {
+export function startRecommendation(body, { originId = '', cityName = '', lockNames = [], lockCategories = [] } = {}) {
   if (!viewerId || recommendationOperations(originId).some(isRecommendationBusy) ||
       hasMatchingRecommendationRequest(originId, body)) return null
   const record = {
@@ -119,6 +120,7 @@ export function startRecommendation(body, { originId = '', cityName = '', lockNa
     day: recommendationDateRange().today,
     cityName,
     lockNames: [...lockNames],
+    lockCategories: [...lockCategories],
   }
   operations.value = [record, ...operations.value.filter(entry =>
     entry.originId !== originId || isRecommendationUnresolved(entry),
