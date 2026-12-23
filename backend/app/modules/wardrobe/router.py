@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
@@ -32,7 +32,7 @@ from app.modules.wardrobe.schemas import (
     WishCreate,
 )
 from app.modules.wardrobe.insights import wardrobe_insights
-from app.modules.wardrobe import recap
+from app.modules.wardrobe import examples, recap
 from app.modules.wardrobe.saved_outfits import (
     create_saved_outfit,
     delete_saved_outfit,
@@ -492,32 +492,55 @@ def search_wardrobe_naturally(
     request: Request,
     user_id: CurrentUserId,
     db: DbSession,
+    settings: AppSettings,
 ):
     return success(
         request,
         natural_search(
-            db, user_id, payload.query, payload.page, payload.page_size
+            db, user_id, payload.query, payload.page, payload.page_size, settings
         ),
     )
 
 
+@router.get("/wardrobe/examples/{kind}")
+def example_photo(kind: str):
+    return Response(examples.photo(kind), media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
+@router.post("/wardrobe/examples/{kind}/prepare")
+def prepare_example(
+    kind: str, request: Request, user_id: CurrentUserId, db: DbSession, settings: AppSettings
+):
+    examples.prepare(db, user_id, kind, settings)
+    return success(request, {"ready": True})
+
+
 @router.post("/wardrobe/recap")
 def create_wardrobe_recap(
-    request: Request, user_id: CurrentUserId, db: DbSession, settings: AppSettings
+    request: Request, user_id: CurrentUserId, db: DbSession, settings: AppSettings,
+    versioned: bool = False,
 ):
     story = recap.snapshot(db, user_id, settings.upload_dir)
     dest = recap.film_path(settings, user_id, story)
     cached = dest.is_file()
     db.rollback()  # Release the SQLite read transaction during CPU rendering.
     recap.generate(story, dest, settings)
-    return success(request, {"url": "/api/v1/wardrobe/recap/video", "cached": cached})
+    result = {"url": "/api/v1/wardrobe/recap/video", "cached": cached}
+    if versioned:
+        result["version"] = story.key
+        result["itemCount"] = story.total
+        result["createdAt"] = int(dest.stat().st_mtime * 1000)
+    return success(request, result)
 
 
 @router.get("/wardrobe/recap/video", response_class=FileResponse)
 def download_wardrobe_recap(
-    user_id: CurrentUserId, db: DbSession, settings: AppSettings
+    user_id: CurrentUserId, db: DbSession, settings: AppSettings, version: str | None = None
 ):
     story = recap.snapshot(db, user_id, settings.upload_dir)
+    if version is not None and version != story.key:
+        raise ApiError(40901, "衣橱已更新，请重新生成短片", 409)
     dest = recap.film_path(settings, user_id, story)
     if not dest.is_file():
         raise ApiError(40401, "请先生成当前衣橱的短片", 404)
@@ -527,18 +550,20 @@ def download_wardrobe_recap(
 
 @router.get("/wardrobe/insights")
 def read_wardrobe_insights(
-    request: Request, user_id: CurrentUserId, db: DbSession
+    request: Request, user_id: CurrentUserId, db: DbSession,
+    unused_page: int = Query(1, alias="unusedPage", ge=1),
+    unused_page_size: int = Query(5, alias="unusedPageSize", ge=1, le=100),
 ):
-    return success(request, wardrobe_insights(db, user_id))
-    OrphanCleanupRequest,
-    ReplaceImageRequest,
+    return success(request, wardrobe_insights(db, user_id, unused_page, unused_page_size))
 
 
 @router.get("/wardrobe/audit")
 def read_wardrobe_audit(
-    request: Request, user_id: CurrentUserId, db: DbSession
+    request: Request, user_id: CurrentUserId, db: DbSession,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, alias="pageSize", ge=1, le=100),
 ):
-    return success(request, wardrobe_audit(db, user_id))
+    return success(request, wardrobe_audit(db, user_id, page, page_size))
 
 
 @router.post("/wardrobe/duplicates/ignore")

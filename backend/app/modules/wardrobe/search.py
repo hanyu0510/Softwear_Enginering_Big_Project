@@ -1,8 +1,10 @@
+import re
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.modules.wardrobe import qwen_search
 from app.modules.wardrobe.models import Item
 from app.modules.wardrobe.service import item_to_dict
 
@@ -78,6 +80,8 @@ class SearchIntent:
     favorite: bool | None = None
     keyword: str | None = None
     recognized_terms: list[str] = field(default_factory=list)
+    parser: str = "rules"
+    notice: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -93,6 +97,8 @@ class SearchIntent:
             "favorite": self.favorite,
             "keyword": self.keyword,
             "recognizedTerms": self.recognized_terms,
+            "parser": self.parser,
+            "notice": self.notice,
         }
 
 
@@ -116,7 +122,7 @@ def _all_matches(query: str, mapping: dict[str, tuple[str, ...]]) -> tuple[list[
 
 
 def parse_natural_query(query: str) -> SearchIntent:
-    normalized = "".join(query.lower().split())
+    normalized = "".join(query.lower().split()).strip("，。？！,.!?")
     intent = SearchIntent(query=query)
     intent.category, matches = _first_match(normalized, CATEGORY_TERMS)
     intent.recognized_terms.extend(matches)
@@ -157,6 +163,10 @@ def parse_natural_query(query: str) -> SearchIntent:
         )
 
     remainder = normalized
+    if intent.favorite:
+        # Strip the possessive only in a favorite phrase, never inside a garment name.
+        for phrase in ("我的收藏", "我收藏", "我的常用", "我常用"):
+            remainder = remainder.replace(phrase, phrase[-2:])
     for term in sorted(set(intent.recognized_terms) | set(STOP_WORDS), key=len, reverse=True):
         remainder = remainder.replace(term, "")
     intent.keyword = remainder or None
@@ -168,54 +178,110 @@ def _color_text(item: Item) -> str:
     return " ".join([item.color or "", *(item.colors or [])]).lower()
 
 
-def _matches_intent(item: Item, intent: SearchIntent) -> tuple[bool, list[str]]:
-    reasons = []
+# Literal names (e.g. 星河) and fully parsed phrases never need inference.
+_HISTORY = re.compile(
+    r"(?:我|自己)?(?:之前|以前|曾经|上次|那天|昨天|最近)?(?:没|没有|经常|常)?穿过"
+    r"|我?(?:上次|那天|昨天|以前|之前)穿的"
+)
+_CONTEXT = re.compile(
+    r"公司|外搭|上身|下身|出门|搭配|出差|上课|参加|出席|去|穿|戴|背|能不能|需要|场合|天气"
+    r"|暖和|天冷|冷天|凉爽|热天|哪件|什么|推荐|挑一|帮我挑|之前|上次|那件|那条|一下|有没有|请问"
+    r"|明天|今天|周末|可以|比较|偏向|一些|一点|怎么|怎样|想要|帮忙|适用于|见客户|上学|上台|答辩|[，。？,?]"
+)
+_FILLER = re.compile(r"帮我找一下|找一下|那一?[件条双套]|这一?[件条双套]|请问|有没有|[？?！!，,。]")
+
+
+def _resolve(query, user_id, settings):
+    base = parse_natural_query(query)
+    if not base.keyword:
+        return base
+    history = bool(_HISTORY.search(query))
+    if not history and not _CONTEXT.search(base.keyword):
+        return base
+
+    # Preserve useful explicit filters even when the host is offline. Never
+    # substitute saved outfits or favorites for actual wear history.
+    cleaned = _FILLER.sub("", _HISTORY.sub("", query))
+    cleaned = re.sub("天冷时?|暖和点?", "保暖", cleaned)
+    intent = parse_natural_query(cleaned)
+    # Once a history-only qualifier is removed, the rest may already be
+    # unambiguous. Don't make those results wait for a cold model.
+    plan = qwen_search.extract(user_id, query, settings, provisional=history and not intent.keyword)
+    if not plan and intent.keyword:
+        fallback = re.sub("去公司|上班去", "通勤", cleaned).replace("外搭", "外套")
+        fallback = re.sub("背什么|背哪一?个包", "包", fallback).replace("出门", "")
+        intent = parse_natural_query(fallback)
+    intent.query = query
+    if history:
+        intent.notice = "衣橱没有穿着记录，已按其他条件查找。"
+    if plan:
+        # Never drop explicit terms, infer a favorite from wear history, or
+        # display a conflicting model tag as an applied condition.
+        for tag in plan.filters:
+            inferred = parse_natural_query(tag)
+            if inferred.favorite or (
+                (inferred.warmth_min or inferred.warmth_max) and (intent.warmth_min or intent.warmth_max)
+            ):
+                continue
+            added = False
+            for key in ("category", "seasons", "occasions", "styles", "color_family",
+                        "color_terms", "warmth_min", "warmth_max"):
+                if getattr(inferred, key) and not getattr(intent, key):
+                    setattr(intent, key, getattr(inferred, key))
+                    added = True
+            if added:
+                intent.recognized_terms.append(tag)
+        if intent.keyword and _CONTEXT.search(intent.keyword):
+            keyword = plan.keyword.strip().lower()
+            # Do not turn a vague request with no valid conditions into "show all".
+            if keyword or intent.recognized_terms:
+                intent.keyword = keyword or None
+        intent.parser = "qwen"
+    elif intent.keyword and not history:
+        intent.notice = "暂时只能按关键词和衣物属性查找。"
+    if history and not intent.keyword and not intent.recognized_terms:
+        intent.notice = "暂无穿着记录，以下是已确认的衣物。"
+    return intent
+
+
+def _filters(intent):
+    """Compile validated conditions into bound SQLite expressions."""
+    conditions, reasons = [], []
     if intent.category:
-        if item.category != intent.category:
-            return False, []
+        conditions.append(Item.category == intent.category)
         reasons.append("类别符合")
-    for value in intent.seasons:
-        if value not in (item.season or []):
-            return False, []
-    if intent.seasons:
-        reasons.append("季节符合")
-    for value in intent.occasions:
-        if value not in (item.occasion or []):
-            return False, []
-    if intent.occasions:
-        reasons.append("场合符合")
-    for value in intent.styles:
-        if value not in (item.style or []):
-            return False, []
-    if intent.styles:
-        reasons.append("风格符合")
+    for column, values, reason in (
+        (Item.season, intent.seasons, "季节符合"),
+        (Item.occasion, intent.occasions, "场合符合"),
+        (Item.style, intent.styles, "风格符合"),
+    ):
+        if values:
+            entries = func.json_each(column).table_valued("value")
+            for value in values:
+                conditions.append(select(1).select_from(entries).where(entries.c.value == value).exists())
+            reasons.append(reason)
     if intent.color_terms:
-        color_text = _color_text(item)
-        if not any(term.lower() in color_text for term in intent.color_terms):
-            return False, []
+        colors = func.json_each(Item.colors).table_valued("value")
+        secondary = or_(*(func.instr(colors.c.value, term) > 0 for term in intent.color_terms))
+        conditions.append(or_(
+            *(func.instr(Item.color, term) > 0 for term in intent.color_terms),
+            select(1).select_from(colors).where(secondary).exists(),
+        ))
         reasons.append("颜色符合")
     if intent.warmth_min is not None:
-        if item.warmth is None or item.warmth < intent.warmth_min:
-            return False, []
-        reasons.append("保暖度符合")
+        conditions.append(Item.warmth >= intent.warmth_min)
     if intent.warmth_max is not None:
-        if item.warmth is None or item.warmth > intent.warmth_max:
-            return False, []
+        conditions.append(Item.warmth <= intent.warmth_max)
+    if intent.warmth_min is not None or intent.warmth_max is not None:
         reasons.append("保暖度符合")
-    if intent.favorite is True:
-        if not item.is_favorite:
-            return False, []
+    if intent.favorite:
+        conditions.append(Item.is_favorite.is_(True))
         reasons.append("已标为常用")
     if intent.keyword:
-        searchable = " ".join(
-            filter(None, (item.name, item.color, item.material, item.pattern))
-        ).lower()
-        if intent.keyword.lower() not in searchable:
-            return False, []
+        conditions.append(or_(*(func.instr(func.lower(column), intent.keyword) > 0
+                                for column in (Item.name, Item.color, Item.material, Item.pattern))))
         reasons.append("关键词符合")
-    if not reasons:
-        reasons.append("显示全部已确认衣物")
-    return True, reasons
+    return conditions, reasons or ["显示全部已确认衣物"]
 
 
 def natural_search(
@@ -224,31 +290,20 @@ def natural_search(
     query: str,
     page: int,
     page_size: int,
+    settings=None,
 ) -> dict:
-    intent = parse_natural_query(query)
-    records = list(
-        db.scalars(
-            select(Item)
-            .where(
-                Item.user_id == user_id,
-                Item.deleted_at.is_(None),
-                Item.verify_status == "confirmed",
-            )
-            .order_by(Item.is_favorite.desc(), Item.created_at.desc(), Item.id.desc())
-        )
+    intent = _resolve(query, user_id, settings)
+    conditions, reasons = _filters(intent)
+    conditions.extend((Item.user_id == user_id, Item.deleted_at.is_(None), Item.verify_status == "confirmed"))
+    total = db.scalar(select(func.count()).select_from(Item).where(*conditions))
+    rows = db.scalars(
+        select(Item).where(*conditions)
+        .order_by(Item.is_favorite.desc(), Item.created_at.desc(), Item.id.desc())
+        .offset((page - 1) * page_size).limit(page_size)
     )
-    matches = []
-    for item in records:
-        matched, reasons = _matches_intent(item, intent)
-        if matched:
-            payload = item_to_dict(item)
-            payload["matchReasons"] = reasons
-            matches.append(payload)
-    total = len(matches)
-    start = (page - 1) * page_size
     return {
         "intent": intent.to_dict(),
-        "list": matches[start : start + page_size],
+        "list": [{**item_to_dict(item), "matchReasons": reasons} for item in rows],
         "total": total,
         "page": page,
         "pageSize": page_size,

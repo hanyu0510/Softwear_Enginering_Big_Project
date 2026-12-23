@@ -132,6 +132,7 @@ def main():
     mode.add_argument("--prepare-cloud", action="store_true")
     mode.add_argument("--cloud", type=wardrobe_tunnel.destination, metavar="USER@HOST")
     parser.add_argument("--port", type=int, default=22)
+    parser.add_argument("--search-cpu", action="store_true", help="仅文字搜索使用 CPU")
     args = parser.parse_args()
     if args.check:
         from app.modules.wardrobe.lan import EXTENSIONS
@@ -184,7 +185,7 @@ def main():
         worker.start()
     try:
         uvicorn.run(
-            create_host(pair),
+            create_host(pair, search_cpu=args.search_cpu),
             host=host,
             port=PORT,
             proxy_headers=False,

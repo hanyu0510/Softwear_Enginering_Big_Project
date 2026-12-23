@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.modules.wardrobe.ai import Recognition
+from app.modules.wardrobe.ai import Recognition, suggested_name
 from app.modules.wardrobe.models import Item, UploadedFile, WishItem
 from app.modules.wardrobe.schemas import (
     Category,
@@ -103,14 +103,13 @@ def list_items(
             )
         )
 
-    records = list(
-        db.scalars(select(Item).where(*conditions).order_by(Item.created_at.desc(), Item.id.desc()))
-    )
-    if season:
-        records = [item for item in records if season in (item.season or [])]
-    total = len(records)
+    stmt = select(Item).where(*conditions).order_by(Item.created_at.desc(), Item.id.desc())
     start = (page - 1) * page_size
-    return records[start : start + page_size], total
+    if not season:
+        total = db.scalar(select(func.count()).select_from(Item).where(*conditions))
+        return list(db.scalars(stmt.offset(start).limit(page_size))), total
+    records = [item for item in db.scalars(stmt) if season in (item.season or [])]
+    return records[start : start + page_size], len(records)
 
 
 def _claim_file(db: Session, file_id: str, user_id: str, item_id: str) -> UploadedFile:
@@ -176,6 +175,8 @@ def confirm_item(db: Session, item_id: str, user_id: str) -> Item:
         raise ApiError(40901, "只有待确认衣物可以确认", 409)
     if not item.category:
         raise ApiError(40001, "确认前必须补充衣物类别", 400)
+    if item.source == "ai" and item.name == "待确认衣物":
+        item.name = suggested_name(item.category, item.color)
     item.verify_status = "confirmed"
     db.commit()
     db.refresh(item)
@@ -202,6 +203,8 @@ def _validate_recognition(result: Recognition) -> None:
 
 def _apply_recognition(item: Item, result: Recognition) -> None:
     _validate_recognition(result)
+    if item.name == "待确认衣物":
+        item.name = suggested_name(result.category, result.color)
     item.category = result.category
     item.color = result.color
     item.warmth = result.warmth

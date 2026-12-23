@@ -44,7 +44,9 @@ def payload(story: Story, *, paired=False) -> dict:
         "seasons": [(n, positions[i] if i is not None else None) for n, i in story.seasons],
         "highlight": positions[story.highlight],
     }
-    # Keep the existing protocol and photo limit for external renderers.
+    if paired and story.review:
+        data["review"] = story.review.model_dump()
+    # The extra photo wall is reserved for paired renderers.
     if paired and story.wall:
         data["categories"] = dict(story.categories)
         data["wall"] = [_photo(Piece("照片墙", "", "", (), False, path), 224) for path in story.wall]

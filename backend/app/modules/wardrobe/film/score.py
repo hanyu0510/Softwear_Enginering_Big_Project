@@ -9,7 +9,7 @@ TAU = np.pi*2
 
 def score(path, seconds):
     rng = np.random.default_rng(424)
-    mix = np.zeros((seconds*RATE, 2))
+    mix = np.zeros((seconds*RATE, 2), dtype=np.float32)
 
     def time(length):
         return np.arange(round(length*RATE))/RATE
@@ -85,7 +85,8 @@ def score(path, seconds):
         place(at-.35, swoosh*np.sin(t*np.pi/.46)**3*.13)
         note(at, 84 if at%2 else 79, .4, .05, .22, True)
     mix[-RATE:] *= np.linspace(1, 0, RATE)[:, None]
-    audio = np.tanh(1.5*mix)*.88
     with wave.open(str(path), "wb") as f:
         f.setparams((2, 2, RATE, 0, "NONE", "NONE"))
-        f.writeframes((audio*32767).astype("<i2").tobytes())
+        for offset in range(0, len(mix), RATE):
+            audio = np.tanh(1.5*mix[offset:offset+RATE])*.88
+            f.writeframes((audio*32767).astype("<i2").tobytes())

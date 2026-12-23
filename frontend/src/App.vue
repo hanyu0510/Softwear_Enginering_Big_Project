@@ -5,6 +5,7 @@ import { adminSession } from './api/admin'
 import { fetchNotifications } from './api/profile'
 import { conversations } from './api/messages'
 import { session } from './api/session'
+import { warmWardrobe } from './api/wardrobeWarmup'
 import { feedback } from './composables/useFeedback'
 import StatusPanel from './components/StatusPanel.vue'
 
@@ -19,6 +20,7 @@ const HomeView = defineAsyncComponent(() => import('./views/HomeView.vue'))
 import './user.css'
 const router = useRouter()
 const route = useRoute()
+watch([() => session.user?.id, () => session.user?.email, () => session.epoch], warmWardrobe, { immediate: true })
 const main = ref()
 const folded = ref(false)
 try {

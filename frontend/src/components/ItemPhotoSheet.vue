@@ -74,14 +74,14 @@ async function checkCurrent() {
       return
     }
     notice.value = current.imageFileId === props.item.imageFileId
-      ? '已核对，衣物仍使用原照片。可以手动重试。'
-      : '当前照片与本次选择不一致。请关闭面板并刷新详情后再决定是否更换。'
+      ? '照片还没换好，请重试。'
+      : '当前照片和所选照片不同，请先刷新衣物详情。'
     blocked.value = current.imageFileId !== props.item.imageFileId
     needsCheck.value = ''
   } catch (problem) {
     if (problem.kind === 'stale') return
     message.value = problem.status === 404 || problem.status === 403
-      ? '衣物已不存在或不可访问，暂时无法确认更换结果。'
+      ? '暂时无法查看这件衣物，请稍后再试。'
       : '暂时无法核对当前照片。' + describeError(problem)
   } finally { step.value = '' }
 }
@@ -108,12 +108,12 @@ async function replace() {
       message.value = '照片上传失败。' + describeError(problem)
     } else if (problem.status === 409) {
       blocked.value = true
-      message.value = '新照片已被关联，请重新选择一张照片。' + describeError(problem)
+      message.value = '这张照片已在使用，请换一张。' + describeError(problem)
     } else if (problem.status === 404 || problem.status === 403) {
       blocked.value = true
-      message.value = '衣物或已上传照片不存在，或当前账号无法访问。请核对详情后重新选择。'
+      message.value = '暂时无法查看衣物或照片，请刷新详情后重新选择。'
     } else {
-      message.value = '照片已上传，更换失败。可使用这张照片重试。' + describeError(problem)
+      message.value = '照片已上传，但更换失败。可以直接重试。' + describeError(problem)
     }
   } finally { step.value = '' }
 }
@@ -146,7 +146,7 @@ async function replace() {
       <AppButton v-if="needsCheck" :busy="step === 'checking'" @click="checkCurrent">核对当前照片</AppButton>
       <AppButton v-else :disabled="!preview || blocked || busy" :busy="step === 'uploading' || step === 'binding'" @click="replace">确认更换</AppButton>
     </div>
-    <p class="body-small muted photo-hint">更换照片不会修改衣物名称、分类及其他属性。支持 JPEG、PNG、WebP。</p>
+    <p class="body-small muted photo-hint">换照片不会改变衣物信息。支持 JPEG、PNG、WebP。</p>
   </AppSheet>
 </template>
 

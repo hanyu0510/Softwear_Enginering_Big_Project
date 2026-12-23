@@ -10,6 +10,7 @@ import {
 import { describeError } from '../api/http'
 import { useRequest } from '../composables/useRequest'
 import { notify } from '../composables/useFeedback'
+import AdminSelect from './AdminSelect.vue'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import AppSheet from './AppSheet.vue'
@@ -17,6 +18,16 @@ import StatusPanel from './StatusPanel.vue'
 
 const status = ref('all')
 const featured = ref('')
+const statusOptions = [
+  { value: 'all', label: '全部状态' },
+  { value: 'normal', label: '正常展示' },
+  { value: 'hidden', label: '已下架' },
+]
+const featuredOptions = [
+  { value: '', label: '全部内容' },
+  { value: 'true', label: '仅看精选' },
+  { value: 'false', label: '非精选' },
+]
 const keywordInput = ref('')
 const keyword = ref('')
 const page = ref(1)
@@ -110,19 +121,11 @@ function when(value) {
     <div class="saas-toolbar">
       <div class="field">
         <label for="content-status">帖子状态</label>
-        <select id="content-status" v-model="status" class="control">
-          <option value="all">全部状态</option>
-          <option value="normal">正常展示</option>
-          <option value="hidden">已下架</option>
-        </select>
+        <AdminSelect id="content-status" v-model="status" :options="statusOptions" />
       </div>
       <div class="field">
         <label for="content-featured">精选标记</label>
-        <select id="content-featured" v-model="featured" class="control">
-          <option value="">全部内容</option>
-          <option value="true">仅看精选</option>
-          <option value="false">非精选</option>
-        </select>
+        <AdminSelect id="content-featured" v-model="featured" :options="featuredOptions" />
       </div>
       <form class="search-form" @submit.prevent="keyword = keywordInput.trim()">
         <div class="field">

@@ -66,7 +66,7 @@ async function move(from, to, button) {
           <span v-else class="piece-thumb piece-thumb-placeholder" aria-hidden="true"><AppIcon name="hanger" /></span>
           <div>
             <strong>{{ name(item) }}</strong>
-            <p v-if="!item.available" class="meta piece-unavailable">衣物已失效 · 历史快照</p>
+            <p v-if="!item.available" class="meta piece-unavailable">衣物已不可用 · 保存时的照片</p>
           </div>
         </div>
         <div class="piece-actions">

@@ -3,7 +3,6 @@ from math import cos, sin, tau
 
 from .drawing import BLUE, INK, LIME, ORANGE, PINK, SKY, WHITE, Stage, paint, ease, mix, pop
 
-DURATION = 26
 PAPER = "FFF6E0"
 SWATCHES = [
     ("白", "F0E5CD"), ("黑", "262942"), ("灰", "9BA7B7"), ("蓝", "4772AC"),
@@ -33,38 +32,92 @@ class Film(Stage):
         self.main = next(iter(self.colors.most_common(1)), ("", 0))
         self.color_ids = [i for i in reversed(images) if i >= 0 and self.pieces[i].color == self.main[0]]
         self.kinds = story.kinds
-        self.duration = DURATION + (12 if story.wall else 0)
+        # Each segment starts on a beat. Legacy jobs have no yearly aggregates.
+        self.timeline = [(3, self.cabinet, BLUE)]
+        if story.review:
+            self.timeline.append((6, self.calendar, PAPER))
+        self.timeline.append((6.5, self.collection, PAPER))
+        if story.wall:
+            self.timeline.extend([(5, self.breakdown, LIME), (7, self.album, BLUE)])
+        self.timeline.extend([(3.5, self.palette, INK), (8, self.season, SEASON_ART[0][2]),
+                              (3, self.spotlight, PINK)])
+        if story.review:
+            self.timeline.append((4, self.receipt, SKY))
+        self.timeline.append((2, lambda s: self.cabinet(s, True), BLUE))
+        self.duration = int(sum(segment[0] for segment in self.timeline))
 
     def frame(self, t):
-        extended = bool(self.story.wall)
-        if extended and t >= 21.5:
-            t -= 12
-            extended = False
-        if t < 3:
-            self.cabinet(t)
-        elif t < 9.5:
-            self.collection(t-3)
-        elif extended and t < 14.5:
-            self.breakdown(t-9.5)
-        elif extended:
-            self.album(t-14.5)
-        elif t < 13:
-            self.palette(t-9.5)
-        elif t < 21:
-            self.season(t-13)
-        elif t < 24:
-            self.spotlight(t-21)
-        else:
-            self.cabinet(t-24, True)
-        # A paper iris grows out of the current shot and opens onto the next.
-        cuts = ([(9.5, PINK, LIME), (14.5, ORANGE, BLUE), (21.5, PINK, INK)] if extended else
-                [(9.5, PINK, INK), (13, LIME, SEASON_ART[0][2]), (21, SKY, PINK), (24, ORANGE, BLUE)])
-        for cut, accent, base in [(3, LIME, PAPER), *cuts]:
-            if cut-.4 < t < cut:
-                u = (t-cut+.4)/.4
-                self.circle(360, 640, 800*ease(u*1.18), accent)
-                self.circle(360, 640, 800*ease((u-.17)*1.24), base)
+        for index, (length, draw, _) in enumerate(self.timeline):
+            if t >= length:
+                t -= length
+                continue
+            draw(t)
+            if t > length-.4 and index+1 < len(self.timeline):
+                u = (t-length+.4)/.4
+                self.circle(360, 640, 800*ease(u*1.18), ORANGE if index%2 else LIME)
+                self.circle(360, 640, 800*ease((u-.17)*1.24), self.timeline[index+1][2])
+            break
         return self.pixels.addr()
+
+    def calendar(self, t):
+        review = self.story.review
+        peak = max(review.months)
+        month = review.months.index(peak)+1
+        self.box(360, 640, 730, 1290, PAPER)
+        self.brand(t, INK)
+        self.push(360, 245, -3, pop(t/.48))
+        self.label(f"{review.year} 年的衣橱", 0, -43, 62, INK)
+        self.label(f"衣橱里有 {sum(review.months)} 件是这一年添的", 0, 48, 37, BLUE)
+        self.end()
+        self.box(368, 675, 614, 590, INK, 36)
+        self.box(360, 665, 614, 590, WHITE, 36)
+        self.box(360, 665, 614, 590, INK, 36, 5)
+        for x in (140, 580):
+            self.box(x, 371, 26, 70, ORANGE, 13)
+            self.box(x, 371, 26, 70, INK, 13, 4)
+        for j, count in enumerate(review.months):
+            x = 107 + j*46
+            k = ease((t-.38-j*.067)/.83)
+            h = max(9, 310*count/peak)*k
+            self.box(x, 826-h/2, 32, h, ORANGE if count == peak else BLUE if count else "DBE3FA", 14)
+            self.label(str(j+1), x, 869, 26, INK, "number")
+        self.label("每月新添的衣物", 360, 925, 25, INK)
+        self.push(360, 1087, 0, pop((t-1.52)/.53))
+        self.box(0, 0, 604, 102, BLUE, 51)
+        line = f"{month} 月添得最多，共 {peak} 件"
+        if review.months.count(peak) > 1:
+            line = f"有 {review.months.count(peak)} 个月并列第一，各 {peak} 件"
+        self.label(line, 0, -3, 36, WHITE, limit=555)
+        self.end()
+        self.sparkle(623, 461, 36, ORANGE, 24*t)
+
+    def receipt(self, t):
+        review = self.story.review
+        self.box(360, 640, 730, 1290, SKY)
+        self.brand(t, INK)
+        self.dust(t, WHITE)
+        self.push(360, 646+1100*(1-pop(t/.65)), -3+sin(t*2))
+        self.box(10, 14, 573, 861, BLUE, 14)
+        self.box(0, 0, 573, 861, WHITE, 14)
+        for i in range(15):
+            for edge in (-430, 430):
+                self.circle(38*i-266, edge, 10, SKY)
+        self.label(f"{review.year}   /   YIDA", 0, -335, 34, BLUE, "wide")
+        self.label("我的衣橱小票", 0, -240, 58, INK)
+        for j in range(25):
+            self.line(-244+20*j, -168, -234+20*j, -168, INK, 3)
+        entries = [("目前在衣橱里", self.story.total, "件"),
+                   ("其中已收藏", review.favorites, "件"),
+                   (f"{review.year} 年保存的穿搭", review.outfits, "套")]
+        for j, (name, count, unit) in enumerate(entries):
+            y = -75+116*j
+            self.label(name, -94, y, 34, INK, limit=295)
+            self.label(f"{count} {unit}", 160, y, 39, BLUE, limit=155)
+        for j in range(65):
+            self.box(-224+7*j, 300, 2+j*j%5, 72, INK)
+        self.end()
+        self.flower(598, 234, 77*pop((t-.64)/.48), LIME, 20*t)
+        self.label("留一张，明年再来看看", 360, 1188, 38, INK)
 
     def cabinet(self, t, ending=False):
         self.box(360, 640, 730, 1290, BLUE)
@@ -82,7 +135,10 @@ class Film(Stage):
         self.label("衣橱映记", 0, -444, 121, INK, stroke=6)
         self.label("衣橱映记", 0, -451, 121, WHITE, stroke=4)
         self.label("衣橱映记", 0, -451, 121, WHITE)
-        self.label("M Y    W A R D R O B E", 0, -342, 21, LIME, "en")
+        if self.story.review:
+            self.label(f"{self.story.review.year} 年度回顾", 0, -349, 31, LIME)
+        else:
+            self.label("M Y    W A R D R O B E", 0, -342, 21, LIME, "en")
         self.box(0, 411, 510, 34, INK, 20)
         for side in (-1, 1):
             self.box(side*183, 369, 39, 70, ORANGE, 12)
@@ -341,7 +397,9 @@ class Film(Stage):
         self.brand(t, INK)
         i = self.story.highlight
         favorite = self.pieces[i].favorite
-        self.label("常用单品" if favorite else "最近加入", 360, 189, 76, INK)
+        uses = self.story.review.appearances if self.story.review else 0
+        title = "穿搭里的主角" if uses else "我的收藏" if favorite else "最近加入"
+        self.label(title, 360, 189, 76, INK)
         self.push(360, 683, -9+5*t, pop(t/.62))
         self.box(12, 18, 540, 765, INK, 14)
         self.box(0, 0, 540, 765, WHITE, 14)
@@ -350,7 +408,12 @@ class Film(Stage):
         self.pic(i, 0, -53+13*sin(t*5), 443, 553, -4*sin(t*3))
         self.label(self.pieces[i].name, 0, 314, 42, INK, limit=480)
         self.flower(221, -321, 98, LIME, 25*t, 12)
-        self.label("常用" if favorite else "NEW", 221, -321, 37, INK, "cn" if favorite else "wide")
+        badge = f"{uses} 套" if uses else "收藏" if favorite else "NEW"
+        self.label(badge, 221, -321, 37, INK, "cn" if uses or favorite else "wide", 138)
         self.end()
         self.dust(t, WHITE)
-        self.label("M Y   F A V O R I T E" if favorite else "N E W   A R R I V A L", 360, 1170, 24, INK, "en")
+        if uses:
+            self.label(f"{self.story.review.year} 年保存的 {uses} 套穿搭里有它", 360, 1170, 34, INK)
+        else:
+            self.label("M Y   F A V O R I T E" if favorite else "N E W   A R R I V A L",
+                       360, 1170, 24, INK, "en")

@@ -2,6 +2,7 @@
 import AppIcon from './AppIcon.vue'
 import { onScopeDispose, ref, watch } from 'vue'
 import { wardrobeRecap } from '../api/wardrobe'
+import { preparedFilm, ready } from '../api/wardrobeWarmup'
 import { describeError } from '../api/http'
 import AppButton from './AppButton.vue'
 import AppSheet from './AppSheet.vue'
@@ -11,6 +12,10 @@ const url = ref('')
 const error = ref('')
 const busy = ref(false)
 let request
+function preview() {
+  clear()
+  url.value = URL.createObjectURL(preparedFilm.value.blob)
+}
 function clear() {
   request?.abort()
   if (url.value) URL.revokeObjectURL(url.value)
@@ -31,12 +36,15 @@ async function generate() {
         e.status === 409
           ? '短片正在制作，请稍后再试'
           : e.status === 503
-            ? '短片渲染服务暂不可用，请稍后重试。'
+            ? '暂时无法制作短片，请稍后再试。'
             : describeError(e)
   } finally {
     if (request === current) busy.value = false
   }
 }
+watch(preparedFilm, (value) => {
+  if (!value) clear()
+})
 watch(open, (value) => {
   if (!value) clear()
 })
@@ -49,7 +57,12 @@ onScopeDispose(clear)
   <AppSheet v-model="open" title="衣橱映记">
     <div class="stack recap">
       <div v-if="!url" class="recap-symbol" :class="{ rendering: busy }"><AppIcon name="hanger" /></div>
-      <p>使用已确认入库的衣物照片生成配乐短片。成片时长随照片数量和生成方式而变化。远程制作可能需要更久，请耐心等待。</p>
+      <template v-if="preparedFilm">
+        <p class="meta">{{ new Date(preparedFilm.createdAt).toLocaleDateString('zh-CN') }} 生成 · {{ preparedFilm.itemCount }} 件衣物</p>
+        <AppButton v-if="!url && !busy" @click="preview">播放短片</AppButton>
+      </template>
+      <p v-else-if="ready.video === 'pending'">正在制作短片…</p>
+      <p v-else>用衣物照片回顾这一年。</p>
       <p v-if="error" role="alert" class="notice is-error">{{ error }}</p>
       <video
         v-if="url"
@@ -61,7 +74,7 @@ onScopeDispose(clear)
       ></video>
       <a v-if="url" class="button secondary" :href="url" download="wardrobe-recap.mp4">下载短片</a>
       <AppButton :busy="busy" @click="generate">{{
-        busy ? '正在制作…' : url ? '重新生成' : '生成短片'
+        busy ? '正在制作…' : (preparedFilm || url) ? '重新生成' : '生成短片'
       }}</AppButton>
     </div>
   </AppSheet>

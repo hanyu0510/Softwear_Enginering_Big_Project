@@ -23,6 +23,7 @@ import AdminContentPanel from '../components/AdminContentPanel.vue'
 import AdminDashboardPanel from '../components/AdminDashboardPanel.vue'
 import AdminOperationsPanel from '../components/AdminOperationsPanel.vue'
 import AdminPostContent from '../components/AdminPostContent.vue'
+import AdminSelect from '../components/AdminSelect.vue'
 import AdminUsersPanel from '../components/AdminUsersPanel.vue'
 import AppButton from '../components/AppButton.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -92,6 +93,16 @@ const auditTypeLabels = {
   reset_admin_password: '重置管理员密码',
   change_own_password: '修改本人密码',
 }
+
+const statusOptions = Object.entries(states).map(([value, label]) => ({ value, label }))
+const kindOptions = [
+  { value: '', label: '全部类型' },
+  ...Object.entries(kinds).map(([value, label]) => ({ value, label })),
+]
+const auditTypeOptions = [
+  { value: '', label: '全部操作' },
+  ...Object.entries(auditTypeLabels).map(([value, label]) => ({ value, label })),
+]
 
 const moderationByType = {
   post: {
@@ -510,16 +521,11 @@ function when(value) {
             <template v-if="isQueue">
               <div class="field">
                 <label for="report-status">处理状态</label>
-                <select id="report-status" v-model="status" class="control">
-                  <option v-for="(label, value) in states" :key="value" :value="value">{{ label }}</option>
-                </select>
+                <AdminSelect id="report-status" v-model="status" :options="statusOptions" />
               </div>
               <div class="field">
                 <label for="report-kind">举报对象</label>
-                <select id="report-kind" v-model="type" class="control">
-                  <option value="">全部类型</option>
-                  <option v-for="(label, value) in kinds" :key="value" :value="value">{{ label }}</option>
-                </select>
+                <AdminSelect id="report-kind" v-model="type" :options="kindOptions" />
               </div>
               <button type="button" class="icon-button refresh-btn" aria-label="刷新列表" :disabled="busy" @click="load">
                 <AppIcon name="refresh" />
@@ -541,10 +547,7 @@ function when(value) {
               <div v-if="logMode === 'audit' && !reportId" class="log-toolbar-filters">
                 <div class="field log-type-field">
                   <label for="audit-type">操作类型</label>
-                  <select id="audit-type" v-model="auditActionType" class="control">
-                    <option value="">全部操作</option>
-                    <option v-for="(label, key) in auditTypeLabels" :key="key" :value="key">{{ label }}</option>
-                  </select>
+                  <AdminSelect id="audit-type" v-model="auditActionType" :options="auditTypeOptions" />
                 </div>
                 <form class="search-form log-search-form" @submit.prevent="auditKeyword = auditKeywordInput.trim()">
                   <div class="field">
@@ -989,12 +992,15 @@ function when(value) {
   border-radius: 12px;
   border-color: transparent;
   background: #f6f5f9;
-  color: #1f141d;
+  color: #2c1e2a;
+  font-size: .86rem;
+  font-weight: 400;
 }
+.yida-console :deep(.control::placeholder) { color: #9b8e99; }
 .yida-console :deep(textarea.control) { height: auto; }
-.yida-console :deep(.control:focus) { background: #fff; border-color: #d9327a; outline: none; box-shadow: 0 0 0 3px rgba(217, 50, 122, .12); }
+.yida-console :deep(.control:focus) { background: #fff; border-color: rgba(217, 50, 122, .5); outline: none; box-shadow: 0 0 0 3px rgba(217, 50, 122, .12); }
 .yida-console :deep(.field) { display: grid; gap: 6px; margin: 0; }
-.yida-console :deep(.field label) { font-size: .78rem; font-weight: 600; color: #5b4d58; line-height: 1.2; }
+.yida-console :deep(.field label) { font-size: .76rem; font-weight: 500; color: #7a6e78; letter-spacing: .02em; line-height: 1.2; }
 
 .mobile-topbar-logo { display: none; }
 .mobile-profile-btn { display: none; }

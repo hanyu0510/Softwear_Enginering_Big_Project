@@ -70,7 +70,7 @@ async function save() {
     const result = await patchWardrobeItems(items)
     const returned = new Set(result?.list?.map(item => item.id))
     if (!items.every(item => returned.has(item.itemId))) {
-      saveError.value = '无法从响应确认整批结果。请先返回衣橱核对，再决定是否重试。'
+      saveError.value = '暂时无法确认是否全部保存，请先回衣橱查看。'
       return
     }
     open.value = false
@@ -78,7 +78,7 @@ async function save() {
   } catch (error) {
     if (error.kind === 'stale') return
     saveError.value = ['network', 'protocol'].includes(error.kind) || error.status >= 500
-      ? `未能确认整批结果，请先核对衣橱。 ${describeError(error)}`
+      ? `暂时无法确认是否全部保存，请先回衣橱查看。 ${describeError(error)}`
       : `本批未保存。 ${describeError(error)}`
   } finally { saving.value = false }
 }
@@ -87,7 +87,7 @@ async function save() {
 <template>
   <AppSheet v-model="open" :locked="saving" title="批量编辑衣物">
     <form class="batch-form" @submit.prevent="save">
-      <p class="body-small muted">只会修改你勾选的属性。多选属性会替换原有值。</p>
+      <p class="body-small muted">只修改勾选的项目。季节等多选项会被整体替换。</p>
       <fieldset class="batch-fields" :disabled="saving">
         <legend class="visually-hidden">本次要修改的属性</legend>
         <div v-for="field in fields" :key="field.key" class="batch-field">
@@ -116,7 +116,7 @@ async function save() {
               <label v-else-if="field.max" class="field">新值
                 <input v-model="draft[field.key].value" class="control" :maxlength="field.max" :aria-label="`${field.label}新值`">
               </label>
-              <p v-else class="meta">属性选项暂不可用。可以稍后重试或取消勾选。</p>
+              <p v-else class="meta">选项加载失败，请重试或取消勾选。</p>
             </template>
           </div>
         </div>

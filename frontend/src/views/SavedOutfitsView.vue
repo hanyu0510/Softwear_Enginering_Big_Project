@@ -82,7 +82,7 @@ function orderedItems(items) {
         清除筛选
       </button>
     </div>
-    <StatusPanel v-if="busy" loading title="正在读取已保存穿搭" />
+    <StatusPanel v-if="busy" loading title="正在加载已保存的穿搭" />
     <StatusPanel v-else-if="error" error retry title="已保存穿搭加载失败" :message="error" @retry="load" />
     <template v-else-if="data?.list.length">
       <div class="wardrobe-grid outfit-covers">

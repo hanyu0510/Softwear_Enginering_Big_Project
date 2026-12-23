@@ -55,6 +55,10 @@ Set-Location .\outfit_demo
 - `YIDA_DEMO_ENABLE_REALISTIC=0`：按钮禁用，无缓存POST在调用Provider前返回503；正式网站继续使用原有真人效果图接口。`YIDA_DEMO_ENABLE_LLM=0`：不发文本模型请求，返回`parseModelStatus=rules`。若开启LLM，新文字cache miss会消耗第三方文本额度，必须先由正式网站鉴权/限流/预算控制；demo自身没有鉴权。
 - 真实回环代理验证：全部46个浏览器请求都在 `/outfit-demo/` 前缀内，0错误；新推荐走本地规则成功；根路径模式回归通过。详见[DEPLOYMENT.md](DEPLOYMENT.md)。
 
+## 推荐算法改动说明与合并状态
+
+风格、天气、用户需求如何协作、旧问题根因、Qwen实际改了哪些调用、已合并到独立demo与尚未替换正式业务后端的边界，详见 **[docs/RECOMMENDATION_CHANGE_REPORT.md](docs/RECOMMENDATION_CHANGE_REPORT.md)**。
+
 ## 这版包含什么
 
 ### 1. 风格优先推荐与真实模型校验

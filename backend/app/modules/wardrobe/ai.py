@@ -16,6 +16,23 @@ from app.core.errors import ApiError
 
 PROMPT_VERSION = "wardrobe-v2"
 
+_COLORS = {
+    "cream": "米白色", "ivory": "象牙白", "beige": "米色", "gray": "灰色", "grey": "灰色",
+    "white": "白色", "black": "黑色", "brown": "棕色", "blue": "蓝色", "navy": "藏蓝色",
+    "red": "红色", "pink": "粉色", "yellow": "黄色", "green": "绿色", "purple": "紫色",
+    "orange": "橙色", "khaki": "卡其色",
+}
+_MATERIALS = {"knit": "针织", "cotton": "棉", "wool": "羊毛", "denim": "牛仔布", "linen": "亚麻"}
+_PATTERNS = {"solid": "纯色", "cable": "麻花纹", "striped": "条纹", "plaid": "格纹"}
+
+
+def suggested_name(category: str | None, color: str | None) -> str:
+    label = {
+        "tops": "上装", "bottoms": "下装", "outerwear": "外套", "dress": "连衣裙",
+        "shoes": "鞋", "bag": "包", "accessory": "配饰",
+    }.get(category, "衣物")
+    return f"{(color or '').strip()}{label}"[:120]
+
 
 @dataclass(frozen=True)
 class Recognition:
@@ -41,6 +58,10 @@ class BatchRecognition:
 
 
 def recognition_from_dict(data: dict) -> Recognition:
+    def label(field, translations):
+        value = data.get(field)
+        return translations.get(value.strip().lower(), value) if isinstance(value, str) else value
+
     def string_list(value) -> list[str]:
         if isinstance(value, str):
             return [value]
@@ -50,10 +71,10 @@ def recognition_from_dict(data: dict) -> Recognition:
 
     return Recognition(
         category=data.get("category"),
-        color=data.get("color"),
+        color=label("color", _COLORS),
         warmth=data.get("warmth"),
-        material=data.get("material"),
-        pattern=data.get("pattern"),
+        material=label("material", _MATERIALS),
+        pattern=label("pattern", _PATTERNS),
         season=string_list(data.get("season")),
         style=string_list(data.get("style")),
         occasion=string_list(data.get("occasion")),
