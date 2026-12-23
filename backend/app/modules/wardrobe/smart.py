@@ -641,13 +641,16 @@ def recognize_with_cache(
     stored: UploadedFile,
     settings: Settings,
 ) -> Recognition:
+    return recognize_file(db, user_id, stored.stored_path, fingerprint(db, stored).sha256, settings)
+
+
+def recognize_file(db: Session, user_id: str, path: str, sha256: str, settings: Settings) -> Recognition:
     recognizer = get_recognizer(settings)
-    sha256 = fingerprint(db, stored).sha256
     cached = _cached(db, user_id, sha256, "single", recognizer.model)
     if cached:
         return recognition_from_dict(cached.response)
     _reserve_live_call(db, user_id, settings)
-    result = recognizer.recognize(stored.stored_path)
+    result = recognizer.recognize(path)
     db.add(AiRecognitionCache(
         id=f"aicache_{uuid4().hex}",
         user_id=user_id,
@@ -667,8 +670,13 @@ def _batch_results_with_cache(
     stored: UploadedFile,
     settings: Settings,
 ) -> list[BatchRecognition]:
+    return recognize_batch_file(db, user_id, stored.stored_path, fingerprint(db, stored).sha256, settings)
+
+
+def recognize_batch_file(
+    db: Session, user_id: str, path: str, sha256: str, settings: Settings,
+) -> list[BatchRecognition]:
     recognizer = get_recognizer(settings)
-    sha256 = fingerprint(db, stored).sha256
     cached = _cached(db, user_id, sha256, "batch", recognizer.model)
     if cached:
         results = [
@@ -679,7 +687,7 @@ def _batch_results_with_cache(
             _validate_ai_recognition(row.recognition)
         return results
     _reserve_live_call(db, user_id, settings)
-    results = recognizer.recognize_batch(stored.stored_path)
+    results = recognizer.recognize_batch(path)
     for row in results:
         _validate_ai_recognition(row.recognition)
     db.add(AiRecognitionCache(

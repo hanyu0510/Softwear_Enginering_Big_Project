@@ -31,7 +31,9 @@ const { data, busy, error, run } = useRequest(fetchWardrobeAudit)
 const section = computed(() => sections.find(entry => entry.key === route.query.audit) || sections[0])
 const recognitionContext = computed(() => ({ query: { ...route.query, from: 'insights' } }))
 const rows = computed(() => data.value?.[section.value.field] ?? [])
-const hasIssues = computed(() => sections.some(entry => data.value[entry.field].length))
+const hasIssues = computed(() => sections.some(entry => data.value.summary[entry.field]))
+const page = computed(() => data.value?.page || 1)
+const pages = computed(() => Math.ceil(data.value.summary[section.value.field] / (data.value.pageSize || 50)))
 const checkedAt = computed(() => new Intl.DateTimeFormat('zh-CN', {
   dateStyle: 'medium', timeStyle: 'short',
 }).format(new Date(data.value.generatedAt)))
@@ -59,6 +61,7 @@ const needsReadback = problem => problem.kind === 'network' || problem.kind === 
 
 async function selectSection(key) {
   await router.replace(insightsLocation(route.query, key))
+  if (page.value > 1) await run(1, true)
   await nextTick()
   detailHeading.value?.focus()
 }
@@ -81,7 +84,7 @@ function showFeedback(text, problem = false) {
 async function recheck() {
   showFeedback('')
   ignoreError.value = ''
-  await run()
+  await run(1, true)
 }
 
 async function ignore(pair) {
@@ -198,6 +201,11 @@ async function cleanup(fileIds) {
       <StatusPanel v-if="!hasIssues" title="目前没有待整理项目" message="本次检查的各类问题均未发现记录。" />
       <section v-else id="wardrobe-audit-details" class="audit-details stack" aria-labelledby="wardrobe-audit-heading">
         <h3 id="wardrobe-audit-heading" ref="detailHeading" tabindex="-1" class="section-title">{{ section.title }}</h3>
+        <div v-if="pages > 1" class="spread" aria-label="检查结果翻页">
+          <AppButton variant="secondary" :disabled="unavailable || page <= 1" @click="run(page - 1, true)">上一页</AppButton>
+          <span>第 {{ page }} / {{ pages }} 页</span>
+          <AppButton variant="secondary" :disabled="unavailable || page >= pages" @click="run(page + 1, true)">下一页</AppButton>
+        </div>
         <p v-if="!rows.length" class="audit-empty body-small muted">{{ section.empty }}</p>
         <template v-else-if="section.key === 'duplicates'">
           <p class="body-small muted">选择「不是重复」后只忽略这一组提示，两件衣物及其属性都会保留。</p>

@@ -19,7 +19,7 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 
 公共服务已经接入账号模块的真实会话。开发环境仍保留 `Authorization: Bearer dev:<用户ID>` 便于隔离测试，例如用户 A 使用 `dev:user_a`，用户 B 使用 `dev:user_b`；此格式在生产环境不可用。
 
-`WARDROBE_AI_PROVIDER=mock` 只模拟识别和多件拆分流程，不声称真正看懂了图片。真实服务使用 `openai_compatible`，从服务端环境读取地址、模型和 Key；页面加载、体检和本地以图搜衣不会调用模型。未配置或设为 `disabled` 时，识别接口返回 `50002`，其余衣橱功能仍可使用。
+`WARDROBE_AI_PROVIDER=mock` 只模拟识别和多件拆分流程，不声称真正看懂了图片。真实服务使用 `openai_compatible`，从服务端环境读取地址、模型和 Key。普通账号加载页面、体检和本地以图搜衣不会调用模型。未配置或设为 `disabled` 时，识别接口返回 `50002`，其余衣橱功能仍可使用。
 
 ## 已实现接口
 
@@ -114,6 +114,14 @@ $env:WARDROBE_AI_PROVIDER = "mock"
 `GET /wardrobe/audit?page=1&pageSize=50` 返回各检查项同一页的明细。页码从 1 开始，默认每类 50 条，每页最多 100 条。各类的完整数量以 `summary` 为准。切换检查项时回到第一页，当前列表显示不全时用当前分类的总数判断是否加载下一页。首次检查会计算已确认衣物的图片指纹，后续检查复用已有指纹。损坏、缺失的图片不会中断整次检查。
 
 `GET /wardrobe/insights` 保留类别、颜色和季节分布，`untaggedSeasonCount` 表示未标季节的件数。未参与已保存穿搭的单品按 `unusedPage` 和 `unusedPageSize` 分页，默认第 1 页、每页 5 件，最多 100 件。页面显示总数用 `summary.unusedItems`，展示预览用 `unusedItemList`。没有保存穿搭时仍返回空列表，不推断实际穿着频次。
+
+### 课堂演示
+
+测试和答辩账号登录后，网页预取体检首页，依次准备单件和批量示例，最后准备衣橱映记。第一次请提前登录演示浏览器。换电脑后，同一后端可复用该账号已有的识图缓存和未变化的短片，仍需下载视频。
+
+- `GET /api/v1/wardrobe/examples/{kind}` 提供项目自带的两张图片，kind 为 `single` 或 `batch`。上传页可直接选图，也可以自行上传新照片。
+- `POST /api/v1/wardrobe/examples/{kind}/prepare` 只允许两个演示账号使用已配对或本机的 Qwen3.5-4B。每张图首次识别计入额度，重复命中不扣额度，不创建衣物和上传记录。新照片仍要实际识别。
+- `POST /api/v1/wardrobe/recap?versioned=true` 额外返回版本、已确认件数和生成时间（毫秒时间戳）。下载时可传 `?version=版本`，衣橱已变化时返回 409。演示账号可以在当前网页会话中播放已下载的短片，面板标明拍摄时的件数和时间，退出账号后清除。增删衣物不等待渲染。要展示改动后的内容，点“按当前衣橱生成”，新版本需要重新渲染。
 
 ### 衣橱映记
 

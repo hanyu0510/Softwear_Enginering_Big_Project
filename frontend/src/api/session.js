@@ -5,6 +5,7 @@ import { clearRecommendationRequestStorage } from './recommendationRequestStorag
 const key = 'yida.access'
 const prefix = '/api/v1'
 export const session = reactive({
+  wardrobeRevision: 0,
   token: sessionStorage.getItem(key) || '', user: null, dictionary: null, config: null,
   interactionUnread: null, dmUnread: null, notificationTarget: null, chatReturn: null,
   epoch: 0, viewerVersion: 0, ready: false, expired: false, message: '', detailsError: '',
@@ -69,6 +70,10 @@ export async function api(path, options = {}) {
     result = await send(prefix + path, { ...options, token: session.token })
   }
   checkEpoch(epoch, options.signal)
+  if (options.method && options.method !== 'GET' &&
+      /^\/(items|saved-outfits|wish-items|uploads|ai|wardrobe\/(duplicates|orphans))(\/|$)/.test(path)) {
+    session.wardrobeRevision++
+  }
   return result
 }
 
