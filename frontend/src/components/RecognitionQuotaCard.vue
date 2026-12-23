@@ -5,9 +5,9 @@ import AppIcon from './AppIcon.vue'
 defineProps({ quota: Object, state: String })
 defineEmits(['refresh'])
 const labels = {
-  loading: '正在读取额度',
-  unknown: '额度暂不可获取',
-  mock: '识图演示环境',
+  loading: '正在查询剩余次数',
+  unknown: '暂时查不到剩余次数',
+  mock: '模拟识图',
   unavailable: '智能识图暂不可用',
   exhausted: '今日识图额度已用完',
   available: '智能识图可用',
@@ -27,8 +27,8 @@ const labels = {
       <div><dt>今日剩余</dt><dd>{{ state === 'unknown' ? '—' : (quota?.remainingToday ?? '—') }}</dd></div>
     </dl>
     <p v-if="state === 'unavailable'" class="meta">你仍可手动添加衣物。</p>
-    <p v-else-if="state === 'mock'" class="meta">演示结果仅用于检查操作流程。</p>
-    <p v-else class="meta">额度以服务端记录的识图调用次数为准，一张图里的候选衣物不会依件计数。</p>
+    <p v-else-if="state === 'mock'" class="meta">当前为模拟结果，请手动核对衣物信息。</p>
+    <p v-else class="meta">同一张照片里有多件衣物，也只算一次。</p>
   </section>
 </template>
 

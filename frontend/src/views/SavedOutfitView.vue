@@ -57,7 +57,7 @@ async function remove() {
 
 <template>
   <section v-if="busy || error" class="screen screen-form">
-    <StatusPanel v-if="busy" loading title="正在读取穿搭" />
+    <StatusPanel v-if="busy" loading title="正在加载穿搭" />
     <StatusPanel v-else-if="failure?.status === 404" title="穿搭已不存在或不可查看">
       <RouterLink :to="savedOutfitsBack(route)" class="button secondary">返回已保存穿搭</RouterLink>
     </StatusPanel>
@@ -101,7 +101,7 @@ async function remove() {
         <div class="item-card-copy">
           <p class="meta">第 {{ index + 1 }} 件</p>
           <h3>{{ entry.current?.name || entry.snapshot?.name || '未命名单品' }}</h3>
-          <p v-if="entry.available !== true" class="meta">衣物已不可用 · 历史快照</p>
+          <p v-if="entry.available !== true" class="meta">衣物已不可用 · 保存时的照片</p>
         </div>
       </li>
     </ol>
@@ -113,7 +113,7 @@ async function remove() {
       :error="removeError"
       @confirm="remove"
     >
-      删除「{{ outfit.name }}」后，这套穿搭将从列表移除。搭配单品仍可在衣橱中管理。
+      确定删除「{{ outfit.name }}」吗？衣橱里的单品会保留。
     </RemoveDialog>
   </article>
 </template>

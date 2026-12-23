@@ -20,7 +20,7 @@ const choice = computed(() => {
 <template>
   <AppSheet v-model="open" title="合并疑似重复衣物" :locked="busy">
     <div v-if="pair" class="stack">
-      <p class="body-small muted">先选择要保留的衣物。另一件会从衣橱中移除，相关的已保存穿搭和心愿引用可能随合并更新。</p>
+      <p class="body-small muted">选一件保留，另一件会从衣橱移除。相关穿搭和心愿也可能随之更新。</p>
       <fieldset class="merge-options">
         <legend class="body-small">选择保留的衣物</legend>
         <WardrobeAuditGarments :pair="pair" show-selection-details>
@@ -34,9 +34,9 @@ const choice = computed(() => {
       </fieldset>
       <dl v-if="choice" class="merge-choice" aria-label="合并影响">
         <div><dt>保留</dt><dd>{{ choice.keep.name }}</dd></div>
-        <div><dt>合并移除</dt><dd>{{ choice.remove.name }}</dd></div>
+        <div><dt>移除</dt><dd>{{ choice.remove.name }}</dd></div>
       </dl>
-      <p v-if="!available" class="notice body-small">合并暂未开放，当前可查看合并方案。</p>
+      <p v-if="!available" class="notice body-small">暂时无法合并，可以先对比两件衣物。</p>
       <p v-if="error" class="notice is-error wrap" role="alert">{{ error }}</p>
       <div class="actions audit-confirm-actions">
         <AppButton variant="secondary" :disabled="busy" @click="open = false">取消</AppButton>

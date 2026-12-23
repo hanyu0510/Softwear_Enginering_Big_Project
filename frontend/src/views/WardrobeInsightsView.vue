@@ -31,14 +31,14 @@ const distributions = computed(() => [
   <section class="screen insights-screen">
     <header class="page-lead">
       <h1 class="display">衣橱体检</h1>
-      <p class="body-small muted">{{ organizing ? '查看检查结果，逐类整理你的衣橱。' : '查看已确认衣物的类别、颜色和季节分布。' }}</p>
+      <p class="body-small muted">{{ organizing ? '看看哪些衣物需要整理。' : '按类别、颜色和季节查看衣物。' }}</p>
     </header>
     <nav class="insights-switch" aria-label="衣橱体检区域">
       <RouterLink :to="insightsLocation(route.query)" :aria-current="!organizing ? 'page' : undefined" exact-active-class="">衣橱概览</RouterLink>
       <RouterLink :to="insightsLocation(route.query, 'duplicates')" :aria-current="organizing ? 'page' : undefined" exact-active-class="">待整理</RouterLink>
     </nav>
     <WardrobeAuditPanel v-if="organizing" />
-    <StatusPanel v-else-if="busy" loading title="正在读取衣橱统计" />
+    <StatusPanel v-else-if="busy" loading title="正在统计衣物" />
     <StatusPanel v-else-if="error" error retry title="衣橱统计加载失败" :message="error" @retry="run" />
     <template v-else-if="data">
       <dl class="insights-totals" aria-label="衣橱概况">
@@ -46,10 +46,10 @@ const distributions = computed(() => [
         <div><dt>收藏衣物</dt><dd>{{ data.summary.favoriteItems }}<small> 件</small></dd></div>
         <div><dt>已保存穿搭</dt><dd>{{ data.summary.savedOutfits }}<small> 套</small></dd></div>
       </dl>
-      <StatusPanel v-if="!data.summary.totalItems" class="section" title="还没有可统计的衣物" message="添加并确认衣物后，这里会显示你的衣橱分布。">
+      <StatusPanel v-if="!data.summary.totalItems" class="section" title="还没有可统计的衣物" message="确认添加衣物后，就能看到统计结果。">
         <RouterLink :to="{ path: '/wardrobe/new', query: wardrobeQuery(route.query) }" class="button secondary">添加衣物</RouterLink>
       </StatusPanel>
-      <p v-if="data.summary.totalItems" class="meta insights-denominator">比例以 {{ data.summary.totalItems }} 件已确认衣物为分母。同一件衣物可以计入多个季节。</p>
+      <p v-if="data.summary.totalItems" class="meta insights-denominator">一件衣物可以适合多个季节。</p>
       <div v-if="data.summary.totalItems" class="insights-distributions">
         <section v-for="group in distributions" :key="group.title" class="insights-panel">
           <h2 class="section-title">{{ group.title }}</h2>

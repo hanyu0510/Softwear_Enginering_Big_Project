@@ -34,7 +34,7 @@ async function add() {
     const included = result?.list.some(wish => wish.source_item_id === props.itemId)
     if (included) notify(problem ? '这件衣物已在心愿衣橱中' : '已加入心愿衣橱')
     else if (problem) problemText.value = describeError(problem)
-    else problemText.value = '已收到加入确认，请重新读取心愿状态。'
+    else problemText.value = '已加入心愿衣橱，请刷新查看。'
   } finally { saving.value = false }
 }
 </script>
@@ -42,9 +42,9 @@ async function add() {
 <template>
   <section class="stack" aria-label="心愿衣橱操作">
     <p class="body-small muted">这件公开衣物由其他用户分享。</p>
-    <p v-if="busy && !saving" class="body-small muted" role="status">正在核对心愿状态…</p>
+    <p v-if="busy && !saving" class="body-small muted" role="status">正在查看心愿衣橱…</p>
     <div v-else class="actions">
-      <AppButton v-if="error" variant="secondary" :disabled="saving" @click="run">重试读取心愿</AppButton>
+      <AppButton v-if="error" variant="secondary" :disabled="saving" @click="run">刷新心愿衣橱</AppButton>
       <template v-else-if="saved">
         <span class="tag success">已加入心愿</span>
         <RouterLink :to="wishlistLocation(route.query)" class="button secondary">前往心愿衣橱</RouterLink>

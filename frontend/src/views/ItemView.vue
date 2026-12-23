@@ -126,11 +126,11 @@ async function remove() {
 </script>
 <template>
   <section v-if="busy || error" class="screen screen-form">
-    <StatusPanel v-if="busy" loading title="正在读取衣物" />
+    <StatusPanel v-if="busy" loading title="正在加载衣物" />
     <StatusPanel v-else-if="missing" title="衣物已不存在或不可查看" :message="error">
       <RouterLink :to="itemBack(route)" class="button secondary">{{ backLabel }}</RouterLink>
     </StatusPanel>
-    <StatusPanel v-else error retry title="无法读取衣物" :message="error" @retry="run" />
+    <StatusPanel v-else error retry title="暂时无法查看衣物" :message="error" @retry="run" />
   </section>
   <article v-else-if="item" class="screen item-detail-layout">
     <AppImage class="item-detail-photo" :path="item.image_url || item.thumb_url" :alt="item.name" eager />
@@ -165,7 +165,7 @@ async function remove() {
             item.verify_status === 'failed'
               ? '重新识图'
               : item.verify_status === 'recognizing'
-                ? '核对识图状态'
+                ? '查看识别进度'
                 : '确认识图建议'
           }}
         </RouterLink>
@@ -224,7 +224,7 @@ async function remove() {
       :error="removeError"
       @confirm="remove"
     >
-      删除「{{ item.name }}」后，它将从衣橱和新的推荐候选中移除。历史穿搭仍可保留快照。
+      删除「{{ item.name }}」后，衣橱和新推荐中将不再显示这件衣物。以往的穿搭里仍可能看到它。
     </RemoveDialog>
   </article>
 </template>

@@ -20,10 +20,10 @@ const snapshot = computed(() => props.wish?.snapshot)
         <AppImage v-if="copying" :path="wish.available ? snapshot?.thumb_url || snapshot?.image_url : undefined" :alt="snapshot?.name || ''" />
         <p class="body-small wrap"><strong>{{ snapshot?.name || '衣物名称不可用' }}</strong></p>
       </div>
-      <p v-if="copying" class="body-small muted">确认后会在你的衣橱中创建一件仅自己可见的私有衣物，原心愿记录仍会保留。</p>
-      <p v-else-if="mode === 'remove'" class="body-small muted">只移除这条心愿记录。原作者衣物及你已复制的衣物都会保留。</p>
-      <p v-else class="body-small muted">请先查看我的衣物，确认上次复制是否已创建新衣物。核对后可重新选择操作。</p>
-      <p v-if="copying && !wish.available" class="notice body-small">当前来源不可用，无法复制。</p>
+      <p v-if="copying" class="body-small muted">复制的衣物仅自己可见，原来的心愿会保留。</p>
+      <p v-else-if="mode === 'remove'" class="body-small muted">只移除这条心愿，不影响原作者的衣物和你已复制的衣物。</p>
+      <p v-else class="body-small muted">请先回衣橱查看，避免重复复制。</p>
+      <p v-if="copying && !wish.available" class="notice body-small">原衣物暂时无法查看，不能复制。</p>
       <p v-if="error" class="notice is-error wrap" role="alert">{{ error }}</p>
       <div class="wish-confirm-actions">
         <AppButton variant="secondary" :disabled="busy" @click="open = false">取消</AppButton>

@@ -47,15 +47,15 @@ const sizeLabel = size => typeof size === 'number'
 
 <template>
   <div class="stack">
-    <p class="body-small muted">这里是检查时未关联的上传图片。清理仅处理你选中的上传文件，衣橱中的衣物会保留。服务端会在提交时再次核对可清理范围。</p>
-    <p v-if="!eligible.length" class="notice body-small">清理暂未开放，当前可查看图片及文件信息。</p>
+    <p class="body-small muted">这些图片暂未使用。清理图片不会删除衣物。</p>
+    <p v-if="!eligible.length" class="notice body-small">暂时无法清理图片。</p>
     <div v-else class="orphan-toolbar">
       <div>
         <p class="body-small" role="status">已选 {{ selected.length }} 张</p>
         <p class="meta">每批最多 {{ limit }} 张</p>
       </div>
       <div class="actions">
-        <AppButton variant="secondary" :disabled="!canSelect" @click="selectAll">全选当前可清理图片</AppButton>
+        <AppButton variant="secondary" :disabled="!canSelect" @click="selectAll">全选可清理的图片</AppButton>
         <AppButton variant="secondary" :disabled="!canSelect || !selected.length" @click="clear">清空</AppButton>
         <AppButton :disabled="!canSelect || !selected.length" @click="open = true">清理所选</AppButton>
       </div>
@@ -66,7 +66,7 @@ const sizeLabel = size => typeof size === 'number'
         <label class="orphan-tile" :class="{ 'orphan-selected': selected.includes(file.fileId) }">
           <AppImage :path="file.thumbUrl" />
           <span class="orphan-info">
-            <span class="orphan-name body-small" :title="file.originalName || file.fileId">{{ file.originalName || file.fileId }}</span>
+            <span class="orphan-name body-small" :title="file.originalName || '未命名图片'">{{ file.originalName || '未命名图片' }}</span>
             <span v-if="sizeLabel(file.size)" class="meta">{{ sizeLabel(file.size) }}</span>
           </span>
           <input v-if="eligibleIds.has(file.fileId)" type="checkbox" :checked="selected.includes(file.fileId)"
@@ -75,11 +75,11 @@ const sizeLabel = size => typeof size === 'number'
         </label>
       </li>
     </ul>
-    <AppSheet v-model="open" title="确认清理未使用的上传图片" :locked="busy">
+    <AppSheet v-model="open" title="确认清理图片" :locked="busy">
       <div class="stack">
-        <p class="body-small">将清理以下 {{ selectedFiles.length }} 张图片。衣橱中的衣物会保留，清理后的上传文件无法恢复。</p>
+        <p class="body-small">确定删除这 {{ selectedFiles.length }} 张图片吗？删除后无法恢复，衣物会保留。</p>
         <ul class="cleanup-files">
-          <li v-for="file in selectedFiles" :key="file.fileId" class="body-small wrap">{{ file.originalName || file.fileId }}</li>
+          <li v-for="file in selectedFiles" :key="file.fileId" class="body-small wrap">{{ file.originalName || '未命名图片' }}</li>
         </ul>
         <p v-if="error" class="notice is-error wrap" role="alert">{{ error }}</p>
         <div class="actions audit-confirm-actions">

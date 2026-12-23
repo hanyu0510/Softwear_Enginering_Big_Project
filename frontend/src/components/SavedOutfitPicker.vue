@@ -96,7 +96,7 @@ defineExpose({ reload: load, focusSearch: () => search.value?.focus({ preventScr
       <button v-if="hasFilters" type="button" class="text-button" @click="clearFilters">清除衣物筛选</button>
     </div>
 
-    <StatusPanel v-if="busy" loading title="正在读取衣橱" />
+    <StatusPanel v-if="busy" loading title="正在加载衣橱" />
     <StatusPanel v-else-if="error" error retry title="衣物加载失败" :message="error" @retry="load" />
     <template v-else-if="data?.list.length">
       <ul class="picker-grid">

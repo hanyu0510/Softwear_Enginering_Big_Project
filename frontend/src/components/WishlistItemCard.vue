@@ -33,8 +33,8 @@ const image = computed(() => props.wish.available
         <span>{{ labelFor('categories', wish.snapshot?.category) }}</span>
         <ItemColorLabel v-if="color" :name="labelFor('colors', color)" />
       </p>
-      <p class="meta">{{ wish.available ? '来自他人公开衣物' : '保留加入时的衣物信息' }}</p>
-      <p v-if="needsReview" class="body-small muted">上次复制结果待核对。</p>
+      <p class="meta">{{ wish.available ? '来自他人分享' : '以下是加入心愿时的信息' }}</p>
+      <p v-if="needsReview" class="body-small muted">请先确认上次是否复制成功。</p>
     </div>
     <div class="wish-actions">
       <AppButton v-if="needsReview && wish.available" variant="secondary" :disabled="busy"
