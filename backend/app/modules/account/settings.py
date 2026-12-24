@@ -4,6 +4,8 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+from recommendation.contracts import COLOR_NAMES
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -16,7 +18,7 @@ class Settings:
     refresh_seconds: int = 7 * 86400
     rate_limit_enabled: bool = True
     enable_test_page: bool = True
-    color_names: tuple[str, ...] = ()
+    color_names: tuple[str, ...] = COLOR_NAMES
     # 所有正常启动默认要求邮箱验证码；旧流程仅供显式注入的隔离回归夹具使用。
     require_email_verification: bool = True
     email_code_secret: str = field(default="", repr=False)
@@ -52,12 +54,14 @@ class Settings:
         def value(name, default=""):
             result = values.get(name)
             return default if result is None else str(result)
+        colors = value("ACCOUNT_COLOR_NAMES").replace("，", ",").split(",")
+        configured = tuple(dict.fromkeys(name.strip() for name in colors if name.strip()))
         return cls(
             database_path=Path(value("ACCOUNT_DATABASE_PATH", str(ROOT / "data/account.db"))).expanduser().resolve(),
             allowed_origins=tuple(x.strip() for x in value("ACCOUNT_ALLOWED_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()),
             cookie_secure=value("ACCOUNT_COOKIE_SECURE", "false").lower() == "true",
             enable_test_page=value("ACCOUNT_TEST_PAGE", "true").lower() == "true",
-            color_names=tuple(x.strip() for x in value("ACCOUNT_COLOR_NAMES").split(",") if x.strip()),
+            color_names=configured or COLOR_NAMES,
             require_email_verification=True,
             email_code_secret=value("ACCOUNT_EMAIL_CODE_SECRET"),
             smtp_host=value("ACCOUNT_SMTP_HOST"),

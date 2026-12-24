@@ -35,9 +35,20 @@ def validate_item(item: dict) -> bool:
     return True
 
 
+_COLOR_ALIASES = {'藏蓝': '藏青', '象牙白': '米白', '咖啡': '咖'}
+
+
+def _canonical_color(value: object) -> str | None:
+    # 只在评分时转换识别结果，保留衣橱中的原始颜色名称。
+    if not isinstance(value, str):
+        return None
+    name = value.strip().removesuffix('色')
+    name = _COLOR_ALIASES.get(name, name)
+    return name if name in COLORS else None
+
+
 def _color(item: dict) -> str | None:
-    color = item.get('color')
-    return color if color in COLORS else None
+    return _canonical_color(item.get('color'))
 
 
 def _target_warmth(weather: dict | None) -> float:
@@ -68,7 +79,7 @@ def item_score(item: dict, parsed: dict, weather: dict | None, preferences: dict
     color = _color(item)
     family = set(parsed['color_family'])
     color_score = 0.5 if not family or not color else (1 if color in family else 0.65 if color in NEUTRAL else 0.25)
-    avoid = set(preferences.get('avoid_colors') or [])
+    avoid = {_canonical_color(c) for c in preferences.get('avoid_colors') or []} - {None}
     preference_score = 0.2 if color in avoid else 0.75 if item.get('is_favorite') else 0.5
     for row in feedback:
         if color and color in row.get('colors', []):
