@@ -7,7 +7,8 @@ CATEGORIES = frozenset('tops bottoms outerwear dress shoes bag accessory other'.
 SCENES = frozenset('commute date travel casual formal party sport'.split())
 STYLES = frozenset('minimal street sweet formal casual vintage sporty'.split())
 SEASONS = frozenset('spring summer autumn winter'.split())
-COLORS = frozenset('白 米白 黑 灰 深灰 浅灰 棕 焦糖 巧克力 咖 卡其 米 黄 橙 红 粉 紫 蓝 浅蓝 藏青 绿 橄榄绿 银 金 牛仔蓝'.split())
+COLOR_NAMES = tuple('白 米白 黑 灰 深灰 浅灰 棕 焦糖 巧克力 咖 卡其 米 黄 橙 红 粉 紫 蓝 浅蓝 藏青 绿 橄榄绿 银 金 牛仔蓝'.split())
+COLORS = frozenset(COLOR_NAMES)
 SOURCES = frozenset(('owned', 'wish'))
 MANUAL_WEATHER = frozenset(('晴天', '阴天', '下雨', '下雪'))
 
