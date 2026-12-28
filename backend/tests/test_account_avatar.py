@@ -46,7 +46,11 @@ def patch(client, header, file_id, **fields):
 def test_upload_link_public_copy_and_original_stays_private(env):
     app, client, ((a, ah), (_, bh)) = env
     uploaded = upload(client, ah)
-    assert client.get(uploaded['url']).status_code == 401
+    # 私有原图和不存在的文件对游客均不可见，公开头像使用独立副本。
+    original = client.get(uploaded['url'])
+    assert original.status_code == 404
+    assert original.json()['code'] == 40401
+    assert client.get(uploaded['url'], headers=ah).status_code == 200
     assert client.get(uploaded['url'], headers=bh).status_code == 404
     response = patch(client, ah, uploaded['fileId'], nickname='New nickname')
     assert response.status_code == 200, response.text
@@ -61,6 +65,7 @@ def test_upload_link_public_copy_and_original_stays_private(env):
         assert max(image.size) <= 512
         assert not image.getexif()
     assert client.get(url, headers=bh).status_code == 200
+    assert client.get(uploaded['url']).status_code == 404
     assert client.get(uploaded['url'], headers=bh).status_code == 404
     assert client.get('/api/v1/me', headers=ah).json()['data']['avatar_url'] == url
     assert client.get(f'/api/v1/users/{a}').json()['data']['avatar_url'] == url

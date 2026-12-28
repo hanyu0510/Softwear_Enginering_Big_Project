@@ -45,11 +45,31 @@ def test_real_comment_reply_notifications_target_new_comment(env):
     event=next(row for row in e.client.get(API+'/notifications',headers=e.bh).json()['data']['list'] if row['type']=='reply')
     assert event['comment_id']==rid and rid!=cid and 'event_key' not in event
 
-@pytest.mark.parametrize('target,expected',[('c000',1),('c099',1),('c100',2),('c104',2)])
-def test_stable_ties_and_page_boundary(env,target,expected):
-    data=page(env,commentId=target,pageSize=100,page=99)
-    assert data['page']==expected and data['targetCommentId']==target and data['targetFound'] is True
-    assert target in [row['id'] for row in data['list']] and data['total']==105
+@pytest.mark.parametrize("target", ["c000", "c004", "c005", "c099", "c100", "c104"])
+def test_stable_ties_and_page_boundary(env, target):
+    # 105 条评论时间相同。每页 100 条，最新与最早排序的分页边界不同。
+    newest = [f"c{i:03d}" for i in range(104, -1, -1)]
+    for sort, ordered in (("newest", newest), ("oldest", newest[::-1]), ("hot", newest)):
+        expected = ordered.index(target) // 100 + 1
+        data = page(env, commentId=target, pageSize=100, page=99, sort=sort)
+        assert data["sort"] == sort
+        assert data["page"] == expected
+        assert data["targetCommentId"] == target and data["targetFound"] is True
+        assert data["total"] == len(ordered)
+        assert [row["id"] for row in data["list"]] == ordered[(expected - 1) * 100:expected * 100]
+
+
+def test_hot_target_moves_after_like(env):
+    # 低编号评论默认在第二页，获赞后只在热门排序中移到首位。
+    response = env.client.post(API + "/comments/c000/like", headers=env.ah, json={"liked": True})
+    assert response.status_code == 200, response.text
+    default = page(env, commentId="c000", pageSize=100)
+    assert default["sort"] == "newest" and default["page"] == 2
+    assert default["list"][-1]["id"] == "c000"
+    hot = page(env, commentId="c000", pageSize=100, sort="hot")
+    assert hot["targetFound"] is True and hot["page"] == 1
+    assert hot["list"][0]["id"] == "c000"
+
 
 def test_rank_ignores_hidden_and_deleted(env):
     with env.app.state.database.connection() as conn:
@@ -76,10 +96,12 @@ def test_hidden_post_still_404(env,status):
     r=env.client.get(API+'/posts/p1/comments',params={'commentId':'c100'})
     assert r.status_code==404 and r.json()['data'] is None
 
-def test_ordinary_shape_unchanged(env):
-    data=page(env,page=2,pageSize=100)
-    assert set(data)=={'list','total','page','pageSize','hasMore'}
-    assert [row['id'] for row in data['list']]==[f'c{i:03d}' for i in range(100,105)]
+def test_ordinary_page_defaults_to_newest_without_target_fields(env):
+    data = page(env, page=2, pageSize=100)
+    assert set(data) == {"list", "total", "page", "pageSize", "hasMore", "sort"}
+    assert data["sort"] == "newest"
+    assert [row["id"] for row in data["list"]] == [f"c{i:03d}" for i in range(4, -1, -1)]
+
 
 @pytest.mark.parametrize('target',['','x'*129])
 def test_bad_query_rejected(env,target):
